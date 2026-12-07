@@ -7,6 +7,7 @@
 
 mod commandes;
 mod conversations;
+mod modeles;
 mod moteurs;
 
 use aria_coeur::fenetre::{self, Appli};
@@ -40,7 +41,10 @@ fn main() {
                 commandes::verifier_moteurs,
                 commandes::installer_moteur,
                 commandes::basculer_moteur,
-                commandes::regler_maj_moteurs
+                commandes::regler_maj_moteurs,
+                commandes::lister_modeles,
+                commandes::ajouter_dossier_modeles,
+                commandes::retirer_dossier_modeles
             ],
         ),
     );

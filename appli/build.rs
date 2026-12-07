@@ -14,6 +14,9 @@ const COMMANDES_APPLI: &[&str] = &[
     "installer_moteur",
     "basculer_moteur",
     "regler_maj_moteurs",
+    "lister_modeles",
+    "ajouter_dossier_modeles",
+    "retirer_dossier_modeles",
 ];
 
 fn main() {

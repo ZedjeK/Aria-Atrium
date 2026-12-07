@@ -63,3 +63,40 @@ export const basculerMoteur = (moteur: string, revenir: boolean): Promise<EtatMo
 
 export const reglerMajMoteurs = (valeur: boolean): Promise<EtatMoteurs> =>
   invoke<EtatMoteurs>('regler_maj_moteurs', { valeur });
+
+/** Un modèle GGUF trouvé sur le PC (appli\src\modeles). */
+export interface Modele {
+  chemin: string;
+  nom: string;
+  source: string;
+  /** Octets, tous les morceaux compris. */
+  taille: number;
+  contexte: number | null;
+  vision: boolean;
+  /** Seul le fork de PrismML sait le lire. */
+  fork: boolean;
+  probleme: string | null;
+}
+
+/** Un dossier où l'appli cherche des modèles. */
+export interface Source {
+  nom: string;
+  chemin: string;
+  ajoutee: boolean;
+  presente: boolean;
+}
+
+export interface Inventaire {
+  modeles: Modele[];
+  sources: Source[];
+}
+
+export const listerModeles = (): Promise<Inventaire> => invoke<Inventaire>('lister_modeles');
+
+/** Le dossier doit avoir été désigné dans la fenêtre « Choisir un dossier » (choisirDossier du socle). */
+export const ajouterDossierModeles = (chemin: string): Promise<Inventaire> =>
+  invoke<Inventaire>('ajouter_dossier_modeles', { chemin });
+
+/** Retire le dossier de la liste, sans toucher à son contenu. */
+export const retirerDossierModeles = (chemin: string): Promise<Inventaire> =>
+  invoke<Inventaire>('retirer_dossier_modeles', { chemin });

@@ -10,6 +10,9 @@
     "allow-verifier-moteurs",
     "allow-installer-moteur",
     "allow-basculer-moteur",
-    "allow-regler-maj-moteurs"
+    "allow-regler-maj-moteurs",
+    "allow-lister-modeles",
+    "allow-ajouter-dossier-modeles",
+    "allow-retirer-dossier-modeles"
   ]
 }
