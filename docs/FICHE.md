@@ -75,6 +75,10 @@ Le chat : les messages sont dans `conversations\<id>.json`. La réponse arrive p
 ne sort pas du Rust. Les réflexions passées ne sont pas renvoyées au modèle. Le Markdown est découpé puis affiché
 comme du texte, sans HTML injecté ni lien cliquable. Presets repris de la 0.27 : Par défaut, Réflexion, Rapide.
 
+Sous le fil : copier une réponse ou un bloc de code, régénérer la dernière réponse, corriger la dernière question, et
+choisir le modèle à charger. Régénérer ne remplace l'ancienne réponse qu'une fois la nouvelle arrivée ; régénérer et
+corriger gardent d'abord une copie de la conversation dans `sauvegardes\` (cinq au plus par conversation).
+
 ## Interface
 
 Habillage et formes du socle. Organisation propre à Pilote :

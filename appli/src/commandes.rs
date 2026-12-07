@@ -16,7 +16,7 @@ use aria_coeur::commun::Commun;
 use aria_coeur::fenetre::{Etat, fichiers, taches};
 use aria_coeur::journal;
 use aria_coeur::moteurs as socle;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tauri::ipc::Channel;
 use tauri::{AppHandle, State};
 
@@ -466,14 +466,27 @@ pub fn arreter_reponse() {
     ARRET.store(true, Ordering::SeqCst);
 }
 
-/// Enregistre la demande, envoie le fil au modèle chargé, transmet la réponse au fil de l'eau et l'enregistre, même
-/// interrompue. Rend le fil complet.
+/// Ce qu'on demande au modèle.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Envoi {
+    /// Une nouvelle demande.
+    Nouveau,
+    /// La dernière demande, corrigée : elle et sa réponse sont remplacées.
+    Corriger,
+    /// Une autre réponse à la dernière demande : l'ancienne ne part qu'une fois la nouvelle arrivée.
+    Regenerer,
+}
+
+/// Envoie le fil au modèle chargé, transmet la réponse au fil de l'eau et l'enregistre, même interrompue. Rend le fil
+/// complet.
 #[tauri::command(async)]
 pub fn envoyer_message(
     etat: State<'_, Etat>,
     id: u64,
     texte: String,
     preset: String,
+    envoi: Envoi,
     canal: Channel<Morceau>,
 ) -> Result<Vec<Message>, String> {
     let preset = presets::lire(&etat.dossier)?
@@ -481,7 +494,7 @@ pub fn envoyer_message(
         .into_iter()
         .find(|p| p.id == preset)
         .ok_or_else(|| "preset inconnu".to_owned())?;
-    if texte.trim().is_empty() {
+    if envoi != Envoi::Regenerer && texte.trim().is_empty() {
         return Err("écris ta demande d'abord".to_owned());
     }
     let cle = actif()
@@ -489,38 +502,53 @@ pub fn envoyer_message(
         .as_ref()
         .filter(|a| a.modele.pret)
         .map(|a| a.cle.clone())
-        .ok_or_else(|| "charge d'abord un modèle (page « Modèles »)".to_owned())?;
+        .ok_or_else(|| "charge d'abord un modèle".to_owned())?;
     if REPOND.swap(true, Ordering::SeqCst) {
         return Err("une réponse est déjà en cours".to_owned());
     }
     ARRET.store(false, Ordering::SeqCst);
-    let resultat = repondre_et_garder(&etat.dossier, id, texte, &preset, &cle, &canal);
+    let resultat = repondre_et_garder(&etat.dossier, id, texte, envoi, &preset, &cle, &canal);
     REPOND.store(false, Ordering::SeqCst);
     resultat
+}
+
+/// Le fil à envoyer au modèle, enregistré quand il porte une demande nouvelle ou corrigée.
+fn preparer(dossier: &Dossier, id: u64, texte: String, envoi: Envoi) -> Result<Vec<Message>, String> {
+    let _verrou = verrou();
+    if envoi == Envoi::Regenerer {
+        let fil = messages::sans_derniere_reponse(messages::lire(dossier, id)?);
+        if fil.is_empty() {
+            return Err("il n'y a pas encore de demande à reprendre".to_owned());
+        }
+        return Ok(fil);
+    }
+    if envoi == Envoi::Corriger {
+        let fil = messages::sans_dernier_echange(messages::lire(dossier, id)?);
+        messages::reecrire(dossier, id, fil)?;
+    }
+    conversations::titrer_si_neuve(dossier, id, &texte)?;
+    messages::ajouter(
+        dossier,
+        id,
+        Message {
+            role: Role::User,
+            contenu: texte,
+            reflexion: None,
+            date: maintenant(),
+        },
+    )
 }
 
 fn repondre_et_garder(
     dossier: &Dossier,
     id: u64,
     texte: String,
+    envoi: Envoi,
     preset: &Preset,
     cle: &str,
     canal: &Channel<Morceau>,
 ) -> Result<Vec<Message>, String> {
-    let fil = {
-        let _verrou = verrou();
-        conversations::titrer_si_neuve(dossier, id, &texte)?;
-        messages::ajouter(
-            dossier,
-            id,
-            Message {
-                role: Role::User,
-                contenu: texte,
-                reflexion: None,
-                date: maintenant(),
-            },
-        )?
-    };
+    let mut fil = preparer(dossier, id, texte, envoi)?;
     let (mut contenu, mut reflexion) = (String::new(), String::new());
     let resultat = discussion::repondre(cle, &discussion::demande(&fil, preset), |morceau| {
         if let Some(morceau) = morceau {
@@ -534,21 +562,23 @@ fn repondre_et_garder(
         }
         !ARRET.load(Ordering::SeqCst)
     });
-    let fil = if contenu.is_empty() && reflexion.is_empty() {
-        fil
+    let _verrou = verrou();
+    if contenu.is_empty() && reflexion.is_empty() {
+        // Rien n'est arrivé : en régénérant, l'ancienne réponse reste.
+        let garde = messages::lire(dossier, id)?;
+        return resultat.map(|()| garde);
+    }
+    fil.push(Message {
+        role: Role::Assistant,
+        contenu,
+        reflexion: (!reflexion.is_empty()).then_some(reflexion),
+        date: maintenant(),
+    });
+    if envoi == Envoi::Regenerer {
+        messages::reecrire(dossier, id, fil.clone())?;
     } else {
-        let _verrou = verrou();
-        messages::ajouter(
-            dossier,
-            id,
-            Message {
-                role: Role::Assistant,
-                contenu,
-                reflexion: (!reflexion.is_empty()).then_some(reflexion),
-                date: maintenant(),
-            },
-        )?
-    };
+        messages::remplacer(dossier, id, fil.clone())?;
+    }
     resultat.map(|()| fil)
 }
 

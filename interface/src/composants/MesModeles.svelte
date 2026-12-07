@@ -21,7 +21,7 @@
     type Inventaire,
     type Modele,
   } from '../api';
-  import { charger, decharger, modele as etat, relire } from '../lib/modele.svelte';
+  import { charger, decharger, modele as etat, relire, retenirListe } from '../lib/modele.svelte';
 
   interface Props {
     signaler: (texte: string, erreur?: boolean) => void;
@@ -36,6 +36,7 @@
     occupe = true;
     try {
       inventaire = await action();
+      retenirListe(inventaire.modeles);
     } catch (e) {
       signaler(messageErreur(e), true);
     } finally {
@@ -56,7 +57,6 @@
 
   async function mettreParDefaut(choisi: Modele) {
     await faire(() => definirModeleDefaut(choisi.chemin));
-    etat.defaut = inventaire?.modeles.find((m) => m.defaut) ?? null;
   }
 
   onMount(() => {
