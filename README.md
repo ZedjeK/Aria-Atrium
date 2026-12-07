@@ -11,8 +11,9 @@
 ## Ce qu'il fait
 
 Refonte en cours sur le socle commun des applis Aria. Cette branche ouvre la fenêtre, s'installe, se met à jour,
-et a ses pages Journal et Paramètres. Les modèles et le chat ne sont pas encore là : pour t'en servir aujourd'hui,
-prends la version 0.27, sur la branche `main`.
+et a ses pages Journal et Paramètres. Tu peux créer des conversations et les classer (épingler, ranger en sections,
+renommer, archiver, chercher). Les modèles et le chat ne sont pas encore là : pour t'en servir aujourd'hui, prends
+la version 0.27, sur la branche `main`.
 
 ## Avant de commencer
 

@@ -53,9 +53,10 @@ version = "1.0.0-essai.1"
 dependencies = [
  "aria-coeur",
  "serde",
+ "serde_json",
  "tauri",
  "tauri-build",
- "windows",
+ "tempfile",
 ]
 
 [[package]]

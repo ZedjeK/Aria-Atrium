@@ -69,6 +69,11 @@ Habillage et formes du socle. Organisation propre à Pilote :
 - **Barre de titre** sur toute la largeur, au-dessus du chat et du panneau droit.
 - **Bouton orange** : « Envoyer » ; il passe au plan administrateur tant qu'un accord est attendu.
 
+En attendant que la fenêtre du socle laisse une appli remplir son menu latéral, la liste des conversations est une
+colonne de la page « Conversations », et le bouton « Panneau » est en tête de la conversation. Le panneau droit se
+pose par-dessus quand la page fait moins de 920 px de large. Les conversations sont rangées dans
+`conversations\index.json` du dossier de données.
+
 ## Reprise de la 0.27
 
 La 0.27 range tout dans le même dossier, `%USERPROFILE%\.Aria-Pilote`, code compris.

@@ -1,33 +1,25 @@
 <!--
   La fenêtre d'Aria Pilote : le socle (Fenetre) apporte le menu latéral, le décor, la barre de titre, le bandeau
-  de mise à jour, le Journal et les Paramètres ; l'appli donne son logo, ses familles de pages, ses pastilles d'état
-  et ses pages.
+  de mise à jour, le Journal et les Paramètres ; l'appli donne son logo, ses pages, ses pastilles d'état et le motif
+  de son fond animé.
 -->
 <script lang="ts">
   import { Fenetre, type Famille, type Pastille } from 'aria-interface';
   import logo from './logo.svg';
-  import Accueil from './pages/Accueil.svelte';
+  import { motifCaps } from './lib/caps';
+  import Conversations from './pages/Conversations.svelte';
 
-  // Les familles des pages du travail de l'appli. À adapter.
-  const familles: Famille[] = [{ titre: 'Travail', pages: [{ id: 'accueil', titre: 'Accueil' }] }];
+  const familles: Famille[] = [
+    { titre: 'Travail', pages: [{ id: 'conversations', titre: 'Conversations', large: true }] },
+  ];
 
-  /** Part libre du disque, mesurée par la page d'accueil ; null tant que rien n'est mesuré. */
-  let fraction = $state<number | null>(null);
-  let mesure = $state('');
-
-  const pastilles: Pastille[] = $derived([
-    {
-      nom: 'Disque',
-      detail: fraction === null ? 'à tester' : `${Math.round(fraction * 100)} % libre`,
-      ton: fraction === null ? 'repos' : fraction < 0.1 ? 'attention' : 'actif',
-    },
-  ]);
+  const pastilles: Pastille[] = [{ nom: 'Modèle', detail: 'aucun', ton: 'repos' }];
 </script>
 
-<Fenetre {logo} {familles} {pastilles}>
+<Fenetre {logo} {familles} {pastilles} motif={motifCaps}>
   {#snippet contenu(page, outils)}
-    {#if page === 'accueil'}
-      <Accueil identite={outils.identite} bind:fraction bind:mesure signaler={outils.signaler} />
+    {#if page === 'conversations'}
+      <Conversations identite={outils.identite} signaler={outils.signaler} />
     {/if}
   {/snippet}
 </Fenetre>
