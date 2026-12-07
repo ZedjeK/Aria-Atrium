@@ -1,6 +1,14 @@
 // L'état des moteurs, partagé par la barre du haut, la page « Modèles » et le panneau droit.
 import { messageErreur } from 'aria-interface';
-import { basculerMoteur, etatMoteurs, installerMoteur, reglerMajMoteurs, verifierMoteurs, type EtatMoteurs } from '../api';
+import {
+  basculerMoteur,
+  etatMoteurs,
+  installerMoteur,
+  nettoyerMoteur,
+  reglerMajMoteurs,
+  verifierMoteurs,
+  type EtatMoteurs,
+} from '../api';
 import { aMettreAJour } from './resume';
 
 export const moteurs = $state({
@@ -69,6 +77,15 @@ export async function basculer(id: string, revenir: boolean): Promise<void> {
   try {
     moteurs.etat = await basculerMoteur(id, revenir);
     dire(revenir ? 'La version précédente est en service.' : 'La dernière version est remise.');
+  } catch (e) {
+    dire(messageErreur(e), true);
+  }
+}
+
+export async function nettoyer(id: string): Promise<void> {
+  try {
+    moteurs.etat = await nettoyerMoteur(id);
+    dire(moteurs.etat.erreurs.join(' · ') || 'Les anciennes versions sont retirées.', moteurs.etat.erreurs.length > 0);
   } catch (e) {
     dire(messageErreur(e), true);
   }

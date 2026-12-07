@@ -25,6 +25,8 @@ const COMMANDES_APPLI: &[&str] = &[
     "arreter_reponse",
     "lire_presets",
     "definir_modele_defaut",
+    "nettoyer_moteur",
+    "ranger_modeles",
 ];
 
 fn main() {

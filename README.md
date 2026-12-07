@@ -158,7 +158,8 @@ l'empreinte vérifiée est celle que GitHub annonce : elle prouve que le téléc
 est saine. Les anciennes versions restent sur le disque, dans `%USERPROFILE%\.Aria\moteurs`.
 
 Si tu viens de la 0.27 : son dossier est aussi celui de cette version. Dans « Désinstaller », effacer les données
-effacerait donc aussi la 0.27 et les modèles qu'elle contient.
+effacerait donc aussi la 0.27 et les modèles qu'elle contient. Range d'abord tes modèles dans le dossier commun (page
+« Modèles ») : il n'est jamais effacé.
 
 Mises à jour : l'empreinte SHA-256 vérifie que le téléchargement est intact, pas
 d'où il vient. La provenance repose sur le compte GitHub de l'auteur, sur les

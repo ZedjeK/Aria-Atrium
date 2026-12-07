@@ -42,6 +42,8 @@ export interface EtatMoteur {
   /** Ce qu'il faudrait télécharger, en octets. */
   taille: number | null;
   situation: Situation;
+  /** Les versions que le ménage retirerait. */
+  anciennes: string[];
 }
 
 export interface EtatMoteurs {
@@ -166,3 +168,9 @@ export const lirePresets = (): Promise<Presets> => invoke<Presets>('lire_presets
 
 export const definirModeleDefaut = (chemin: string): Promise<Inventaire> =>
   invoke<Inventaire>('definir_modele_defaut', { chemin });
+
+export const nettoyerMoteur = (moteur: string): Promise<EtatMoteurs> =>
+  invoke<EtatMoteurs>('nettoyer_moteur', { moteur });
+
+/** Range les modèles de la 0.27 dans le dossier commun ; rend le bilan. */
+export const rangerModeles = (): Promise<string> => invoke<string>('ranger_modeles');

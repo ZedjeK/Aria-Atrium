@@ -2,8 +2,9 @@
   L'onglet « Moteurs » de la page « Modèles » : ce qui est installé, ce qui est publié, installer, revenir.
 -->
 <script lang="ts">
-  import { ASavoir, Bandeau, Bouton, Panneau, TacheEnCours, octetsLisibles, taches } from 'aria-interface';
-  import { basculer, installer, moteurs, reglerMaj, verifier } from '../lib/moteurs.svelte';
+  import { ASavoir, Bandeau, Bouton, Dialogue, Panneau, TacheEnCours, octetsLisibles, taches } from 'aria-interface';
+  import type { EtatMoteur } from '../api';
+  import { basculer, installer, moteurs, nettoyer, reglerMaj, verifier } from '../lib/moteurs.svelte';
   import { LIBELLES, aFaire } from '../lib/resume';
 
   interface Props {
@@ -14,6 +15,8 @@
 
   const liste = $derived(moteurs.etat?.moteurs ?? []);
   const principal = $derived(aFaire(liste));
+  /** Le moteur dont on confirme le ménage. */
+  let aNettoyer = $state<EtatMoteur | null>(null);
   /** Les bandeaux fermés d'un clic, jusqu'à la prochaine ouverture de la page. */
   let lus = $state<string[]>([]);
   const majeurs = $derived(liste.filter((m) => m.situation === 'versionMajeure' && !lus.includes(m.id)));
@@ -47,6 +50,9 @@
       <TacheEnCours {tache} {signaler} />
     {/each}
     <div class="actions">
+      {#if moteur.anciennes.length > 0}
+        <Bouton genre="discret" onclick={() => (aNettoyer = moteur)}>Retirer les anciennes</Bouton>
+      {/if}
       {#if moteur.situation === 'ecartee'}
         <Bouton onclick={() => void basculer(moteur.id, false)}>Remettre {moteur.publiee}</Bouton>
       {:else if moteur.precedente}
@@ -64,6 +70,30 @@
     </div>
   </Panneau>
 {/each}
+
+{#if aNettoyer}
+  {@const choisi = aNettoyer}
+  <Dialogue titre={`Retirer les anciennes versions de ${choisi.nom}`} fermer={() => (aNettoyer = null)}>
+    <Panneau titre="Ce qui sera supprimé" accentue>
+      <p>{choisi.anciennes.join(', ')}</p>
+      <p class="discret">La version en service et la précédente restent. Une version retirée se retélécharge.</p>
+    </Panneau>
+    {#snippet pied()}
+      <Bouton genre="discret" onclick={() => (aNettoyer = null)}>Annuler</Bouton>
+      <Bouton
+        genre="principal"
+        onclick={() => {
+          // Lu avant de fermer : `choisi` se vide avec le dialogue.
+          const { id } = choisi;
+          aNettoyer = null;
+          void nettoyer(id);
+        }}
+      >
+        Retirer
+      </Bouton>
+    {/snippet}
+  </Dialogue>
+{/if}
 
 <div class="bas">
   <label>

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-ranger-modeles"
+description = "Enables the ranger_modeles command without any pre-configured scope."
+commands.allow = ["ranger_modeles"]
+
+[[permission]]
+identifier = "deny-ranger-modeles"
+description = "Denies the ranger_modeles command without any pre-configured scope."
+commands.deny = ["ranger_modeles"]
