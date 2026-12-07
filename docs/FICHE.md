@@ -1,111 +1,113 @@
 # Fiche projet : Aria Pilote
 
-Relevé du code au 13/11/2026 (version 0.26.0), puis mis à jour avec le navigateur piloté et le bac à sable Linux pour la version 0.27.0. Une ligne « à renseigner » est une décision qui reste à prendre.
+Ce que cette appli a de propre. À relire avant toute modification, et à tenir à jour quand l'appli change.
 
-## Identité
-
-| Élément | Valeur |
+| | |
 | --- | --- |
-| Nom | Aria Pilote |
-| Promesse | Tes modèles d'IA en local, et un agent qui travaille dans tes dossiers sous ton contrôle. |
+| Nom | Aria Pilote (dépôt et exe : `Aria-Pilote`) |
+| Promesse | Tes modèles d'IA en local, et un agent qui travaille dans tes dossiers sous ton contrôle. Tant que l'agent n'est pas livré, le README ne le promet pas. |
 | Élément orange du logo | Une boussole |
-| Fond animé | À renseigner : l'interface n'en a pas encore (motif, ce qui est tiré au hasard, nombre par défaut) |
-| Stack | Python 3.11 (FastAPI, uvicorn), interface HTML et JavaScript sans framework, lanceur en C# ; moteurs llama.cpp |
-| Version | `aria_pilote/__init__.py` (`VERSION`) |
-| Critère de réussite de la v0.1 | Sans objet : l'appli est en 0.26 |
+| Fond animé | Des caps : une aiguille et son arc de cercle apparaissent, pivotent vers un cap, puis s'effacent. Au hasard : place, rayon, cap, couleur (cyan, bleu, orange). De 3 à 6 par défaut, vitesse normale. |
+| Stack | Rust, Tauri 2, Svelte 5 (TypeScript) |
+| Socle | `v2.4.0`, ou la version suivante si elle apporte la reprise de l'ancienne version |
+| Modules en option | `moteur`, `telechargement`, `carte-graphique`, `fichiers`. Avec l'agent : `notifications`, `droits` ou son successeur (voir les écarts) |
+| Moteurs et modèles | llama.cpp officiel et fork de PrismML (formats PQ2_0 et PTQ1_0), mis à jour au lancement (voir « Mise à jour des moteurs »). Modèles GGUF |
+| Droits administrateur | Non en 1.0. Ensuite, sur un plan validé (voir les écarts) |
+| Démarrage automatique | Non : l'appli ne sert pas en arrière-plan |
+| Installation | Dans `%USERPROFILE%\.Aria-Pilote\programme` (décision 0008) |
+| Port local | Aucun pour l'interface. llama-server sur `127.0.0.1:8701`, avec une clé tirée à chaque lancement |
+| Données de l'utilisateur | `%USERPROFILE%\.Aria-Pilote` : réglages, conversations, presets. Secrètes : aucune en 1.0 ; les jetons MCP, quand MCP arrivera, chiffrés par DPAPI |
+| Écritures hors du dossier de données | Raccourci du Bureau (case décochée d'office) ; dossier commun `%USERPROFILE%\.Aria`. Avec l'agent : le dossier attaché à une conversation et ce que font les commandes, avec accord |
+| Données reprises d'une ancienne version | Voir « Reprise de la 0.27 » |
+| Connexions sortantes | Voir « Connexions sortantes » |
+| Composants tiers embarqués | Dans l'exe : polices Space Grotesk et IBM Plex Mono (SIL OFL 1.1), crates Rust et paquets npm. Téléchargés à la demande : llama.cpp et le fork de PrismML (MIT), runtime CUDA (licence NVIDIA) |
+| Réussite de la 1.0 | À partir du zip : installer, retrouver les conversations de la 0.27, charger un modèle déjà présent et obtenir une réponse en streaming, sans toucher à un fichier ni à une ligne de commande |
+| Prochaine version : objectif | 1.0.0 : le chat local sur le socle, avec l'ossature des deux panneaux et la reprise de la 0.27 |
+| Non-objectifs | Navigateur piloté, bac à sable Linux, contrôle du PC, SearXNG embarqué, modèles dans le cloud |
+| Plateformes | Windows 11 et Windows 10 22H2, x64 |
+| Budget | Exe de 25 Mo au plus ; 300 Mo de mémoire au repos sans modèle, WebView2 compris ; ouverture en 2 s au plus. Pas encore mesuré : à tester |
 
-## Comportement
+## Périmètre
 
-| Élément | Valeur |
-| --- | --- |
-| Droits administrateur | Aucun |
-| Démarrage automatique | Aucun |
-| Bac à sable dans une conversation | Option par conversation, coupée par défaut : les outils du bac à sable (`run_sandbox`, `sandbox_reset`, `sandbox_diff`, `sandbox_apply`) n'existent pour le modèle que si un dossier est attaché, l'option activée et le bac à sable créé ; pas d'accord par commande (rien n'y touche le PC), mais le retour de fichiers dans le projet (`sandbox_apply`) est toujours demandé, délai de 60 s par défaut et 600 s au plus, verrou du plan comme les commandes du PC |
-| Prérequis facultatif | WSL 2, activé par l'utilisateur lui-même, pour le bac à sable Linux ; Aria le détecte seulement |
-| Port local | 8700 (interface), 8701 (llama-server), 8888 (SearXNG) ; version de dev : 8710, 8711, 8898. Écoute sur `127.0.0.1` seulement |
-| Dossier de données | `%USERPROFILE%\.Aria-Pilote` (le code de l'appli s'y trouve aussi) |
+Publication : des versions d'essai `1.0.0-essai.N` tant que l'agent n'est pas livré ; `1.0.0` n'est publiée qu'avec lui, pour que la 0.27 ne propose pas une version qui fait moins qu'elle.
 
-## Données
+| 1.0 | 1.x | Plus tard | Pas cette fois |
+| --- | --- | --- | --- |
+| Socle (installation, mises à jour, journal, paramètres, fond animé) | Agent dans un dossier : diff, sauvegarde, annulation, commandes avec accord | MCP, GitHub avec `gh` | Navigateur piloté |
+| Modèles partagés, llama.cpp et fork de PrismML, mis à jour au lancement | Terminal intégré, onglet Arrière-plan | Souvenirs, persona, fiche « Toi » | Bac à sable Linux |
+| Chat en streaming, presets, réflexion repliable, Markdown | PowerShell administrateur sur plan validé | Aperçu d'un serveur local | Contrôle du PC |
+| Panneau gauche : conversations classées (épinglées, sections, groupes, recherche, archives) | Compétences au format `SKILL.md` : créer, importer, appliquer | | SearXNG embarqué |
+| Panneau droit : onglets Environnement et Plan | Artefacts, isolés du réseau et des fichiers | | |
+| Ajouter un modèle GGUF déjà sur le disque | Découvrir (Hugging Face), pièces jointes et vision, optimiser les modèles | | |
+| Reprise de la 0.27 | | | |
 
-| Élément | Où |
-| --- | --- |
-| Réglages | `config.json`, `mcp.json` |
-| Conversations, presets, journaux, sauvegardes de l'agent, souvenirs | `data\` |
-| Modèles | `models\` |
-| Moteurs et SearXNG | `engines\`, `services\` |
-| Chromium du navigateur piloté | `chromium\` : fait partie du code, remplacé à chaque mise à jour (il doit aller avec la version de Playwright) |
-| Bac à sable Linux | `bac-a-sable\` : images de base téléchargées (`images\`), disque de la distribution WSL (`disque\`), image utilisée (`image.json`) |
-| Copie du projet de chaque conversation (bac à sable) | `/home/agent/projet-<id>`, dans le disque du bac à sable (`bac-a-sable\disque\`) : ce que git n'ignore pas (jamais `.env`, `.venv` ni modèles), 200 Mo et 20 000 fichiers au plus, sans lien ni jonction qui sorte du projet ; supprimée avec la conversation |
-| Messages mis de côté par « Reprendre d'ici » | `data\conversations\<id>\rewinds.json` : copie des messages retirés (texte des pièces jointes compris), 5 reprises au plus par conversation ; effacée avec la conversation |
-| Notes de chaque copie (bac à sable) | `bac-a-sable\copies\<id>.json` : l'empreinte de chaque fichier au moment de la copie, côté bac à sable et côté projet, pour savoir ce qui a changé ; effacées avec la conversation |
-| Profil du navigateur piloté | `data
-avigateur\profil\` : à part, sans les cookies, mots de passe ni historique de l'utilisateur ; « vider » l'envoie à la corbeille |
-| Compétences et sous-agents personnels | `skills\`, `agents\` |
-| Clé de llama-server | `data\llama.key` : tirée au hasard à chaque chargement, effacée à l'arrêt, en clair le temps de la session |
-| Clé secrète de SearXNG | `services\searxng\settings.yml` : tirée au hasard au premier lancement, en clair |
-| Jetons et variables des serveurs MCP | `mcp.json`, en clair |
-| Jeton GitHub | Jamais lu ni stocké par Aria : il reste dans le coffre de Windows, géré par gh |
+## Mise à jour des moteurs
 
-## Écritures hors du dossier de données
+À chaque lancement, Pilote vérifie la dernière version stable des deux moteurs et l'installe.
 
-| Écriture | Accord |
-| --- | --- |
-| Raccourcis « Aria Pilote » sur le bureau et dans le menu Démarrer, à l'installation | Non demandé |
-| Fichiers du dossier de travail attaché à une conversation (le travail de l'agent) | Accord à chaque modification, sauvegarde avant |
-| Fichiers du dossier remis dans leur état d'avant par « Reprendre d'ici » (case décochée d'office) | Accord de l'utilisateur (case cochée), versions actuelles à la corbeille, fichiers retouchés depuis laissés tels quels |
-| Fichiers du projet rapportés depuis le bac à sable (`sandbox_apply`) | Accord à chaque fois, même si les modifs sont autorisées pour la conversation ; diff réel montré, sauvegarde avant, annulable. Jamais : un fichier modifié de son côté depuis la copie (conflit), un binaire, un fichier non UTF-8, ce que git ignore, `.git/` et `.aria/`, un nom que Windows interpréterait autrement (flux de données caché, périphérique) ; les suppressions ne sont pas répercutées |
-| Corbeille de Windows (modèles, sauvegardes et conversations supprimés) | Action de l'utilisateur |
-| Registre de WSL du compte Windows : la distribution `aria-bac-a-sable` y est inscrite à la création, et désinscrite à la suppression | Action de l'utilisateur (création et suppression du bac à sable) |
-| Scripts temporaires `aria-commande-*.ps1` et `aria-hook-*.ps1` dans `%TEMP%`, effacés après usage | Non demandé |
-| Commandes lancées par l'agent ou tapées dans le terminal : peuvent écrire n'importe où | Accord à chaque commande |
-| Contrôle du PC (expérimental, coupé par défaut) : agit dans d'autres applications | Accord par action, sauf actions ordinaires autorisées pour la tâche |
+| | llama.cpp | Fork de PrismML |
+| --- | --- | --- |
+| Version suivie | La dernière release `vX.Y.Z` ; ses binaires sont ceux de la build `bNNNN` qu'elle nomme (`nightly-tag.txt`). Les builds seules (préversions) sont ignorées | La dernière release `prism-bNNNN-...` |
+| Version majeure | Le `X` de la release | Celle de la release stable de llama.cpp sur laquelle sa build est fondée (`0` avant `b12359`, la build de `v1.0.0`) |
+| Dossier dans le socle | `X.Y.Z` | `X.NNNN.0` |
+
+- **Versions acceptées** : jusqu'à la version majeure 1. Une majeure au-delà n'est ni téléchargée ni exécutée : un bandeau la signale, et elle attend une version de Pilote qui l'a validée.
+- **Sans bloquer** : l'appli s'ouvre tout de suite ; le téléchargement se fait en arrière-plan, et la nouvelle version sert au prochain chargement d'un modèle, jamais pendant qu'un modèle tourne.
+- **Contrôles** : taille et SHA-256 annoncés par GitHub, puis essai (le moteur démarre et répond). S'il échoue, la version précédente reste en place.
+- **Retour arrière** : la version précédente est gardée et se remet d'un clic ; elle n'est alors pas réinstallée au lancement suivant.
+- **Réglage** : « Mettre à jour les moteurs au lancement », coché d'office ; décoché, Pilote signale la nouvelle version et demande avant d'installer.
+- **Hors ligne** : la version en place continue de servir.
+- Chaque mise à jour est notée au journal et annoncée avec son numéro.
+
+## Interface
+
+Habillage et formes du socle. Organisation propre à Pilote :
+
+- **Panneau gauche** (256 px) : les familles (Conversations, Modèles, Compétences, Artefacts), puis les conversations classées ; Journal et Paramètres en bas, sans titre de famille.
+- **Centre** : le chat.
+- **Panneau droit** à onglets : Environnement, Plan, puis Modifications, Terminal, Arrière-plan, Artefact, Aperçu. Replié sous 1150 px de large, il se pose par-dessus le chat.
+- **Barre de titre** sur toute la largeur, au-dessus du chat et du panneau droit.
+- **Bouton orange** : « Envoyer » ; il passe au plan administrateur tant qu'un accord est attendu.
+
+## Reprise de la 0.27
+
+La 0.27 range tout dans le même dossier, `%USERPROFILE%\.Aria-Pilote`, code compris.
+
+- **Repris** : réglages des modèles, dossiers de modèles, modèle par défaut (`config.json`), conversations (`data\conversations\`), presets (`data\presets.json`). Copie avant reprise.
+- **Laissés intacts jusqu'à leur version** : personas, fiche « Toi », souvenirs, sauvegardes de l'agent, `mcp.json`, compétences et sous-agents.
+- **Modèles** : lus là où ils sont. La 1.0 propose de les déplacer dans le dossier commun ; rien ne bouge sans accord, et la 0.27 retrouve ensuite ses modèles en ajoutant ce dossier à ses réglages.
 
 ## Connexions sortantes
 
 | Destination | Pourquoi | Quand |
 | --- | --- | --- |
-| `api.github.com` | Dernière version d'Aria Pilote : un GET anonyme des tags du dépôt | Au démarrage, au plus une fois par 24 h, si la recherche de mises à jour est activée (elle l'est par défaut) ; et sur demande |
-| `api.github.com` | Dernière build de chaque moteur | Sur demande seulement |
-| `github.com` et ses serveurs de fichiers | Téléchargement des moteurs | Sur demande |
-| `huggingface.co` et ses serveurs de fichiers | Recherche et téléchargement de modèles | Sur demande |
-| Moteurs de recherche configurés dans SearXNG | Recherche web de l'agent | Avec accord, si le web est activé |
-| Toute page publique | `web_fetch` de l'agent | Avec accord ; adresses locales et du réseau local refusées |
-| Toute page publique, et ce qu'elle charge ou envoie | `naviguer` de l'agent, dans le Chromium embarqué, puis ses actions (`cliquer`, `taper`, `choisir`) qui peuvent envoyer un formulaire au site | Avec accord, action par action (les boutons sensibles toujours) ; chaque requête de la page (redirections, images, scripts, WebSocket) vers ta machine ou ton réseau local est bloquée, sauf les `adresse:port` ajoutés par l'utilisateur dans Réglages › Web et navigateur (vide par défaut, jamais les ports d'Aria) |
-| Serveurs MCP distants | Outils ajoutés par l'utilisateur | Selon leur réglage (accord par défaut) |
-| GitHub par git et gh | Travail de l'agent sur un dépôt | Accord à chaque commande qui sort du PC |
-| `salsa.debian.org` (Debian) ou `dl-cdn.alpinelinux.org` (Alpine) | Image de base du bac à sable, à une version épinglée, refusée si son empreinte SHA-256 diffère | À la création du bac à sable, si l'image n'est pas déjà téléchargée |
-| Dépôts de paquets de la distribution (Debian ou Alpine) | Python 3, pip, venv, git, curl et make, installés par root (`apt-get` ou `apk`) à la création du bac à sable ; le réseau de l'agent, lui, reste coupé par la règle ci-dessous | À la création du bac à sable, si la case « outils de développement » est cochée (par défaut) |
-| Rien, depuis le bac à sable, pour l'agent | Réseau de l'utilisateur `agent` (uid 61000) coupé par nftables : boucle locale seulement en mode réseau NAT de WSL ; réglage « Internet public » (Réglages › Bac à sable) coupé par défaut, qui laisse passer Internet mais jamais les adresses privées, la passerelle Windows ni le réseau local. **Avec lui, le contenu de la copie du projet peut sortir** (un envoi ressemble à un téléchargement) : l'interface demande une confirmation à l'activation, et dit ce que ça ouvre | Règle rechargée et vérifiée avant chaque commande de l'agent |
-| `github.com/astral-sh/python-build-standalone`, `codeload.github.com` | Construction de l'exe seulement (Python portable, SearXNG) | Jamais par l'appli installée |
-| `cdn.playwright.dev` (et ses miroirs `playwright.download.prss.microsoft.com`) | Construction de l'exe et version de dev : Chromium du navigateur piloté | Jamais par l'appli installée |
+| `api.github.com` | Chercher une nouvelle version | Au lancement si la case est cochée, ou sur demande |
+| `github.com` et son serveur de fichiers | Télécharger la mise à jour | Sur clic |
+| `api.github.com` (`ggml-org/llama.cpp`, `PrismML-Eng/llama.cpp`) | Chercher la dernière version des moteurs | À chaque lancement, ou sur demande |
+| `github.com` et son serveur de fichiers | Télécharger llama.cpp, le fork de PrismML et leur runtime, taille et SHA-256 vérifiés | Au lancement quand une version acceptée est sortie (réglage coché), ou sur clic |
 
-## Composants tiers embarqués
+La 1.x en ajoutera (Hugging Face pour « Découvrir ») : chacune s'écrira ici avant son code.
 
-| Composant | Licence |
-| --- | --- |
-| llama.cpp (officiel) et le fork de PrismML | MIT |
-| SearXNG, au commit épinglé dans `tools/install_searxng.py` | AGPL-3.0 |
-| python-build-standalone | Voir sa licence (plusieurs composants) |
-| xterm.js et son module fit | MIT |
-| Playwright (paquet Python et son pilote Node.js) | Apache-2.0 |
-| Chromium (build « Chrome for Testing » fournie par Playwright) | BSD-3-Clause, et les licences de ses composants (fichier `ABOUT` livré avec lui) |
-| FFmpeg et winldd, téléchargés par Playwright avec Chromium | FFmpeg : LGPL-2.1 (`COPYING.LGPLv2.1` livré avec lui) ; winldd : outil de Playwright |
-| Space Grotesk, IBM Plex Mono | SIL OFL 1.1 |
-| Paquets Python de `requirements.txt` | Chacun la sienne |
-| Image de base du bac à sable (Debian ou Alpine) et ses outils de développement (case décochable), téléchargés à la création, jamais livrés dans l'exe | Celles de chaque distribution |
+## Écarts au contrat
 
-## Écarts au contrat des applis Aria
+### PowerShell administrateur sur plan validé (1.x)
 
-Relevés en écrivant cette fiche ; chacun se traite par une PR à part, le contrat d'abord.
+Le contrat prévoit une élévation pour une opération déclarée dans le code. Pilote veut en plus exécuter un plan proposé par l'agent. Il faut une décision dans Aria-Modele avant le code.
 
-| Écart | Règle du contrat |
-| --- | --- |
-| Raccourcis créés sans demander | Aucun raccourci créé sans accord |
-| Jetons des serveurs MCP en clair dans `mcp.json` | Aucun secret en clair : au minimum DPAPI |
-| Scripts temporaires dans `%TEMP%` | Rien dans `%TEMP%` |
-| Pas de fond animé | Fond animé obligatoire, avec ses réglages |
-| Pas d'icône de notification ni d'instance unique | Icône de notification pour une appli en fond ; relancer ramène la fenêtre existante |
-| Pas de `build.ps1`, `tools/tester.ps1`, `tools/version.ps1` | Interface commune des dépôts |
-| Job de CI nommé `unittest` | Le modèle l'appelle `tests` ; ici, le ruleset exige `unittest` : ne pas le renommer sans changer le ruleset dans la même opération |
-| Pas de `CHANGELOG.md`, `LICENCES-TIERS.txt`, `docs/releases/` | Fichiers à tenir à jour |
-| Mise à jour : l'appli lit les tags et renvoie vers la release, sans télécharger ni vérifier d'empreinte | Proposer, télécharger depuis la release, vérifier le SHA-256, garder l'ancienne version |
+Conditions :
+
+- Le plan est affiché en entier (commandes, effet, retour arrière), validé dans l'appli, puis à l'invite UAC. Un plan, une élévation ; le processus se termine ensuite.
+- Ce qui s'exécute est exactement ce qui a été validé : aucun fichier modifiable sans droits ne peut le changer. Le module `droits` actuel passe ses demandes par des fichiers de `cache\eleve\`, modifiables sans droits : il ne peut pas porter un plan tel quel.
+- PowerShell vient de `System32`, sans profil ni modules du dossier de l'utilisateur.
+- Le processus élevé n'écrit rien dans un dossier modifiable sans droits, et sa sortie est lue comme une donnée.
+- Chaque essai est noté au journal.
+- Un bouton « PowerShell admin » ouvre par ailleurs une fenêtre à part pour l'utilisateur ; l'agent n'y écrit jamais.
+- Revue de sécurité avant la première version d'essai qui l'embarque.
+
+### Moteurs mis à jour sans clic
+
+Le contrat veut une source épinglée, et la décision 0009 propose les mises à jour de moteur. Pilote les installe au lancement, avec un accord donné une fois par un réglage. La source (les deux dépôts) est fixée dans l'exe, mais l'empreinte est celle que GitHub annonce : elle prouve que le téléchargement est intact, pas que la release est saine. Le README le dit dans « Limites à connaître ».
+
+### Modèles hors du dossier commun
+
+La décision 0009 range les modèles dans `%USERPROFILE%\.Aria`. Pilote lit aussi, sans y écrire, les dossiers que l'utilisateur ajoute (dont celui de LM Studio) et son ancien dossier `models\` tant qu'il n'a pas accepté le déplacement.
