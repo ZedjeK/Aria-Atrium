@@ -9,11 +9,13 @@
   import logo from './logo.svg';
   import { abreger } from './lib/abreger';
   import { motifCaps } from './lib/caps';
+  import { auLancement as linuxAuLancement } from './lib/linux.svelte';
   import { modele } from './lib/modele.svelte';
   import { auLancement, moteurs } from './lib/moteurs.svelte';
   import { suivreReduction } from './lib/reduction';
   import { resume } from './lib/resume';
   import Conversations from './pages/Conversations.svelte';
+  import Linux from './pages/Linux.svelte';
   import Modeles from './pages/Modeles.svelte';
 
   const familles: Famille[] = [
@@ -22,6 +24,7 @@
       pages: [
         { id: 'conversations', titre: 'Conversations', large: true },
         { id: 'modeles', titre: 'Modèles' },
+        { id: 'linux', titre: 'Linux isolé' },
       ],
     },
   ];
@@ -37,6 +40,7 @@
 
   onMount(() => {
     void auLancement();
+    void linuxAuLancement();
     const arret = suivreReduction();
     return () => void arret.then((arreter) => arreter());
   });
@@ -48,6 +52,8 @@
       <Conversations identite={outils.identite} signaler={outils.signaler} />
     {:else if page === 'modeles'}
       <Modeles signaler={outils.signaler} />
+    {:else if page === 'linux'}
+      <Linux signaler={outils.signaler} />
     {/if}
   {/snippet}
 </Fenetre>

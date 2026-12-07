@@ -21,6 +21,8 @@ const texte = (valeur: unknown) => (typeof valeur === 'string' ? valeur : '');
 export function resumeAppel(appel: Appel): string {
   const a = lire(appel.arguments);
   const chemin = texte(a['chemin']) || 'le dossier';
+  const commande = texte(a['commande']).split('\n')[0]?.slice(0, 80);
+  const lancer = appel.refuse ? 'Voulait lancer' : 'A lancé';
   const gestes: Record<string, string> = {
     lister_dossier: `A listé ${chemin}`,
     lire_fichier: `A lu ${chemin}`,
@@ -28,7 +30,10 @@ export function resumeAppel(appel: Appel): string {
     ecrire_fichier: `${appel.refuse ? 'Voulait écrire' : 'A écrit'} ${chemin}`,
     modifier_fichier: `${appel.refuse ? 'Voulait modifier' : 'A modifié'} ${chemin}`,
     noter_plan: 'A mis à jour le plan',
-    executer_commande: `${appel.refuse ? 'Voulait lancer' : 'A lancé'} ${texte(a['commande']).split('\n')[0]?.slice(0, 80)}`,
+    executer_commande: `${lancer} ${commande}`,
+    linux_commande: `${lancer} dans Linux${a['reseau'] === true ? ' avec le réseau' : ''} : ${commande}`,
+    linux_deposer: `A copié ${chemin} dans Linux`,
+    linux_rapporter: `${appel.refuse ? 'Voulait rapporter' : 'A rapporté'} ${chemin} de Linux`,
   };
   const geste = gestes[appel.nom] ?? `Outil inconnu : ${appel.nom}`;
   if (appel.refuse) return `${geste} (refusé)`;

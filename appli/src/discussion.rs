@@ -14,7 +14,7 @@ use crate::presets::Preset;
 
 /// La demande envoyée au serveur : tout le fil, sans les réflexions passées. Avec une `consigne`, le modèle travaille
 /// dans un dossier et reçoit les outils.
-pub fn demande(fil: &[Message], preset: &Preset, consigne: Option<&str>) -> Value {
+pub fn demande(fil: &[Message], preset: &Preset, consigne: Option<&str>, linux: bool) -> Value {
     let mut messages: Vec<Value> = Vec::new();
     if let Some(consigne) = consigne {
         messages.push(json!({ "role": "system", "content": consigne }));
@@ -62,7 +62,7 @@ pub fn demande(fil: &[Message], preset: &Preset, consigne: Option<&str>) -> Valu
             );
         }
         if consigne.is_some() {
-            objet.insert("tools".to_owned(), outils::definitions());
+            objet.insert("tools".to_owned(), outils::definitions(linux));
         }
     }
     corps
@@ -226,12 +226,12 @@ mod tests {
             message(Role::Assistant, "", None),
         ];
         let presets = crate::presets::Presets::default().presets;
-        let corps = demande(&fil, &presets[0], None);
+        let corps = demande(&fil, &presets[0], None, false);
         assert_eq!(corps["messages"].as_array().map(Vec::len), Some(2));
         assert!(!corps.to_string().contains("secret"));
         assert!(corps.get("chat_template_kwargs").is_none());
         assert_eq!(
-            demande(&fil, &presets[2], None)["chat_template_kwargs"]["enable_thinking"],
+            demande(&fil, &presets[2], None, false)["chat_template_kwargs"]["enable_thinking"],
             false
         );
     }
@@ -260,6 +260,7 @@ mod tests {
             &[m],
             &crate::presets::Presets::default().presets[0],
             Some("consigne"),
+            false,
         );
         assert_eq!(corps["messages"][1]["tool_calls"][0]["id"], "c1");
         assert_eq!(corps["messages"][2]["content"], "contenu");

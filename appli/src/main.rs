@@ -10,6 +10,7 @@ mod chargement;
 mod commandes;
 mod conversations;
 mod discussion;
+mod linux;
 mod messages;
 mod modeles;
 mod moteurs;
@@ -66,7 +67,12 @@ fn main() {
             commandes::lire_accord,
             commandes::repondre_accord,
             commandes::lister_modifications,
-            commandes::annuler_modification
+            commandes::annuler_modification,
+            commandes::etat_linux,
+            commandes::regler_maj_linux,
+            commandes::installer_linux,
+            commandes::maj_linux,
+            commandes::retirer_linux
         ],
     );
     // La 0.27 range ses données dans le `data\` du même dossier : le socle le copie avant la reprise, une seule fois.

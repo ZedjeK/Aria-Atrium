@@ -40,6 +40,16 @@ describe('dernierPlan', () => {
   });
 });
 
+describe('les gestes dans le Linux', () => {
+  it('disent quand le réseau est demandé', () => {
+    expect(resumeAppel(appel('linux_commande', { commande: 'pytest -q' }))).toBe('A lancé dans Linux : pytest -q');
+    expect(resumeAppel(appel('linux_commande', { commande: 'pip install x', reseau: true }))).toBe(
+      'A lancé dans Linux avec le réseau : pip install x',
+    );
+    expect(resumeAppel(appel('linux_deposer', { chemin: 'a.py' }))).toBe('A copié a.py dans Linux');
+  });
+});
+
 describe('nomDossier', () => {
   it('garde le dernier nom', () => {
     expect(nomDossier('C:\\Projets\\homelab\\')).toBe('homelab');

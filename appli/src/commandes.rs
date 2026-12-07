@@ -29,6 +29,7 @@ use crate::agent::{self, Monde, differences, powershell};
 use crate::chargement;
 use crate::conversations::{self, Changement, Conversation};
 use crate::discussion::{self, Morceau};
+use crate::linux;
 use crate::messages::{self, Message, Role};
 use crate::modeles::{self, Modele, Source, deplacement};
 use crate::moteurs::publication::{self, LLAMA, MOTEURS, Moteur, PRISM, Publication};
@@ -561,6 +562,8 @@ pub struct Accord {
     lignes: Vec<differences::Ligne>,
     /// La commande à exécuter, quand ce n'est pas une écriture.
     commande: Option<String>,
+    /// La commande part dans le Linux isolé, avec le réseau.
+    linux: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -592,6 +595,8 @@ struct Reel<'a> {
     canal: &'a Channel<Morceau>,
     /// En régénérant, l'ancienne réponse ne part qu'à la première nouveauté, après une copie.
     remplace: bool,
+    /// Le Linux isolé est installé : lu une fois par demande.
+    avec_linux: bool,
 }
 
 impl Reel<'_> {
@@ -602,6 +607,7 @@ impl Reel<'_> {
         nouveau: bool,
         lignes: Vec<differences::Ligne>,
         commande: Option<String>,
+        linux: bool,
     ) -> Choix {
         let (envoyer, recevoir) = channel();
         let demande = Accord {
@@ -611,6 +617,7 @@ impl Reel<'_> {
             nouveau,
             lignes,
             commande,
+            linux,
         };
         *accord() = Some((demande, envoyer));
         let _ = self.canal.send(Morceau::Accord);
@@ -649,6 +656,7 @@ impl Monde for Reel<'_> {
             avant.is_none(),
             differences::lignes(avant.unwrap_or_default(), apres),
             None,
+            false,
         );
         if choix == Choix::Toujours {
             toujours().insert(self.conversation);
@@ -659,7 +667,7 @@ impl Monde for Reel<'_> {
     fn accepter_commande(&mut self, commande: &str) -> bool {
         // « Toujours ici » ne vaut que pour les écritures : chaque commande se lit et s'accepte.
         let commande = Some(commande.to_owned());
-        self.attendre_accord("PowerShell", false, Vec::new(), commande) == Choix::Oui
+        self.attendre_accord("PowerShell", false, Vec::new(), commande, false) == Choix::Oui
     }
 
     fn executer(&mut self, commande: &str, dossier: &Path) -> Result<String, String> {
@@ -669,6 +677,38 @@ impl Monde for Reel<'_> {
         })?;
         journal::consigner(self.dossier, "agent", "une commande exécutée, avec accord");
         Ok(sortie)
+    }
+
+    fn linux(&self) -> bool {
+        self.avec_linux
+    }
+
+    fn accepter_reseau(&mut self, commande: &str) -> bool {
+        let commande = Some(commande.to_owned());
+        self.attendre_accord("Linux", false, Vec::new(), commande, true) == Choix::Oui
+    }
+
+    fn linux_executer(&mut self, commande: &str, reseau: bool) -> Result<String, String> {
+        let _ = self.canal.send(Morceau::Etape);
+        let sortie = linux::executer(self.conversation, commande, reseau, powershell::DELAI, || {
+            ARRET.load(Ordering::SeqCst)
+        })?;
+        if reseau {
+            journal::consigner(
+                self.dossier,
+                "agent",
+                "une commande Linux avec réseau, avec accord",
+            );
+        }
+        Ok(sortie)
+    }
+
+    fn linux_deposer(&mut self, nom: &str, contenu: &[u8]) -> Result<(), String> {
+        linux::deposer(self.conversation, nom, contenu)
+    }
+
+    fn linux_lire(&mut self, nom: &str) -> Result<String, String> {
+        linux::lire(self.conversation, nom)
     }
 
     fn ecrire(&mut self, fichier: &Path, nom: &str, contenu: &str) -> Result<u32, String> {
@@ -740,6 +780,7 @@ fn repondre_et_garder(
         cle,
         canal,
         remplace: envoi == Envoi::Regenerer,
+        avec_linux: travail.is_some() && linux::installee(),
     };
     agent::derouler(&mut monde, fil, preset, travail.as_ref())?;
     // Le disque fait foi : une réponse vide en régénérant laisse l'ancienne.
@@ -875,4 +916,97 @@ pub fn ranger_modeles(etat: State<'_, Etat>) -> Result<String, String> {
     let texte = phrases.join(" ; ");
     journal::consigner(&etat.dossier, "modele", &texte);
     Ok(texte)
+}
+
+/// Ce que la page « Linux isolé » montre.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EtatLinux {
+    installee: bool,
+    maj_au_lancement: bool,
+    emplacement: String,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ChoixLinux {
+    maj_au_lancement: bool,
+}
+
+fn etat_du_linux(dossier: &Dossier) -> EtatLinux {
+    let maj_au_lancement = std::fs::read_to_string(dossier.racine().join("linux.json"))
+        .ok()
+        .and_then(|t| serde_json::from_str::<ChoixLinux>(&t).ok())
+        // Coché d'office : demandé par l'utilisateur à l'installation.
+        .is_none_or(|c| c.maj_au_lancement);
+    EtatLinux {
+        installee: linux::installee(),
+        maj_au_lancement,
+        emplacement: dossier.racine().join("linux").display().to_string(),
+    }
+}
+
+/// Une seule opération sur la distribution à la fois : installation, mise à jour ou retrait.
+static LINUX: Mutex<()> = Mutex::new(());
+const LINUX_OCCUPE: &str = "une opération sur le Linux est déjà en cours";
+
+#[tauri::command(async)]
+pub fn etat_linux(etat: State<'_, Etat>) -> EtatLinux {
+    etat_du_linux(&etat.dossier)
+}
+
+#[tauri::command(async)]
+pub fn regler_maj_linux(etat: State<'_, Etat>, valeur: bool) -> Result<EtatLinux, String> {
+    let choix = ChoixLinux {
+        maj_au_lancement: valeur,
+    };
+    let texte = serde_json::to_vec(&choix).map_err(|e| e.to_string())?;
+    aria_coeur::donnees::ecrire_entier(&etat.dossier.racine().join("linux.json"), &texte)
+        .map_err(|e| e.to_string())?;
+    Ok(etat_du_linux(&etat.dossier))
+}
+
+#[tauri::command(async)]
+pub fn installer_linux(app: AppHandle, etat: State<'_, Etat>) -> Result<EtatLinux, String> {
+    let _seul = LINUX.try_lock().map_err(|_| LINUX_OCCUPE.to_owned())?;
+    let tache = taches::commencer(&app, "Linux isolé");
+    let resultat = linux::installer(
+        &etat.dossier.cache().join("telechargements"),
+        &etat.dossier.racine().join("linux"),
+        |part, quoi| tache.avancer(Some(part), quoi),
+        || tache.annulee(),
+    )
+    .map(|()| "Linux isolé installé".to_owned());
+    let bilan = resultat
+        .clone()
+        .unwrap_or_else(|e| format!("Linux isolé non installé : {e}"));
+    journal::consigner(&etat.dossier, "linux", &bilan);
+    tache.finir(resultat.clone());
+    resultat.map(|_| etat_du_linux(&etat.dossier))
+}
+
+#[tauri::command(async)]
+pub fn maj_linux(app: AppHandle, etat: State<'_, Etat>) -> Result<String, String> {
+    if !linux::installee() {
+        return Err("le Linux isolé n'est pas installé".to_owned());
+    }
+    let _seul = LINUX.try_lock().map_err(|_| LINUX_OCCUPE.to_owned())?;
+    let tache = taches::commencer(&app, "Mise à jour du Linux");
+    tache.avancer(None, "paquets Debian");
+    let resultat = linux::mettre_a_jour();
+    let bilan = match &resultat {
+        Ok(texte) => texte.clone(),
+        Err(e) => format!("mise à jour du Linux ratée : {e}"),
+    };
+    journal::consigner(&etat.dossier, "linux", &bilan);
+    tache.finir(resultat.clone());
+    resultat
+}
+
+#[tauri::command(async)]
+pub fn retirer_linux(etat: State<'_, Etat>) -> Result<EtatLinux, String> {
+    let _seul = LINUX.try_lock().map_err(|_| LINUX_OCCUPE.to_owned())?;
+    linux::retirer()?;
+    journal::consigner(&etat.dossier, "linux", "Linux isolé retiré");
+    Ok(etat_du_linux(&etat.dossier))
 }

@@ -6,6 +6,7 @@
 *.yml  text
 # Fichiers lus tels quels par l'appli : toujours LF
 *.tmpl text eol=lf
+*.sh   text eol=lf
 # Binaires embarqués : jamais de conversion
 *.png   binary
 *.ico   binary

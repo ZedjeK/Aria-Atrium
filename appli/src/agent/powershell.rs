@@ -136,6 +136,17 @@ pub fn executer(
         arreter(&mut enfant);
         return Err(e);
     }
+    Ok(suivre(enfant, delai, interrompre, arreter))
+}
+
+/// Recueille la sortie d'une commande lancée avec ses deux flux, jusqu'à sa fin, `delai` ou une interruption ;
+/// `arreter` la tue alors avec ce qu'elle a lancé. Rend la sortie, bornée, suivie de la façon dont elle a fini.
+pub fn suivre(
+    mut enfant: std::process::Child,
+    delai: Duration,
+    interrompre: impl Fn() -> bool,
+    arreter: impl Fn(&mut std::process::Child),
+) -> String {
     let tampon = Arc::new(Mutex::new(Vec::new()));
     let lecteurs = [
         enfant.stdout.take().map(|f| recueillir(f, Arc::clone(&tampon))),
@@ -161,7 +172,7 @@ pub fn executer(
     let coupee = octets.len() > SORTIE_MAX;
     let texte = String::from_utf8_lossy(&octets[..octets.len().min(SORTIE_MAX)]).into_owned();
     let suite = if coupee { "\n[sortie coupée]" } else { "" };
-    Ok(format!("{}{suite}\n[{fin}]", texte.trim_end()))
+    format!("{}{suite}\n[{fin}]", texte.trim_end())
 }
 
 #[cfg(test)]

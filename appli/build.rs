@@ -33,6 +33,11 @@ const COMMANDES_APPLI: &[&str] = &[
     "repondre_accord",
     "lister_modifications",
     "annuler_modification",
+    "etat_linux",
+    "regler_maj_linux",
+    "installer_linux",
+    "maj_linux",
+    "retirer_linux",
 ];
 
 fn main() {
