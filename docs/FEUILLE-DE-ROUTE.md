@@ -19,7 +19,7 @@ on en est ; il se met à jour à chaque lot.
 | --- | --- | --- | --- |
 | 1. Fichiers | Dossier de travail par conversation ; lire, lister, chercher ; écrire et modifier avec différences affichées, accord, copie et annulation ; onglets « Plan » et « Modifications » | fait, à essayer | des essais |
 | 2. Commandes Windows | PowerShell dans le dossier de travail, accord à chaque commande, arrêt : fait. Restent la sortie en direct et les onglets « Terminal » et « Arrière-plan » | en partie | des essais |
-| 3. Linux isolé | Distribution WSL créée par Pilote, disques Windows non montés ; commandes sans accord à l'intérieur, fichiers passés explicitement | à faire | accord pour télécharger la distribution (taille donnée avant) |
+| 3. Linux isolé | Distribution WSL créée par Pilote, disques Windows non montés ; commandes sans accord et sans réseau à l'intérieur, fichiers passés explicitement ; mise à jour à chaque ouverture | fait, à essayer | des essais |
 | 4. Recherche web | SearXNG installé à la demande dans la distribution (non embarqué : licence AGPL), lecture d'une page | à faire | accord pour le téléchargement |
 | 5. Compétences et artefacts | `SKILL.md` (créer, importer, appliquer avec « / »), artefacts isolés du réseau et des fichiers, mémoire de projet | à faire | des essais |
 | 6. Extensions MCP | Serveurs déclarés, accord par outil, jetons chiffrés par DPAPI | à faire | tes serveurs à brancher |

@@ -33,6 +33,12 @@ pub enum Action {
     Reponse(String),
     /// Une commande PowerShell à faire accepter.
     Commande(String),
+    /// Une commande dans le Linux isolé ; avec le réseau, elle se fait accepter.
+    Linux { commande: String, reseau: bool },
+    /// Copier un fichier du projet dans le Linux.
+    Deposer { nom: String, contenu: Vec<u8> },
+    /// Rapporter un fichier du Linux dans le projet : une écriture comme les autres.
+    Rapporter { nom: String },
     Ecriture {
         fichier: PathBuf,
         nom: String,
@@ -51,11 +57,11 @@ fn fonction(nom: &str, description: &str, proprietes: Value, requis: &[&str]) ->
 }
 
 /// La description des outils envoyée au modèle.
-pub fn definitions() -> Value {
+pub fn definitions(linux: bool) -> Value {
     let chemin =
         json!({ "type": "string", "description": "Chemin relatif au dossier de travail, avec des /" });
     let texte = |d: &str| json!({ "type": "string", "description": d });
-    json!([
+    let mut outils = json!([
         fonction(
             "lister_dossier",
             "Liste les fichiers et sous-dossiers d'un dossier.",
@@ -99,7 +105,34 @@ pub fn definitions() -> Value {
                 "texte": { "type": "string" }, "fait": { "type": "boolean" } }, "required": ["texte"] } } }),
             &["etapes"],
         ),
-    ])
+    ]);
+    if linux && let Some(liste) = outils.as_array_mut() {
+        liste.push(fonction(
+            "linux_commande",
+            "Exécute une commande bash dans un Linux Debian isolé, sans accès à Windows, depuis le dossier où \
+             linux_deposer copie les fichiers (inutile d'en changer). Libre mais sans réseau ; avec reseau à true, \
+             l'utilisateur doit accepter.",
+            json!({
+                "commande": texte("La commande bash"),
+                "reseau": { "type": "boolean", "description": "true seulement si elle a besoin d'Internet" },
+            }),
+            &["commande"],
+        ));
+        liste.push(fonction(
+            "linux_deposer",
+            "Copie un fichier texte du dossier de travail vers le Linux, au même chemin relatif, pour l'y essayer.",
+            json!({ "chemin": texte("Chemin relatif au dossier de travail") }),
+            &["chemin"],
+        ));
+        liste.push(fonction(
+            "linux_rapporter",
+            "Rapporte un fichier du Linux dans le dossier de travail, au même chemin relatif. L'utilisateur doit \
+             accepter.",
+            json!({ "chemin": texte("Chemin relatif au dossier du Linux") }),
+            &["chemin"],
+        ));
+    }
+    outils
 }
 
 fn argument<'a>(arguments: &'a Value, cle: &str) -> Result<&'a str, String> {
@@ -263,6 +296,11 @@ fn preparer_ecriture(
     })
 }
 
+/// L'écriture d'un texte rapporté du Linux, avec les fins de ligne du fichier qu'il remplace.
+pub fn ecriture(travail: &Travail, nom: &str, contenu: &str) -> Result<Action, String> {
+    preparer_ecriture(travail, nom, |avant| Ok(comme_avant(avant, contenu)))
+}
+
 /// Prépare l'appel `nom` du modèle avec ses arguments en JSON.
 pub fn preparer(travail: &Travail, nom: &str, arguments: &str) -> Result<Action, String> {
     let arguments: Value = if arguments.trim().is_empty() {
@@ -308,6 +346,27 @@ pub fn preparer(travail: &Travail, nom: &str, arguments: &str) -> Result<Action,
             let commande = argument(&arguments, "commande")?;
             super::powershell::verifier(commande)?;
             Ok(Action::Commande(commande.to_owned()))
+        }
+        "linux_commande" => {
+            let commande = argument(&arguments, "commande")?;
+            super::powershell::verifier(commande)?;
+            Ok(Action::Linux {
+                commande: commande.to_owned(),
+                reseau: arguments.get("reseau").and_then(Value::as_bool).unwrap_or(false),
+            })
+        }
+        "linux_deposer" => {
+            let fichier = travail.resoudre(argument(&arguments, "chemin")?)?;
+            Ok(Action::Deposer {
+                contenu: lire_texte(&fichier)?.into_bytes(),
+                nom: travail.relatif(&fichier),
+            })
+        }
+        "linux_rapporter" => {
+            let fichier = travail.resoudre(argument(&arguments, "chemin")?)?;
+            Ok(Action::Rapporter {
+                nom: travail.relatif(&fichier),
+            })
         }
         "noter_plan" => {
             let etapes: Vec<Etape> =

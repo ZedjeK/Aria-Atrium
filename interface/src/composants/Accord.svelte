@@ -11,9 +11,11 @@
 
 {#if accord}
   <Panneau
-    titre={accord.commande !== null
-      ? 'Exécuter cette commande PowerShell ?'
-      : `${accord.nouveau ? 'Créer' : 'Modifier'} ${accord.nom} ?`}
+    titre={accord.commande === null
+      ? `${accord.nouveau ? 'Créer' : 'Modifier'} ${accord.nom} ?`
+      : accord.linux
+        ? 'Exécuter cette commande dans le Linux, avec le réseau ?'
+        : 'Exécuter cette commande PowerShell ?'}
     accentue
   >
     {#if accord.commande !== null}
@@ -26,7 +28,11 @@
     {/if}
     <div class="actions">
       {#if accord.commande !== null}
-        <span>Lis-la : une commande peut agir hors du dossier de travail, et ne s'annule pas.</span>
+        <span>
+          {accord.linux
+            ? 'Avec le réseau, elle et ce qu\'elle lance peuvent envoyer sur Internet ce qui est dans le Linux.'
+            : "Lis-la : une commande peut agir hors du dossier de travail, et ne s'annule pas."}
+        </span>
         <Bouton genre="discret" petit onclick={() => void repondre('non')}>Refuser</Bouton>
         <Bouton genre="principal" petit onclick={() => void repondre('oui')}>Exécuter</Bouton>
       {:else}

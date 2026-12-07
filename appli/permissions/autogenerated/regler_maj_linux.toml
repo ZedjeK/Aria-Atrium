@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-regler-maj-linux"
+description = "Enables the regler_maj_linux command without any pre-configured scope."
+commands.allow = ["regler_maj_linux"]
+
+[[permission]]
+identifier = "deny-regler-maj-linux"
+description = "Denies the regler_maj_linux command without any pre-configured scope."
+commands.deny = ["regler_maj_linux"]

@@ -30,6 +30,11 @@
     "allow-repondre-accord",
     "allow-lister-modifications",
     "allow-annuler-modification",
+    "allow-etat-linux",
+    "allow-regler-maj-linux",
+    "allow-installer-linux",
+    "allow-maj-linux",
+    "allow-retirer-linux",
     "core:window:allow-is-minimized"
   ]
 }

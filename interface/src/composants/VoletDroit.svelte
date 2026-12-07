@@ -6,6 +6,7 @@
   import { annulerModification, listerModifications, type Modification } from '../api';
   import { dernierPlan } from '../lib/agent';
   import { chat } from '../lib/chat.svelte';
+  import { linux } from '../lib/linux.svelte';
   import { modele } from '../lib/modele.svelte';
   import { moteurs } from '../lib/moteurs.svelte';
 
@@ -82,10 +83,17 @@
       <Panneau titre="Dossier de travail">
         {#if travail}
           <p class="code">{travail}</p>
-          <p>L'agent lit ce dossier librement ; chaque écriture et chaque commande attendent ton accord.</p>
+          <p>L'agent lit ce dossier librement ; chaque écriture et chaque commande Windows attendent ton accord.</p>
         {:else}
           <p>Aucun : le modèle discute, sans toucher à tes fichiers.</p>
         {/if}
+      </Panneau>
+      <Panneau titre="Linux isolé">
+        <p>
+          {linux.etat?.installee
+            ? 'Prêt : ses commandes y sont libres et sans réseau ; le réseau attend ton accord.'
+            : 'Pas installé : voir la page « Linux isolé ».'}
+        </p>
       </Panneau>
       <Panneau titre="Conversations">
         <p>Gardées sur ce PC, dans :</p>

@@ -17,13 +17,17 @@ PrismML), liste tes modèles GGUF là où ils sont et te laisse ajouter un dossi
 avec lui : réponse au fil de l'eau, réflexion repliée, trois presets. Au premier lancement, elle reprend de la 0.27 tes
 conversations, tes presets, ton modèle par défaut et le contexte réglé par modèle, depuis une copie ; la 0.27 n'est pas
 modifiée. Donne à une conversation un dossier de travail : le modèle y lit et y cherche, montre les différences avant
-d'écrire, n'écrit qu'après ton accord, et chaque écriture s'annule. Il peut aussi proposer des commandes PowerShell, exécutées une à une avec ton accord. La version publiée reste la 0.27, sur la branche `main`.
+d'écrire, n'écrit qu'après ton accord, et chaque écriture s'annule. Il peut aussi proposer des commandes PowerShell, exécutées
+une à une avec ton accord. La page « Linux isolé » lui donne une Debian à part, dans WSL, où il essaie du code sans
+toucher à Windows : sans accord tant qu'il n'a pas besoin d'Internet. La version publiée reste la 0.27, sur la branche
+`main`.
 
 ## Avant de commencer
 
 Windows 11, ou Windows 10 22H2, en 64 bits. L'appli ne demande rien d'autre à
 installer : WebView2, le moteur d'affichage de Windows, y est déjà présent (s'il
-manque, voir « Si ça ne marche pas »). Droits, ports et matériel nécessaires.
+manque, voir « Si ça ne marche pas »). Droits, ports et matériel nécessaires. Pour le Linux isolé seulement, WSL doit
+être en place (`wsl --install --no-distribution` dans un terminal administrateur, puis redémarrer).
 
 ## Installation
 
@@ -91,12 +95,16 @@ Tout est dans `%USERPROFILE%\.Aria-Pilote` :
   se restaure depuis la page « Journal », après une copie de l'état actuel ;
 - `secrets\` : ce que l'appli garde de secret, chiffré pour ton compte Windows (supprime la ligne si elle n'en garde pas) ;
 - `cache\` : données de l'interface et fichiers de travail, recréés au besoin ;
-- `programme\` : l'appli installée.
+- `programme\` : l'appli installée ;
+- `linux\` : le disque du Linux isolé, si tu l'as installé.
 
 Supprimer ce dossier efface tes réglages et tes données : l'appli repart à neuf.
 Pour retirer l'appli elle-même, passe d'abord par « Désinstaller » (voir plus bas).
 
 ## Désinstaller
+
+Si tu as installé le Linux isolé, retire-le d'abord depuis sa page : la désinstallation ne le retire pas de WSL. S'il
+reste, `wsl --unregister Aria-Pilote` le supprime avec tout son contenu.
 
 Dans les paramètres, le panneau « Installation » a un bouton « Désinstaller ». Il
 retire tout ce que l'appli a écrit hors de son dossier de données :
@@ -156,6 +164,10 @@ Ce que l'appli ne fait pas.
 
 Agent : une commande PowerShell acceptée n'est pas enfermée dans le dossier de travail et ne s'annule pas : lis-la
 avant. Elle tourne avec tes droits, cinq minutes au plus.
+
+Linux isolé : tes disques n'y sont pas montés et les programmes de Windows ne s'y lancent pas, mais il partage son
+noyau avec WSL : ce n'est pas une machine virtuelle étanche. Une commande avec réseau, une fois acceptée, peut lancer des
+scripts que l'agent a préparés là, et envoyer sur Internet ce qui s'y trouve ; elle atteint aussi ton réseau local.
 
 Moteurs : il faut une carte graphique NVIDIA. Ils viennent des releases GitHub de llama.cpp et de PrismML ;
 l'empreinte vérifiée est celle que GitHub annonce : elle prouve que le téléchargement est intact, pas que la release

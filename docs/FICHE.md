@@ -15,12 +15,13 @@ Ce que cette appli a de propre. À relire avant toute modification, et à tenir 
 | Droits administrateur | Non en 1.0. Ensuite, sur un plan validé (voir les écarts) |
 | Démarrage automatique | Non : l'appli ne sert pas en arrière-plan |
 | Installation | Dans `%USERPROFILE%\.Aria-Pilote\programme` (décision 0008) |
+| Linux isolé | Distribution WSL « Aria-Pilote » (voir « Linux isolé ») ; demande WSL déjà en place |
 | Port local | Aucun pour l'interface. llama-server sur `127.0.0.1:8701`, avec une clé tirée à chaque lancement |
 | Données de l'utilisateur | `%USERPROFILE%\.Aria-Pilote` : réglages, conversations, presets. Secrètes : aucune en 1.0 ; les jetons MCP, quand MCP arrivera, chiffrés par DPAPI |
-| Écritures hors du dossier de données | Raccourci du Bureau (case décochée d'office) ; dossier commun `%USERPROFILE%\.Aria`. Avec l'agent : le dossier attaché à une conversation et ce que font les commandes, avec accord |
+| Écritures hors du dossier de données | Raccourci du Bureau (case décochée d'office) ; dossier commun `%USERPROFILE%\.Aria` ; la distribution déclarée dans WSL, sur clic. Avec l'agent : le dossier attaché à une conversation et ce que font les commandes, avec accord |
 | Données reprises d'une ancienne version | Voir « Reprise de la 0.27 » |
 | Connexions sortantes | Voir « Connexions sortantes » |
-| Composants tiers embarqués | Dans l'exe : polices Space Grotesk et IBM Plex Mono (SIL OFL 1.1), crates Rust et paquets npm. Téléchargés à la demande : llama.cpp et le fork de PrismML (MIT), runtime CUDA (licence NVIDIA) |
+| Composants tiers embarqués | Dans l'exe : polices Space Grotesk et IBM Plex Mono (SIL OFL 1.1), crates Rust et paquets npm. Téléchargés à la demande : llama.cpp et le fork de PrismML (MIT), runtime CUDA (licence NVIDIA), image Debian et ses paquets (licences libres de Debian) |
 | Réussite de la 1.0 | À partir du zip : installer, retrouver les conversations de la 0.27, charger un modèle déjà présent et obtenir une réponse en streaming, sans toucher à un fichier ni à une ligne de commande |
 | Prochaine version : objectif | 1.0.0 : le chat local sur le socle, avec l'ossature des deux panneaux et la reprise de la 0.27 |
 | Non-objectifs | Navigateur piloté, contrôle du PC, modèles dans le cloud. Le Linux isolé et SearXNG sont entrés au plan le 2026-12-07 (`docs/FEUILLE-DE-ROUTE.md`) |
@@ -34,12 +35,12 @@ Publication : des versions d'essai `1.0.0-essai.N` tant que l'agent n'est pas li
 | 1.0 | 1.x | Plus tard | Pas cette fois |
 | --- | --- | --- | --- |
 | Socle (installation, mises à jour, journal, paramètres, fond animé) | Agent dans un dossier : diff, sauvegarde, annulation, commandes avec accord | MCP, GitHub avec `gh` | Navigateur piloté |
-| Modèles partagés, llama.cpp et fork de PrismML, mis à jour au lancement | Terminal intégré, onglet Arrière-plan | Souvenirs, persona, fiche « Toi » | Bac à sable Linux |
-| Chat en streaming, presets, réflexion repliable, Markdown | PowerShell administrateur sur plan validé | Aperçu d'un serveur local | Contrôle du PC |
-| Panneau gauche : conversations classées (épinglées, sections, groupes, recherche, archives) | Compétences au format `SKILL.md` : créer, importer, appliquer | | SearXNG embarqué |
+| Modèles partagés, llama.cpp et fork de PrismML, mis à jour au lancement | Terminal intégré, onglet Arrière-plan | Souvenirs, persona, fiche « Toi » | Contrôle du PC |
+| Chat en streaming, presets, réflexion repliable, Markdown | PowerShell administrateur sur plan validé | Aperçu d'un serveur local | |
+| Panneau gauche : conversations classées (épinglées, sections, groupes, recherche, archives) | Compétences au format `SKILL.md` : créer, importer, appliquer | | |
 | Panneau droit : onglets Environnement et Plan | Artefacts, isolés du réseau et des fichiers | | |
 | Ajouter un modèle GGUF déjà sur le disque | Découvrir (Hugging Face), pièces jointes et vision, optimiser les modèles | | |
-| Reprise de la 0.27 | | | |
+| Reprise de la 0.27 | Linux isolé ; recherche web par SearXNG, dans ce Linux | | |
 
 ## Mise à jour des moteurs
 
@@ -94,6 +95,29 @@ travail mais sans y être enfermée, arrêtée avec ses processus au bout de cin
 annuler ne remet que si le fichier n'a pas changé depuis, et ne supprime rien sans copie. Au plus 25 étapes par
 demande.
 
+## Linux isolé
+
+Une Debian dans une distribution WSL « Aria-Pilote » à part, créée sur clic (page « Linux isolé ») dans
+`%USERPROFILE%\.Aria-Pilote\linux`. L'image est l'officielle de Debian, adresse, taille et SHA-256 fixés dans l'exe.
+La préparation (`appli/src/linux/preparer.sh`) coupe le montage des disques de Windows et le lancement de ses
+programmes, crée le compte `pilote` sans sudo, puis installe Python et git.
+
+Tout ce que fait l'agent (commandes et copies de fichiers) passe par `appli/src/linux/enfermer.sh` : ses propres
+processus et montages, le compte `pilote`, et sont cachés la prise d'interopérabilité (couper `interop` seul la laisse
+ouverte à tous), les prises de WSLg (écran, presse-papiers et micro de Windows), le dossier partagé entre
+distributions et les dossiers des autres conversations ; `/tmp` est neuf à chaque fois. Sans accord, pas de réseau ;
+avec réseau, un accord à chaque fois. Elle est arrêtée avec ses processus au bout de cinq
+minutes, sur « Arrêter », et par un délai tenu dans le Linux si l'appli disparaît.
+
+Outils en plus : `linux_commande`, `linux_deposer` (copie un fichier du dossier de travail), `linux_rapporter` (une
+écriture comme les autres : différences, accord, annulation). Chaque conversation a son dossier dans le Linux
+(`/travail/<id>`). Le dossier personnel de `pilote` (paquets installés par exemple) est commun aux conversations.
+
+À chaque ouverture, les paquets sont mis à jour (réglage coché d'office). Les sources nomment la version installée :
+une mise à jour ne change pas de version majeure de Debian. « Retirer » supprime la distribution, après confirmation.
+
+Limite : une distribution WSL partage son noyau avec les autres. C'est une barrière, pas une machine virtuelle étanche.
+
 ## Interface
 
 Habillage et formes du socle. Organisation propre à Pilote :
@@ -130,6 +154,9 @@ La 0.27 range tout dans le même dossier, `%USERPROFILE%\.Aria-Pilote`, code com
 | `github.com` et son serveur de fichiers | Télécharger la mise à jour | Sur clic |
 | `api.github.com` (`ggml-org/llama.cpp`, `PrismML-Eng/llama.cpp`) | Chercher la dernière version des moteurs | À chaque lancement, ou sur demande |
 | `github.com` et son serveur de fichiers | Télécharger llama.cpp, le fork de PrismML et leur runtime, taille et SHA-256 vérifiés | Au lancement quand une version acceptée est sortie (réglage coché), ou sur clic |
+| `salsa.debian.org` et son serveur de fichiers | Télécharger l'image Debian du Linux isolé | Sur clic « Installer » |
+| `deb.debian.org`, `security.debian.org` (depuis le Linux) | Installer et mettre à jour ses paquets, signés par Debian | À l'installation, puis à chaque ouverture (réglage coché) ou sur clic |
+| Ce que l'agent demande (depuis le Linux) | Une commande qui veut Internet | Après ton accord, commande par commande |
 
 La 1.x en ajoutera (Hugging Face pour « Découvrir ») : chacune s'écrira ici avant son code.
 

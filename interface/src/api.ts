@@ -208,6 +208,8 @@ export interface Accord {
   lignes: { signe: string; texte: string }[];
   /** La commande à exécuter, quand ce n'est pas une écriture. */
   commande: string | null;
+  /** La commande part dans le Linux isolé, avec le réseau. */
+  linux: boolean;
 }
 
 export const lireAccord = (): Promise<Accord | null> => invoke<Accord | null>('lire_accord');
@@ -228,3 +230,22 @@ export const listerModifications = (id: number): Promise<Modification[]> =>
 
 export const annulerModification = (id: number, numero: number): Promise<Modification[]> =>
   invoke<Modification[]>('annuler_modification', { id, numero });
+
+/** Le Linux isolé de l'agent (appli\src\linux). */
+export interface EtatLinux {
+  installee: boolean;
+  majAuLancement: boolean;
+  emplacement: string;
+}
+
+export const etatLinux = (): Promise<EtatLinux> => invoke<EtatLinux>('etat_linux');
+
+export const reglerMajLinux = (valeur: boolean): Promise<EtatLinux> =>
+  invoke<EtatLinux>('regler_maj_linux', { valeur });
+
+export const installerLinux = (): Promise<EtatLinux> => invoke<EtatLinux>('installer_linux');
+
+/** Rend le bilan. */
+export const majLinux = (): Promise<string> => invoke<string>('maj_linux');
+
+export const retirerLinux = (): Promise<EtatLinux> => invoke<EtatLinux>('retirer_linux');
