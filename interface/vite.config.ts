@@ -5,6 +5,8 @@ import { defineConfig } from 'vite';
 
 export default defineConfig({
   plugins: [svelte()],
+  // Le paquet du socle est en Svelte et TypeScript : le pré-empaquetage de Vite plante dessus.
+  optimizeDeps: { exclude: ['aria-interface'] },
   // Le port de développement que Tauri attend (devUrl de appli\tauri.conf.json).
   server: { port: 1420, strictPort: true, host: '127.0.0.1' },
   clearScreen: false,
