@@ -15,13 +15,18 @@ export function derniereDemande(messages: readonly Message[]): { index: number; 
   return null;
 }
 
-/** Le début du fil à montrer, et s'il faut ajouter la demande en cours à sa suite. */
+/**
+ * Le début du fil à montrer, et s'il faut ajouter la demande en cours à sa suite. `relu` : le fil vient d'être relu du
+ * disque pendant la réponse, il dit tout lui-même.
+ */
 export function pendant(
   messages: readonly Message[],
   envoi: Envoi,
   demande: string,
+  relu = false,
 ): { montres: Message[]; ajouterDemande: boolean } {
   let montres = [...messages];
+  if (relu) return { montres, ajouterDemande: false };
   const derniere = derniereDemande(messages);
   if (envoi === 'regenerer') montres = sansDerniereReponse(messages);
   // Relu du disque après la correction, le fil porte déjà la nouvelle demande : il ne se rogne plus.

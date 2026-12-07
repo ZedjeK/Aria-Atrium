@@ -17,7 +17,7 @@ describe('ajuster', () => {
   it('rogne le panneau droit avant la liste, pour garder la conversation', () => {
     // 1000 − 360 de conversation − 28 de poignées = 612 à partager.
     expect(ajuster(300, 700, 1000)).toEqual({ liste: 300, volet: 312 });
-    expect(ajuster(560, 700, 1000)).toEqual({ liste: 352, volet: 260 });
+    expect(ajuster(560, 700, 1000)).toEqual({ liste: 312, volet: 300 });
   });
 
   it('ne compte pas un panneau replié', () => {

@@ -24,6 +24,13 @@ describe('pendant', () => {
   });
 });
 
+describe('pendant, une fois le fil relu', () => {
+  it('le montre tel quel', () => {
+    const r = pendant(fil, 'regenerer', 'c', true);
+    expect([textes(r.montres), r.ajouterDemande]).toEqual(['abcd', false]);
+  });
+});
+
 describe('derniereDemande', () => {
   it('la trouve, ou rien', () => {
     expect(derniereDemande(fil)).toEqual({ index: 2, contenu: 'c' });

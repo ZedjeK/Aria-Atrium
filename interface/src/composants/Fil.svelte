@@ -5,6 +5,8 @@
   import { chat, corriger, regenerer } from '../lib/chat.svelte';
   import { derniereDemande, pendant } from '../lib/fil';
   import { modele } from '../lib/modele.svelte';
+  import { resumeAppel } from '../lib/agent';
+  import Accord from './Accord.svelte';
   import Copier from './Copier.svelte';
   import Markdown from './Markdown.svelte';
 
@@ -12,7 +14,7 @@
   let enBas = true;
 
   const enCours = $derived(chat.enCours && chat.enCours.id === chat.id ? chat.enCours : null);
-  const vue = $derived(enCours ? pendant(chat.messages, enCours.envoi, enCours.demande) : null);
+  const vue = $derived(enCours ? pendant(chat.messages, enCours.envoi, enCours.demande, enCours.relu) : null);
   const montres = $derived(vue?.montres ?? chat.messages);
   /** Corriger et régénérer ne visent que la fin du fil, quand aucune réponse n'arrive. */
   const libre = $derived(chat.enCours === null);
@@ -20,7 +22,7 @@
 
   $effect(() => {
     // Lus pour que l'effet suive le fil et la réponse.
-    void [montres.length, enCours?.texte, enCours?.reflexion];
+    void [montres.length, enCours?.texte, enCours?.reflexion, chat.accord?.numero];
     if (zone && enBas) zone.scrollTop = zone.scrollHeight;
   });
 
@@ -46,9 +48,15 @@
             <p class="reflexion">{message.reflexion}</p>
           </details>
         {/if}
-        <Markdown texte={message.contenu} />
+        {#if message.contenu}<Markdown texte={message.contenu} />{/if}
+        {#each message.appels ?? [] as appel (appel.id)}
+          <details class="outil">
+            <summary>{resumeAppel(appel)}</summary>
+            <pre>{appel.resultat}</pre>
+          </details>
+        {/each}
         <div class="actions">
-          <Copier texte={message.contenu} nom="la réponse" />
+          {#if message.contenu}<Copier texte={message.contenu} nom="la réponse" />{/if}
           {#if libre && i === montres.length - 1}
             <button
               type="button"
@@ -76,10 +84,11 @@
       {#if enCours.texte}
         <Markdown texte={enCours.texte} />
       {:else}
-        <p class="attente">Le modèle travaille…</p>
+        <p class="attente">{chat.accord ? 'En attente de ta réponse ci-dessous.' : 'Le modèle travaille…'}</p>
       {/if}
     </article>
   {/if}
+  <Accord />
   {#if montres.length === 0 && !enCours}
     <p class="attente">Conversation vide.</p>
   {/if}
@@ -141,6 +150,24 @@
   .droite {
     justify-content: flex-end;
     margin-top: -8px;
+  }
+
+  .outil {
+    margin-bottom: 6px;
+    font-size: 13px;
+  }
+
+  .outil pre {
+    max-height: 220px;
+    margin: 4px 0 0;
+    overflow: auto;
+    padding: 8px 10px;
+    border: 1px solid var(--ligne);
+    background: var(--fond);
+    font-size: 12px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    user-select: text;
   }
 
   .attente {

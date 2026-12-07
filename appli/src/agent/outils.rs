@@ -1,0 +1,390 @@
+//! Les outils proposés au modèle. Une lecture rend tout de suite son résultat ; une écriture est seulement préparée,
+//! pour être montrée et acceptée avant d'avoir lieu.
+
+use std::fs;
+use std::io::Read;
+use std::path::{Path, PathBuf};
+
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+
+use super::chemins::Travail;
+
+const OCTETS_LUS_MAX: u64 = 200_000;
+const LIGNES_PAR_LECTURE: usize = 500;
+const ENTREES_MAX: usize = 500;
+const TROUVAILLES_MAX: usize = 100;
+const OCTETS_ECRITS_MAX: usize = 2 * 1024 * 1024;
+/// Des dossiers lourds et sans intérêt pour une recherche.
+const IGNORES: [&str; 6] = [".git", "node_modules", "target", ".venv", "__pycache__", "dist"];
+const BOM: char = '\u{feff}';
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Etape {
+    pub texte: String,
+    #[serde(default)]
+    pub fait: bool,
+}
+
+/// Ce qu'un appel d'outil demande de faire.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Action {
+    /// Le résultat d'une lecture, ou d'un plan noté.
+    Reponse(String),
+    Ecriture {
+        fichier: PathBuf,
+        nom: String,
+        /// `None` : le fichier n'existe pas encore.
+        avant: Option<String>,
+        apres: String,
+    },
+}
+
+fn fonction(nom: &str, description: &str, proprietes: Value, requis: &[&str]) -> Value {
+    json!({ "type": "function", "function": {
+        "name": nom,
+        "description": description,
+        "parameters": { "type": "object", "properties": proprietes, "required": requis },
+    }})
+}
+
+/// La description des outils envoyée au modèle.
+pub fn definitions() -> Value {
+    let chemin =
+        json!({ "type": "string", "description": "Chemin relatif au dossier de travail, avec des /" });
+    let texte = |d: &str| json!({ "type": "string", "description": d });
+    json!([
+        fonction(
+            "lister_dossier",
+            "Liste les fichiers et sous-dossiers d'un dossier.",
+            json!({ "chemin": chemin }),
+            &[]
+        ),
+        fonction(
+            "lire_fichier",
+            "Lit un fichier texte. Pour un long fichier, donne la première ligne voulue.",
+            json!({ "chemin": chemin, "debut": { "type": "integer", "description": "Première ligne, à partir de 1" } }),
+            &["chemin"],
+        ),
+        fonction(
+            "chercher",
+            "Cherche un texte, sans tenir compte de la casse, dans les fichiers du dossier de travail.",
+            json!({ "texte": texte("Le texte cherché"), "chemin": chemin }),
+            &["texte"],
+        ),
+        fonction(
+            "ecrire_fichier",
+            "Crée un fichier ou remplace tout son contenu. L'utilisateur doit accepter avant l'écriture.",
+            json!({ "chemin": chemin, "contenu": texte("Le contenu complet du fichier") }),
+            &["chemin", "contenu"],
+        ),
+        fonction(
+            "modifier_fichier",
+            "Remplace un passage d'un fichier. L'ancien passage doit y figurer exactement une fois. L'utilisateur doit accepter.",
+            json!({ "chemin": chemin, "ancien": texte("Le passage à remplacer, recopié exactement"), "nouveau": texte("Le passage qui le remplace") }),
+            &["chemin", "ancien", "nouveau"],
+        ),
+        fonction(
+            "noter_plan",
+            "Note ou met à jour le plan d'une tâche à plusieurs étapes, montré à l'utilisateur.",
+            json!({ "etapes": { "type": "array", "items": { "type": "object", "properties": {
+                "texte": { "type": "string" }, "fait": { "type": "boolean" } }, "required": ["texte"] } } }),
+            &["etapes"],
+        ),
+    ])
+}
+
+fn argument<'a>(arguments: &'a Value, cle: &str) -> Result<&'a str, String> {
+    arguments
+        .get(cle)
+        .and_then(Value::as_str)
+        .ok_or_else(|| format!("argument « {cle} » manquant"))
+}
+
+/// Le texte d'un fichier ; un fichier binaire ou trop gros est refusé.
+fn lire_texte(fichier: &Path) -> Result<String, String> {
+    let mut octets = Vec::new();
+    fs::File::open(fichier)
+        .and_then(|f| f.take(OCTETS_ECRITS_MAX as u64 + 1).read_to_end(&mut octets))
+        .map_err(|e| format!("lecture impossible : {e}"))?;
+    if octets.len() > OCTETS_ECRITS_MAX {
+        return Err("fichier trop gros".to_owned());
+    }
+    if octets.contains(&0) {
+        return Err("ce n'est pas un fichier texte".to_owned());
+    }
+    String::from_utf8(octets).map_err(|_| "ce fichier n'est pas en UTF-8".to_owned())
+}
+
+fn lister(travail: &Travail, nom: &str) -> Result<String, String> {
+    let dossier = travail.resoudre(nom)?;
+    let mut entrees: Vec<String> = fs::read_dir(&dossier)
+        .map_err(|e| format!("lecture impossible : {e}"))?
+        .flatten()
+        .map(|e| {
+            let nom = e.file_name().to_string_lossy().into_owned();
+            if e.file_type().is_ok_and(|t| t.is_dir()) {
+                format!("{nom}/")
+            } else {
+                let taille = e.metadata().map(|m| m.len()).unwrap_or(0);
+                format!("{nom} ({taille} octets)")
+            }
+        })
+        .collect();
+    entrees.sort();
+    let total = entrees.len();
+    entrees.truncate(ENTREES_MAX);
+    if total > ENTREES_MAX {
+        entrees.push(format!("… et {} autres", total - ENTREES_MAX));
+    }
+    if entrees.is_empty() {
+        return Ok("(dossier vide)".to_owned());
+    }
+    Ok(entrees.join("\n"))
+}
+
+fn lire(travail: &Travail, nom: &str, debut: u64) -> Result<String, String> {
+    let texte = lire_texte(&travail.resoudre(nom)?)?;
+    let debut = usize::try_from(debut.max(1)).unwrap_or(1);
+    let total = texte.lines().count();
+    let mut sortie = String::new();
+    let mut fin = debut - 1;
+    for ligne in texte
+        .trim_start_matches(BOM)
+        .lines()
+        .skip(debut - 1)
+        .take(LIGNES_PAR_LECTURE)
+    {
+        if sortie.len() as u64 + ligne.len() as u64 > OCTETS_LUS_MAX {
+            break;
+        }
+        sortie.push_str(ligne);
+        sortie.push('\n');
+        fin += 1;
+    }
+    if fin < total {
+        sortie.push_str(&format!(
+            "[lignes {debut} à {fin} sur {total} : relis à partir de {} pour la suite]",
+            fin + 1
+        ));
+    }
+    Ok(sortie)
+}
+
+fn chercher(travail: &Travail, texte: &str, nom: &str) -> Result<String, String> {
+    let cherche = texte.to_lowercase();
+    if cherche.is_empty() {
+        return Err("texte vide".to_owned());
+    }
+    let mut trouvailles = Vec::new();
+    let mut a_voir = vec![(travail.resoudre(nom)?, 0)];
+    while let Some((courant, profondeur)) = a_voir.pop() {
+        for entree in fs::read_dir(&courant).into_iter().flatten().flatten() {
+            let chemin = entree.path();
+            let Ok(genre) = entree.file_type() else { continue };
+            if genre.is_dir() {
+                let ignore = entree.file_name().to_str().is_some_and(|n| IGNORES.contains(&n));
+                if profondeur < 8 && !ignore {
+                    a_voir.push((chemin, profondeur + 1));
+                }
+                continue;
+            }
+            if !genre.is_file() || entree.metadata().map_or(true, |m| m.len() > 1_000_000) {
+                continue;
+            }
+            let Ok(contenu) = lire_texte(&chemin) else {
+                continue;
+            };
+            for (numero, ligne) in contenu.lines().enumerate() {
+                if ligne.to_lowercase().contains(&cherche) {
+                    let extrait: String = ligne.trim().chars().take(200).collect();
+                    trouvailles.push(format!("{}:{} : {extrait}", travail.relatif(&chemin), numero + 1));
+                    if trouvailles.len() >= TROUVAILLES_MAX {
+                        trouvailles.push("… d'autres résultats existent".to_owned());
+                        return Ok(trouvailles.join("\n"));
+                    }
+                }
+            }
+        }
+    }
+    if trouvailles.is_empty() {
+        return Ok("aucun résultat".to_owned());
+    }
+    trouvailles.sort();
+    Ok(trouvailles.join("\n"))
+}
+
+/// Les fins de ligne et le BOM du fichier d'origine sont gardés : le modèle écrit toujours en « \n ».
+fn comme_avant(avant: Option<&str>, texte: &str) -> String {
+    let mut sortie = texte.trim_start_matches(BOM).replace("\r\n", "\n");
+    if avant.is_some_and(|a| a.contains("\r\n")) {
+        sortie = sortie.replace('\n', "\r\n");
+    }
+    if avant.is_some_and(|a| a.starts_with(BOM)) {
+        sortie.insert(0, BOM);
+    }
+    sortie
+}
+
+fn preparer_ecriture(
+    travail: &Travail,
+    nom: &str,
+    contenu: impl FnOnce(Option<&str>) -> Result<String, String>,
+) -> Result<Action, String> {
+    let fichier = travail.resoudre(nom)?;
+    if fichier == travail.racine() || fichier.is_dir() {
+        return Err("il faut le nom d'un fichier".to_owned());
+    }
+    let avant = if fichier.exists() {
+        Some(lire_texte(&fichier)?)
+    } else {
+        None
+    };
+    let apres = contenu(avant.as_deref())?;
+    if apres.len() > OCTETS_ECRITS_MAX {
+        return Err("contenu trop gros".to_owned());
+    }
+    if avant.as_deref() == Some(apres.as_str()) {
+        return Err("ce contenu est déjà celui du fichier".to_owned());
+    }
+    Ok(Action::Ecriture {
+        nom: travail.relatif(&fichier),
+        fichier,
+        avant,
+        apres,
+    })
+}
+
+/// Prépare l'appel `nom` du modèle avec ses arguments en JSON.
+pub fn preparer(travail: &Travail, nom: &str, arguments: &str) -> Result<Action, String> {
+    let arguments: Value = if arguments.trim().is_empty() {
+        json!({})
+    } else {
+        serde_json::from_str(arguments).map_err(|e| format!("arguments illisibles : {e}"))?
+    };
+    let facultatif = |cle: &str| arguments.get(cle).and_then(Value::as_str).unwrap_or_default();
+    match nom {
+        "lister_dossier" => lister(travail, facultatif("chemin")).map(Action::Reponse),
+        "lire_fichier" => {
+            let debut = arguments.get("debut").and_then(Value::as_u64).unwrap_or(1);
+            lire(travail, argument(&arguments, "chemin")?, debut).map(Action::Reponse)
+        }
+        "chercher" => {
+            chercher(travail, argument(&arguments, "texte")?, facultatif("chemin")).map(Action::Reponse)
+        }
+        "ecrire_fichier" => {
+            let contenu = argument(&arguments, "contenu")?;
+            preparer_ecriture(travail, argument(&arguments, "chemin")?, |avant| {
+                Ok(comme_avant(avant, contenu))
+            })
+        }
+        "modifier_fichier" => {
+            let ancien = argument(&arguments, "ancien")?;
+            let nouveau = argument(&arguments, "nouveau")?;
+            preparer_ecriture(travail, argument(&arguments, "chemin")?, |avant| {
+                let avant =
+                    avant.ok_or_else(|| "ce fichier n'existe pas : utilise ecrire_fichier".to_owned())?;
+                let simple = avant.trim_start_matches(BOM).replace("\r\n", "\n");
+                let ancien = ancien.replace("\r\n", "\n");
+                if ancien.is_empty() {
+                    return Err("le passage à remplacer est vide".to_owned());
+                }
+                match simple.matches(&ancien).count() {
+                    1 => Ok(comme_avant(Some(avant), &simple.replacen(&ancien, nouveau, 1))),
+                    0 => Err("passage introuvable : relis le fichier et recopie-le exactement".to_owned()),
+                    n => Err(format!("passage présent {n} fois : donne plus de lignes autour")),
+                }
+            })
+        }
+        "noter_plan" => {
+            let etapes: Vec<Etape> =
+                serde_json::from_value(arguments.get("etapes").cloned().unwrap_or(Value::Null))
+                    .map_err(|_| "il faut une liste d'étapes".to_owned())?;
+            Ok(Action::Reponse(format!("Plan noté : {} étape(s).", etapes.len())))
+        }
+        autre => Err(format!("outil inconnu : {autre}")),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn travail() -> (tempfile::TempDir, Travail) {
+        let temp = tempfile::tempdir().unwrap();
+        fs::create_dir_all(temp.path().join("src")).unwrap();
+        fs::write(
+            temp.path().join("src").join("a.ps1"),
+            "\u{feff}Get-Date\r\nGet-Host\r\n",
+        )
+        .unwrap();
+        let travail = Travail::ouvrir(temp.path(), &[]).unwrap();
+        (temp, travail)
+    }
+
+    fn reponse(travail: &Travail, nom: &str, arguments: Value) -> String {
+        match preparer(travail, nom, &arguments.to_string()) {
+            Ok(Action::Reponse(texte)) => texte,
+            autre => panic!("{autre:?}"),
+        }
+    }
+
+    #[test]
+    fn lister_lire_et_chercher_rendent_leur_resultat() {
+        let (_t, travail) = travail();
+        assert_eq!(reponse(&travail, "lister_dossier", json!({})), "src/");
+        assert_eq!(
+            reponse(&travail, "lire_fichier", json!({ "chemin": "src/a.ps1" })),
+            "Get-Date\nGet-Host\n"
+        );
+        assert_eq!(
+            reponse(&travail, "chercher", json!({ "texte": "get-host" })),
+            "src/a.ps1:2 : Get-Host"
+        );
+    }
+
+    #[test]
+    fn modifier_garde_les_fins_de_ligne_et_le_bom() {
+        let (_t, travail) = travail();
+        let appel = json!({ "chemin": "src/a.ps1", "ancien": "Get-Date\nGet-Host", "nouveau": "Get-Date\nGet-Process" });
+        match preparer(&travail, "modifier_fichier", &appel.to_string()).unwrap() {
+            Action::Ecriture { apres, nom, .. } => {
+                assert_eq!(apres, "\u{feff}Get-Date\r\nGet-Process\r\n");
+                assert_eq!(nom, "src/a.ps1");
+            }
+            autre => panic!("{autre:?}"),
+        }
+    }
+
+    #[test]
+    fn un_passage_absent_ou_double_et_un_chemin_dehors_sont_refuses() {
+        let (_t, travail) = travail();
+        for (nom, appel) in [
+            (
+                "modifier_fichier",
+                json!({ "chemin": "src/a.ps1", "ancien": "rien", "nouveau": "x" }),
+            ),
+            (
+                "modifier_fichier",
+                json!({ "chemin": "src/a.ps1", "ancien": "Get-", "nouveau": "x" }),
+            ),
+            ("ecrire_fichier", json!({ "chemin": "../x", "contenu": "x" })),
+            ("lire_fichier", json!({ "chemin": "C:/Windows/win.ini" })),
+            ("supprimer", json!({})),
+        ] {
+            assert!(
+                preparer(&travail, nom, &appel.to_string()).is_err(),
+                "{nom} {appel}"
+            );
+        }
+    }
+
+    #[test]
+    fn un_fichier_binaire_n_est_ni_lu_ni_remplace() {
+        let (temp, travail) = travail();
+        fs::write(temp.path().join("b.bin"), [1u8, 0, 2]).unwrap();
+        let appel = json!({ "chemin": "b.bin", "contenu": "x" }).to_string();
+        assert!(preparer(&travail, "lire_fichier", &appel).is_err());
+        assert!(preparer(&travail, "ecrire_fichier", &appel).is_err());
+    }
+}

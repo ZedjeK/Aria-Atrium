@@ -27,6 +27,9 @@ pub struct Conversation {
     pub archivee: bool,
     /// Millisecondes depuis 1970, UTC.
     pub creee: u64,
+    /// Le dossier de travail de l'agent.
+    #[serde(default)]
+    pub dossier: Option<String>,
 }
 
 /// Un geste de classement.
@@ -102,6 +105,7 @@ pub fn creer(dossier: &Dossier, maintenant: u64) -> Result<Conversation, String>
         epinglee: false,
         archivee: false,
         creee: maintenant,
+        dossier: None,
     };
     index.prochain += 1;
     index.conversations.push(conversation.clone());
@@ -122,6 +126,23 @@ pub fn importer(dossier: &Dossier, titre: &str, creee: u64) -> Result<u64, Strin
         )?;
     }
     Ok(id)
+}
+
+/// Le dossier de travail d'une conversation ; `None` le retire. Le chemin est vérifié par l'appelant.
+pub fn definir_dossier(
+    dossier: &Dossier,
+    id: u64,
+    travail: Option<String>,
+) -> Result<Vec<Conversation>, String> {
+    let mut index = lire(dossier)?;
+    index
+        .conversations
+        .iter_mut()
+        .find(|c| c.id == id)
+        .ok_or_else(|| "cette conversation n'existe plus".to_owned())?
+        .dossier = travail;
+    ecrire(dossier, &index)?;
+    Ok(index.conversations)
 }
 
 /// Une conversation neuve prend pour titre le début de sa première demande. Rend vrai si le titre a changé ; une

@@ -3,13 +3,22 @@
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { Bouton, Panneau, messageErreur, type Identite } from 'aria-interface';
-  import { classerConversation, creerConversation, listerConversations, type Changement, type Conversation } from '../api';
+  import { Bouton, Panneau, choisirDossier, messageErreur, type Identite } from 'aria-interface';
+  import {
+    choisirDossierTravail,
+    classerConversation,
+    creerConversation,
+    listerConversations,
+    retirerDossierTravail,
+    type Changement,
+    type Conversation,
+  } from '../api';
   import Fil from '../composants/Fil.svelte';
   import ListeConversations from '../composants/ListeConversations.svelte';
   import Poignee from '../composants/Poignee.svelte';
   import VoletDroit from '../composants/VoletDroit.svelte';
   import { abreger } from '../lib/abreger';
+  import { nomDossier } from '../lib/agent';
   import { annulerCorrection, arreter, chargerPresets, chat, envoyer, ouvrir } from '../lib/chat.svelte';
   import { aMontrer } from '../lib/classement';
   import { LISTE, POIGNEE, VOLET, ajuster, borner, retenir } from '../lib/largeurs';
@@ -70,6 +79,26 @@
   async function relireListe() {
     try {
       conversations = await listerConversations();
+    } catch (e) {
+      signaler(messageErreur(e), true);
+    }
+  }
+
+  async function choisirTravail() {
+    try {
+      const chemin = await choisirDossier("Choisir le dossier de travail de l'agent");
+      if (chemin === null) return;
+      if (!courante) await nouvelle();
+      if (courante) conversations = await choisirDossierTravail(courante.id, chemin);
+    } catch (e) {
+      signaler(messageErreur(e), true);
+    }
+  }
+
+  async function retirerTravail() {
+    if (!courante) return;
+    try {
+      conversations = await retirerDossierTravail(courante.id);
     } catch (e) {
       signaler(messageErreur(e), true);
     }
@@ -137,7 +166,7 @@
 
     <Fil />
 
-    <Panneau titre="Ta demande" accentue>
+    <Panneau titre="Ta demande" accentue={!chat.accord}>
       <textarea
         aria-label="Ta demande"
         rows="3"
@@ -151,6 +180,17 @@
           <button type="button" class="action" onclick={annulerCorrection}>Annuler</button>
         </p>
       {/if}
+      <div class="travail-de">
+        {#if courante?.dossier}
+          <span class="code" title={courante.dossier}>Dossier : {nomDossier(courante.dossier)}</span>
+          <button type="button" class="action" disabled={chat.enCours !== null} onclick={() => void choisirTravail()}>Changer</button>
+          <button type="button" class="action" disabled={chat.enCours !== null} onclick={() => void retirerTravail()}>Retirer</button>
+        {:else}
+          <button type="button" class="action" disabled={chat.enCours !== null} onclick={() => void choisirTravail()}>
+            + Dossier de travail (agent)
+          </button>
+        {/if}
+      </div>
       <div class="actions">
         <label class="modele">
           Modèle
@@ -186,7 +226,8 @@
           </select>
         </label>
         {#if chat.enCours}
-          <Bouton genre="principal" onclick={() => void arreter()}>Arrêter</Bouton>
+          <!-- Tant qu'un accord attend, le bouton orange est le sien. -->
+          <Bouton genre={chat.accord ? 'secondaire' : 'principal'} onclick={() => void arreter()}>Arrêter</Bouton>
         {:else}
           <Bouton genre="principal" desactive={!pret || !chat.saisie.trim()} onclick={() => void demander()}>Envoyer</Bouton>
         {/if}
@@ -204,7 +245,7 @@
         remettre={() => regler('volet', VOLET.defaut)}
       />
     {/if}
-    <div class="a-droite"><VoletDroit {identite} /></div>
+    <div class="a-droite"><VoletDroit {identite} {signaler} travail={courante?.dossier ?? null} /></div>
   {/if}
 </div>
 
@@ -273,6 +314,16 @@
     resize: none;
   }
 
+  .travail-de {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    color: var(--cyan);
+    font-size: 12.5px;
+  }
+
   .actions {
     display: flex;
     flex-wrap: wrap;
@@ -319,6 +370,8 @@
 
   .a-droite {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
     min-height: 0;
   }
 

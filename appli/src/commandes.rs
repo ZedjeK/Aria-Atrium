@@ -5,9 +5,11 @@
 //!
 //! Aucun titre de conversation ne va au journal : le diagnostic à coller dans un signalement de bug le reprend.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
 use std::process::Child;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::mpsc::{RecvTimeoutError, Sender, channel};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -17,9 +19,13 @@ use aria_coeur::fenetre::{Etat, fichiers, taches};
 use aria_coeur::journal;
 use aria_coeur::moteurs as socle;
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use tauri::ipc::Channel;
 use tauri::{AppHandle, State};
 
+use crate::agent::chemins::Travail;
+use crate::agent::modifications::{self, Modification};
+use crate::agent::{self, Monde, differences};
 use crate::chargement;
 use crate::conversations::{self, Changement, Conversation};
 use crate::discussion::{self, Morceau};
@@ -539,8 +545,145 @@ fn preparer(dossier: &Dossier, id: u64, texte: String, envoi: Envoi) -> Result<V
             contenu: texte,
             reflexion: None,
             date: maintenant(),
+            appels: Vec::new(),
         },
     )
+}
+
+/// Une écriture qui attend l'accord de l'utilisateur.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Accord {
+    numero: u64,
+    conversation: u64,
+    nom: String,
+    nouveau: bool,
+    lignes: Vec<differences::Ligne>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Choix {
+    Oui,
+    /// Oui, et sans redemander pour cette conversation tant que l'appli est ouverte.
+    Toujours,
+    Non,
+}
+
+static ACCORD: Mutex<Option<(Accord, Sender<Choix>)>> = Mutex::new(None);
+static TOUJOURS: Mutex<BTreeSet<u64>> = Mutex::new(BTreeSet::new());
+static NUMERO_ACCORD: AtomicU64 = AtomicU64::new(1);
+
+fn accord() -> MutexGuard<'static, Option<(Accord, Sender<Choix>)>> {
+    ACCORD.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+fn toujours() -> MutexGuard<'static, BTreeSet<u64>> {
+    TOUJOURS.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// La boucle de l'agent branchée sur le serveur, l'écran et le disque.
+struct Reel<'a> {
+    dossier: &'a Dossier,
+    conversation: u64,
+    cle: &'a str,
+    canal: &'a Channel<Morceau>,
+    /// En régénérant, l'ancienne réponse ne part qu'à la première nouveauté, après une copie.
+    remplace: bool,
+}
+
+impl Monde for Reel<'_> {
+    fn produire(&mut self, corps: &Value, recevoir: &mut dyn FnMut(Morceau)) -> Result<(), String> {
+        discussion::repondre(self.cle, corps, |morceau| {
+            if let Some(morceau) = morceau {
+                if !matches!(morceau, Morceau::Outil { .. }) {
+                    // Une page fermée ne reçoit plus rien : la réponse continue et sera relue du disque.
+                    let _ = self.canal.send(morceau.clone());
+                }
+                recevoir(morceau);
+            }
+            !ARRET.load(Ordering::SeqCst)
+        })
+    }
+
+    fn accepter(&mut self, nom: &str, avant: Option<&str>, apres: &str) -> bool {
+        if toujours().contains(&self.conversation) {
+            return true;
+        }
+        let (envoyer, recevoir) = channel();
+        let demande = Accord {
+            numero: NUMERO_ACCORD.fetch_add(1, Ordering::SeqCst),
+            conversation: self.conversation,
+            nom: nom.to_owned(),
+            nouveau: avant.is_none(),
+            lignes: differences::lignes(avant.unwrap_or_default(), apres),
+        };
+        *accord() = Some((demande, envoyer));
+        let _ = self.canal.send(Morceau::Accord);
+        let choix = loop {
+            match recevoir.recv_timeout(Duration::from_millis(200)) {
+                Ok(choix) => break choix,
+                Err(RecvTimeoutError::Timeout) if !ARRET.load(Ordering::SeqCst) => {}
+                Err(_) => break Choix::Non,
+            }
+        };
+        *accord() = None;
+        if choix == Choix::Toujours {
+            toujours().insert(self.conversation);
+        }
+        choix != Choix::Non
+    }
+
+    fn ecrire(&mut self, fichier: &Path, nom: &str, contenu: &str) -> Result<u32, String> {
+        let _verrou = verrou();
+        let numero = modifications::ecrire(self.dossier, self.conversation, fichier, nom, contenu)?;
+        journal::consigner(self.dossier, "agent", "un fichier écrit, avec accord");
+        Ok(numero)
+    }
+
+    fn garder(&mut self, fil: &[Message]) -> Result<(), String> {
+        {
+            let _verrou = verrou();
+            if std::mem::take(&mut self.remplace) {
+                messages::reecrire(self.dossier, self.conversation, fil.to_vec())?;
+            } else {
+                messages::remplacer(self.dossier, self.conversation, fil.to_vec())?;
+            }
+        }
+        let _ = self.canal.send(Morceau::Etape);
+        Ok(())
+    }
+
+    fn arrete(&self) -> bool {
+        ARRET.load(Ordering::SeqCst)
+    }
+
+    fn maintenant(&self) -> u64 {
+        maintenant()
+    }
+}
+
+/// Les endroits où l'agent ne travaille jamais.
+fn dossiers_interdits(dossier: &Dossier) -> Result<Vec<PathBuf>, String> {
+    let mut interdits = vec![
+        dossier.racine().to_path_buf(),
+        Commun::du_profil()?.racine().to_path_buf(),
+    ];
+    for variable in ["SystemRoot", "ProgramFiles", "ProgramFiles(x86)", "ProgramData"] {
+        interdits.extend(std::env::var_os(variable).map(PathBuf::from));
+    }
+    Ok(interdits)
+}
+
+/// Le dossier de travail d'une conversation, revérifié à chaque fois.
+fn travail_de(dossier: &Dossier, id: u64) -> Result<Option<Travail>, String> {
+    let chemin = conversations::lister(dossier)?
+        .into_iter()
+        .find(|c| c.id == id)
+        .and_then(|c| c.dossier);
+    chemin
+        .map(|c| Travail::ouvrir(c.as_ref(), &dossiers_interdits(dossier)?))
+        .transpose()
 }
 
 fn repondre_et_garder(
@@ -552,38 +695,77 @@ fn repondre_et_garder(
     cle: &str,
     canal: &Channel<Morceau>,
 ) -> Result<Vec<Message>, String> {
-    let mut fil = preparer(dossier, id, texte, envoi)?;
-    let (mut contenu, mut reflexion) = (String::new(), String::new());
-    let resultat = discussion::repondre(cle, &discussion::demande(&fil, preset), |morceau| {
-        if let Some(morceau) = morceau {
-            match &morceau {
-                Morceau::Texte { texte } => contenu.push_str(texte),
-                Morceau::Reflexion { texte } => reflexion.push_str(texte),
-                Morceau::Contexte { .. } => {}
-            }
-            // Une page fermée ne reçoit plus rien : la réponse continue et sera relue du disque.
-            let _ = canal.send(morceau);
-        }
-        !ARRET.load(Ordering::SeqCst)
-    });
+    let travail = travail_de(dossier, id)?;
+    let fil = preparer(dossier, id, texte, envoi)?;
+    let mut monde = Reel {
+        dossier,
+        conversation: id,
+        cle,
+        canal,
+        remplace: envoi == Envoi::Regenerer,
+    };
+    agent::derouler(&mut monde, fil, preset, travail.as_ref())?;
+    // Le disque fait foi : une réponse vide en régénérant laisse l'ancienne.
     let _verrou = verrou();
-    if contenu.is_empty() && reflexion.is_empty() {
-        // Rien n'est arrivé : en régénérant, l'ancienne réponse reste.
-        let garde = messages::lire(dossier, id)?;
-        return resultat.map(|()| garde);
+    messages::lire(dossier, id)
+}
+
+/// Donne à une conversation un dossier de travail, désigné par l'utilisateur dans la fenêtre de Windows.
+#[tauri::command(async)]
+pub fn choisir_dossier_travail(
+    app: AppHandle,
+    etat: State<'_, Etat>,
+    id: u64,
+    chemin: String,
+) -> Result<Vec<Conversation>, String> {
+    if !fichiers::accorde(&app, chemin.as_ref()) {
+        return Err("choisis ce dossier dans la fenêtre de Windows".to_owned());
     }
-    fil.push(Message {
-        role: Role::Assistant,
-        contenu,
-        reflexion: (!reflexion.is_empty()).then_some(reflexion),
-        date: maintenant(),
-    });
-    if envoi == Envoi::Regenerer {
-        messages::reecrire(dossier, id, fil.clone())?;
-    } else {
-        messages::remplacer(dossier, id, fil.clone())?;
+    Travail::ouvrir(chemin.as_ref(), &dossiers_interdits(&etat.dossier)?)?;
+    let _verrou = verrou();
+    // Un nouveau dossier : les accords donnés pour l'ancien ne valent plus.
+    toujours().remove(&id);
+    conversations::definir_dossier(&etat.dossier, id, Some(chemin))
+}
+
+#[tauri::command(async)]
+pub fn retirer_dossier_travail(etat: State<'_, Etat>, id: u64) -> Result<Vec<Conversation>, String> {
+    let _verrou = verrou();
+    toujours().remove(&id);
+    conversations::definir_dossier(&etat.dossier, id, None)
+}
+
+#[tauri::command]
+pub fn lire_accord() -> Option<Accord> {
+    accord().as_ref().map(|(a, _)| a.clone())
+}
+
+#[tauri::command]
+pub fn repondre_accord(numero: u64, choix: Choix) {
+    if let Some((demande, envoyer)) = accord().as_ref()
+        && demande.numero == numero
+    {
+        // La boucle a pu s'arrêter entre-temps : il n'y a alors plus personne à prévenir.
+        let _ = envoyer.send(choix);
     }
-    resultat.map(|()| fil)
+}
+
+#[tauri::command(async)]
+pub fn lister_modifications(etat: State<'_, Etat>, id: u64) -> Result<Vec<Modification>, String> {
+    let _verrou = verrou();
+    modifications::lister(&etat.dossier, id)
+}
+
+#[tauri::command(async)]
+pub fn annuler_modification(
+    etat: State<'_, Etat>,
+    id: u64,
+    numero: u32,
+) -> Result<Vec<Modification>, String> {
+    let _verrou = verrou();
+    modifications::annuler(&etat.dossier, id, numero)?;
+    journal::consigner(&etat.dossier, "agent", "une écriture annulée");
+    modifications::lister(&etat.dossier, id)
 }
 
 #[tauri::command(async)]

@@ -24,6 +24,12 @@
     "allow-definir-modele-defaut",
     "allow-nettoyer-moteur",
     "allow-ranger-modeles",
+    "allow-choisir-dossier-travail",
+    "allow-retirer-dossier-travail",
+    "allow-lire-accord",
+    "allow-repondre-accord",
+    "allow-lister-modifications",
+    "allow-annuler-modification",
     "core:window:allow-is-minimized"
   ]
 }

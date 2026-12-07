@@ -12,6 +12,8 @@ export interface Conversation {
   archivee: boolean;
   /** Millisecondes depuis 1970. */
   creee: number;
+  /** Le dossier de travail de l'agent. */
+  dossier: string | null;
 }
 
 /** Un geste de classement. */
@@ -125,18 +127,34 @@ export const chargerModele = (chemin: string, contexte: number): Promise<ModeleC
 
 export const dechargerModele = (): Promise<void> => invoke<void>('decharger_modele');
 
+/** Un outil demandé par le modèle, et ce qu'il a donné (appli\src\messages.rs). */
+export interface Appel {
+  id: string;
+  nom: string;
+  /** En JSON, tels que le modèle les a écrits. */
+  arguments: string;
+  resultat: string;
+  modification?: number;
+  refuse: boolean;
+}
+
 export interface Message {
   role: 'user' | 'assistant';
   contenu: string;
   reflexion?: string;
   date: number;
+  appels?: Appel[];
 }
 
 /** Ce qui arrive pendant la réponse (appli\src\discussion.rs). */
 export type Morceau =
   | { genre: 'texte'; texte: string }
   | { genre: 'reflexion'; texte: string }
-  | { genre: 'contexte'; occupe: number };
+  | { genre: 'contexte'; occupe: number }
+  /** Un message de plus est enregistré. */
+  | { genre: 'etape' }
+  /** Un accord est attendu. */
+  | { genre: 'accord' };
 
 export const lireMessages = (id: number): Promise<Message[]> => invoke<Message[]>('lire_messages', { id });
 
@@ -174,3 +192,37 @@ export const nettoyerMoteur = (moteur: string): Promise<EtatMoteurs> =>
 
 /** Range les modèles de la 0.27 dans le dossier commun ; rend le bilan. */
 export const rangerModeles = (): Promise<string> => invoke<string>('ranger_modeles');
+
+export const choisirDossierTravail = (id: number, chemin: string): Promise<Conversation[]> =>
+  invoke<Conversation[]>('choisir_dossier_travail', { id, chemin });
+
+export const retirerDossierTravail = (id: number): Promise<Conversation[]> =>
+  invoke<Conversation[]>('retirer_dossier_travail', { id });
+
+/** Une écriture qui attend l'accord de l'utilisateur. */
+export interface Accord {
+  numero: number;
+  conversation: number;
+  nom: string;
+  nouveau: boolean;
+  lignes: { signe: string; texte: string }[];
+}
+
+export const lireAccord = (): Promise<Accord | null> => invoke<Accord | null>('lire_accord');
+
+export const repondreAccord = (numero: number, choix: 'oui' | 'toujours' | 'non'): Promise<void> =>
+  invoke<void>('repondre_accord', { numero, choix });
+
+export interface Modification {
+  numero: number;
+  chemin: string;
+  nom: string;
+  avant: string | null;
+  annulee: boolean;
+}
+
+export const listerModifications = (id: number): Promise<Modification[]> =>
+  invoke<Modification[]>('lister_modifications', { id });
+
+export const annulerModification = (id: number, numero: number): Promise<Modification[]> =>
+  invoke<Modification[]>('annuler_modification', { id, numero });
