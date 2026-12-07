@@ -11,3 +11,5 @@ sont dans `docs/releases/`.
   jour, journal et paramètres. Les modèles et le chat viennent ensuite.
 - Conversations classées : épinglées, sections, recherche et archives, gardées sur ce PC.
 - Panneau droit avec ses onglets Environnement et Plan, et fond animé « des caps ».
+- Page « Modèles » : installation et mise à jour de llama.cpp et du fork de PrismML, retour à la version précédente,
+  versions majeures non validées ignorées.

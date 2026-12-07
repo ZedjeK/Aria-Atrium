@@ -28,3 +28,38 @@ export const creerConversation = (): Promise<Conversation> => invoke<Conversatio
 /** Rend la liste à jour. */
 export const classerConversation = (id: number, changement: Changement): Promise<Conversation[]> =>
   invoke<Conversation[]>('classer_conversation', { id, changement });
+
+export type Situation = 'absent' | 'aJour' | 'miseAJour' | 'ecartee' | 'versionMajeure' | 'inconnue';
+
+/** Un moteur sur ce PC et ce qui est publié (appli\src\moteurs). */
+export interface EtatMoteur {
+  id: string;
+  nom: string;
+  enService: string | null;
+  /** La version à laquelle « Revenir » ramène. */
+  precedente: string | null;
+  publiee: string | null;
+  /** Ce qu'il faudrait télécharger, en octets. */
+  taille: number | null;
+  situation: Situation;
+}
+
+export interface EtatMoteurs {
+  majAuLancement: boolean;
+  moteurs: EtatMoteur[];
+  erreurs: string[];
+}
+
+export const etatMoteurs = (): Promise<EtatMoteurs> => invoke<EtatMoteurs>('etat_moteurs');
+
+/** Demande à GitHub la dernière version des moteurs ; rien n'est téléchargé. */
+export const verifierMoteurs = (): Promise<EtatMoteurs> => invoke<EtatMoteurs>('verifier_moteurs');
+
+/** Installe la version trouvée par la dernière vérification. */
+export const installerMoteur = (moteur: string): Promise<string> => invoke<string>('installer_moteur', { moteur });
+
+export const basculerMoteur = (moteur: string, revenir: boolean): Promise<EtatMoteurs> =>
+  invoke<EtatMoteurs>('basculer_moteur', { moteur, revenir });
+
+export const reglerMajMoteurs = (valeur: boolean): Promise<EtatMoteurs> =>
+  invoke<EtatMoteurs>('regler_maj_moteurs', { valeur });

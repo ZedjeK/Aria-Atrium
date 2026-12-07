@@ -7,6 +7,7 @@
 
 mod commandes;
 mod conversations;
+mod moteurs;
 
 use aria_coeur::fenetre::{self, Appli};
 use aria_coeur::identite::Identite;
@@ -34,7 +35,12 @@ fn main() {
             tauri::generate_handler![
                 commandes::lister_conversations,
                 commandes::creer_conversation,
-                commandes::classer_conversation
+                commandes::classer_conversation,
+                commandes::etat_moteurs,
+                commandes::verifier_moteurs,
+                commandes::installer_moteur,
+                commandes::basculer_moteur,
+                commandes::regler_maj_moteurs
             ],
         ),
     );

@@ -5,6 +5,11 @@
   "permissions": [
     "allow-lister-conversations",
     "allow-creer-conversation",
-    "allow-classer-conversation"
+    "allow-classer-conversation",
+    "allow-etat-moteurs",
+    "allow-verifier-moteurs",
+    "allow-installer-moteur",
+    "allow-basculer-moteur",
+    "allow-regler-maj-moteurs"
   ]
 }

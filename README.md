@@ -12,7 +12,8 @@
 
 Refonte en cours sur le socle commun des applis Aria. Cette branche ouvre la fenêtre, s'installe, se met à jour,
 et a ses pages Journal et Paramètres. Tu peux créer des conversations et les classer (épingler, ranger en sections,
-renommer, archiver, chercher). Les modèles et le chat ne sont pas encore là : pour t'en servir aujourd'hui, prends
+renommer, archiver, chercher). La page « Modèles » installe et met à jour les deux moteurs (llama.cpp et le fork de
+PrismML). Les modèles et le chat ne sont pas encore là : pour t'en servir aujourd'hui, prends
 la version 0.27, sur la branche `main`.
 
 ## Avant de commencer
@@ -149,6 +150,10 @@ Pour signaler une faille : voir [SECURITY.md](SECURITY.md).
 ## Limites à connaître
 
 Ce que l'appli ne fait pas.
+
+Moteurs : il faut une carte graphique NVIDIA. Ils viennent des releases GitHub de llama.cpp et de PrismML ;
+l'empreinte vérifiée est celle que GitHub annonce : elle prouve que le téléchargement est intact, pas que la release
+est saine. Les anciennes versions restent sur le disque, dans `%USERPROFILE%\.Aria\moteurs`.
 
 Mises à jour : l'empreinte SHA-256 vérifie que le téléchargement est intact, pas
 d'où il vient. La provenance repose sur le compte GitHub de l'auteur, sur les

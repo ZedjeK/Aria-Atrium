@@ -4,6 +4,7 @@
 -->
 <script lang="ts">
   import { Panneau, SousOnglets, type Identite } from 'aria-interface';
+  import { moteurs } from '../lib/moteurs.svelte';
 
   interface Props {
     identite: Identite | null;
@@ -26,8 +27,10 @@
         <dl>
           <dt>Nom</dt>
           <dd>aucun</dd>
-          <dt>Moteur</dt>
-          <dd>pas encore installé</dd>
+          {#each moteurs.etat?.moteurs ?? [] as moteur (moteur.id)}
+            <dt>{moteur.nom}</dt>
+            <dd>{moteur.enService ?? 'pas encore installé'}</dd>
+          {/each}
         </dl>
       </Panneau>
       <Panneau titre="Conversations">
