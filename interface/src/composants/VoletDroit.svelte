@@ -94,6 +94,10 @@
             ? 'Prêt : ses commandes y sont libres et sans réseau ; le réseau attend ton accord.'
             : 'Pas installé : voir la page « Linux isolé ».'}
         </p>
+        <p>
+          Recherche web :
+          {linux.etat?.recherche !== 'prete' ? 'pas installée' : linux.etat.proposerRecherche ? 'proposée' : 'coupée'}.
+        </p>
       </Panneau>
       <Panneau titre="Conversations">
         <p>Gardées sur ce PC, dans :</p>

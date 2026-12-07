@@ -38,6 +38,8 @@ const COMMANDES_APPLI: &[&str] = &[
     "installer_linux",
     "maj_linux",
     "retirer_linux",
+    "regler_recherche",
+    "installer_recherche",
 ];
 
 fn main() {

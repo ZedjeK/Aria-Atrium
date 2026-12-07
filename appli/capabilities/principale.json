@@ -35,6 +35,8 @@
     "allow-installer-linux",
     "allow-maj-linux",
     "allow-retirer-linux",
+    "allow-regler-recherche",
+    "allow-installer-recherche",
     "core:window:allow-is-minimized"
   ]
 }

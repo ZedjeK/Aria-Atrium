@@ -3,7 +3,7 @@
 -->
 <script lang="ts">
   import { ASavoir, Bouton, Dialogue, Panneau, TacheEnCours, taches } from 'aria-interface';
-  import { installer, linux, mettreAJour, reglerMaj, retirer } from '../lib/linux.svelte';
+  import { installer, installerWeb, linux, mettreAJour, proposer, reglerMaj, retirer } from '../lib/linux.svelte';
 
   interface Props {
     signaler: (texte: string, erreur?: boolean) => void;
@@ -15,6 +15,7 @@
   const enCours = $derived(
     Object.values(taches).filter((t) => t.libelle === 'Linux isolé' || t.libelle === 'Mise à jour du Linux'),
   );
+  const recherche = $derived(Object.values(taches).filter((t) => t.libelle === 'Recherche web'));
   let aConfirmer = $state(false);
 </script>
 
@@ -55,6 +56,40 @@
     {/if}
   </div>
 </Panneau>
+
+{#if installee}
+  <Panneau titre="Recherche web" accentue={linux.etat?.recherche !== 'prete'}>
+    {#if linux.etat?.recherche === 'prete'}
+      <p>
+        SearXNG est installé dans ce Linux. Le modèle peut chercher et lire une page, même sans dossier de travail ; tu
+        vois chaque requête et chaque adresse avant qu'elles partent.
+      </p>
+      <label>
+        <input
+          type="checkbox"
+          checked={linux.etat.proposerRecherche}
+          onchange={(e) => void proposer(e.currentTarget.checked)}
+        />
+        Proposer la recherche web au modèle
+      </label>
+    {:else}
+      <p>
+        Pas installée. Pilote télécharge SearXNG depuis GitHub et ses paquets Python depuis PyPI (environ 45 Mo,
+        versions figées et vérifiées), dans ce Linux. Les requêtes partiront de ton PC vers les moteurs de recherche.
+      </p>
+    {/if}
+    {#each recherche as tache (tache.id)}
+      <TacheEnCours {tache} {signaler} />
+    {/each}
+    {#if linux.etat?.recherche !== 'prete'}
+      <div class="actions">
+        <Bouton genre="principal" desactive={linux.occupe !== null} onclick={() => void installerWeb()}>
+          {linux.occupe === 'recherche' ? 'Installation…' : 'Installer la recherche'}
+        </Bouton>
+      </div>
+    {/if}
+  </Panneau>
+{/if}
 
 <label>
   <input

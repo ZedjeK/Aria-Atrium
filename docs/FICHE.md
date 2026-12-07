@@ -21,7 +21,7 @@ Ce que cette appli a de propre. À relire avant toute modification, et à tenir 
 | Écritures hors du dossier de données | Raccourci du Bureau (case décochée d'office) ; dossier commun `%USERPROFILE%\.Aria` ; la distribution déclarée dans WSL, sur clic. Avec l'agent : le dossier attaché à une conversation et ce que font les commandes, avec accord |
 | Données reprises d'une ancienne version | Voir « Reprise de la 0.27 » |
 | Connexions sortantes | Voir « Connexions sortantes » |
-| Composants tiers embarqués | Dans l'exe : polices Space Grotesk et IBM Plex Mono (SIL OFL 1.1), crates Rust et paquets npm. Téléchargés à la demande : llama.cpp et le fork de PrismML (MIT), runtime CUDA (licence NVIDIA), image Debian et ses paquets (licences libres de Debian) |
+| Composants tiers embarqués | Dans l'exe : polices Space Grotesk et IBM Plex Mono (SIL OFL 1.1), crates Rust et paquets npm. Téléchargés à la demande : llama.cpp et le fork de PrismML (MIT), runtime CUDA (licence NVIDIA), image Debian et ses paquets (licences libres de Debian), SearXNG (AGPL-3.0) et ses paquets Python |
 | Réussite de la 1.0 | À partir du zip : installer, retrouver les conversations de la 0.27, charger un modèle déjà présent et obtenir une réponse en streaming, sans toucher à un fichier ni à une ligne de commande |
 | Prochaine version : objectif | 1.0.0 : le chat local sur le socle, avec l'ossature des deux panneaux et la reprise de la 0.27 |
 | Non-objectifs | Navigateur piloté, contrôle du PC, modèles dans le cloud. Le Linux isolé et SearXNG sont entrés au plan le 2026-12-07 (`docs/FEUILLE-DE-ROUTE.md`) |
@@ -118,6 +118,18 @@ une mise à jour ne change pas de version majeure de Debian. « Retirer » suppr
 
 Limite : une distribution WSL partage son noyau avec les autres. C'est une barrière, pas une machine virtuelle étanche.
 
+## Recherche web
+
+SearXNG, installé sur clic dans le Linux isolé (`/opt/searxng`, à root : l'agent ne peut pas le modifier). Le commit
+est figé dans l'exe et chaque paquet Python a son empreinte (`appli/src/linux/searxng.txt`) ; une version de Pilote qui
+en valide un autre le réinstalle au lancement. Aucun serveur ni port : chaque recherche est un programme enfermé comme
+les autres, avec le réseau, que le dossier personnel de l'agent ne peut pas détourner (`python -I`, `HOME` inexistant).
+
+Outils : `chercher_web` et `lire_page`, proposés même sans dossier de travail (case « Proposer la recherche web au
+modèle »). La requête ou l'adresse est montrée avant de partir ; « Toujours ici » vaut pour la conversation jusqu'à la
+fermeture. La lecture de page refuse ce PC et le réseau local, à chaque redirection, et rend au plus 8 000 caractères à
+la fois.
+
 ## Interface
 
 Habillage et formes du socle. Organisation propre à Pilote :
@@ -156,6 +168,8 @@ La 0.27 range tout dans le même dossier, `%USERPROFILE%\.Aria-Pilote`, code com
 | `github.com` et son serveur de fichiers | Télécharger llama.cpp, le fork de PrismML et leur runtime, taille et SHA-256 vérifiés | Au lancement quand une version acceptée est sortie (réglage coché), ou sur clic |
 | `salsa.debian.org` et son serveur de fichiers | Télécharger l'image Debian du Linux isolé | Sur clic « Installer » |
 | `deb.debian.org`, `security.debian.org` (depuis le Linux) | Installer et mettre à jour ses paquets, signés par Debian | À l'installation, puis à chaque ouverture (réglage coché) ou sur clic |
+| `github.com` (`searxng/searxng`), `pypi.org` et `files.pythonhosted.org` (depuis le Linux) | Installer SearXNG et ses paquets, versions figées | Sur clic « Installer la recherche », ou au lancement si Pilote en valide une nouvelle |
+| Les moteurs de recherche de SearXNG, et les pages lues (depuis le Linux) | Chercher et lire | Après ton accord sur la requête ou l'adresse |
 | Ce que l'agent demande (depuis le Linux) | Une commande qui veut Internet | Après ton accord, commande par commande |
 
 La 1.x en ajoutera (Hugging Face pour « Découvrir ») : chacune s'écrira ici avant son code.

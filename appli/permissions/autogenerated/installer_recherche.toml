@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-installer-recherche"
+description = "Enables the installer_recherche command without any pre-configured scope."
+commands.allow = ["installer_recherche"]
+
+[[permission]]
+identifier = "deny-installer-recherche"
+description = "Denies the installer_recherche command without any pre-configured scope."
+commands.deny = ["installer_recherche"]

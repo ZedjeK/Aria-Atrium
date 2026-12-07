@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-regler-recherche"
+description = "Enables the regler_recherche command without any pre-configured scope."
+commands.allow = ["regler_recherche"]
+
+[[permission]]
+identifier = "deny-regler-recherche"
+description = "Denies the regler_recherche command without any pre-configured scope."
+commands.deny = ["regler_recherche"]

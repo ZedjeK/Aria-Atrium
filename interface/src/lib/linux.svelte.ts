@@ -1,11 +1,20 @@
 // L'état du Linux isolé, partagé par sa page et le panneau droit.
 import { messageErreur } from 'aria-interface';
-import { etatLinux, installerLinux, majLinux, reglerMajLinux, retirerLinux, type EtatLinux } from '../api';
+import {
+  etatLinux,
+  installerLinux,
+  installerRecherche,
+  majLinux,
+  reglerMajLinux,
+  reglerRecherche,
+  retirerLinux,
+  type EtatLinux,
+} from '../api';
 
 export const linux = $state({
   etat: null as EtatLinux | null,
   /** L'opération en cours sur la distribution. */
-  occupe: null as 'installation' | 'mise à jour' | 'retrait' | null,
+  occupe: null as 'installation' | 'mise à jour' | 'retrait' | 'recherche' | null,
   /** Le dernier bilan ou la dernière erreur. */
   message: '',
   erreur: false,
@@ -35,6 +44,12 @@ export const installer = (): Promise<void> =>
     return 'Le Linux isolé est prêt.';
   });
 
+export const installerWeb = (): Promise<void> =>
+  operer('recherche', async () => {
+    linux.etat = await installerRecherche();
+    return 'La recherche web est prête.';
+  });
+
 export const mettreAJour = (): Promise<void> => operer('mise à jour', majLinux);
 
 export const retirer = (): Promise<void> =>
@@ -46,6 +61,14 @@ export const retirer = (): Promise<void> =>
 export async function reglerMaj(valeur: boolean): Promise<void> {
   try {
     linux.etat = await reglerMajLinux(valeur);
+  } catch (e) {
+    dire(messageErreur(e), true);
+  }
+}
+
+export async function proposer(valeur: boolean): Promise<void> {
+  try {
+    linux.etat = await reglerRecherche(valeur);
   } catch (e) {
     dire(messageErreur(e), true);
   }
@@ -64,4 +87,6 @@ export async function auLancement(): Promise<void> {
     return;
   }
   if (linux.etat.installee && linux.etat.majAuLancement) await mettreAJour();
+  // Une version de Pilote qui valide un autre SearXNG le remplace.
+  if (linux.etat.recherche === 'ancienne') await installerWeb();
 }

@@ -5,6 +5,8 @@
 //!
 //! Un Linux WSL partage son noyau avec le reste de WSL : c'est une barrière, pas une machine virtuelle étanche.
 
+pub mod web;
+
 use std::fs;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};

@@ -72,7 +72,9 @@ fn main() {
             commandes::regler_maj_linux,
             commandes::installer_linux,
             commandes::maj_linux,
-            commandes::retirer_linux
+            commandes::retirer_linux,
+            commandes::regler_recherche,
+            commandes::installer_recherche
         ],
     );
     // La 0.27 range ses données dans le `data\` du même dossier : le socle le copie avant la reprise, une seule fois.

@@ -208,8 +208,8 @@ export interface Accord {
   lignes: { signe: string; texte: string }[];
   /** La commande à exécuter, quand ce n'est pas une écriture. */
   commande: string | null;
-  /** La commande part dans le Linux isolé, avec le réseau. */
-  linux: boolean;
+  /** « linux » : commande avec réseau ; « web » : ce qui sort du PC. */
+  genre: 'ecriture' | 'powershell' | 'linux' | 'web';
 }
 
 export const lireAccord = (): Promise<Accord | null> => invoke<Accord | null>('lire_accord');
@@ -236,6 +236,9 @@ export interface EtatLinux {
   installee: boolean;
   majAuLancement: boolean;
   emplacement: string;
+  /** « ancienne » : installée par une autre version de Pilote, à refaire. */
+  recherche: 'absente' | 'ancienne' | 'prete';
+  proposerRecherche: boolean;
 }
 
 export const etatLinux = (): Promise<EtatLinux> => invoke<EtatLinux>('etat_linux');
@@ -249,3 +252,8 @@ export const installerLinux = (): Promise<EtatLinux> => invoke<EtatLinux>('insta
 export const majLinux = (): Promise<string> => invoke<string>('maj_linux');
 
 export const retirerLinux = (): Promise<EtatLinux> => invoke<EtatLinux>('retirer_linux');
+
+export const installerRecherche = (): Promise<EtatLinux> => invoke<EtatLinux>('installer_recherche');
+
+export const reglerRecherche = (valeur: boolean): Promise<EtatLinux> =>
+  invoke<EtatLinux>('regler_recherche', { valeur });
