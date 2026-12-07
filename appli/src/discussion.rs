@@ -7,23 +7,42 @@ use serde::Serialize;
 use serde_json::{Value, json};
 use ureq::Agent;
 
+use crate::agent::outils;
 use crate::chargement::PORT;
 use crate::messages::{Message, Role};
 use crate::presets::Preset;
 
-/// La demande envoyée au serveur : tout le fil, sans les réflexions passées.
-pub fn demande(fil: &[Message], preset: &Preset) -> Value {
-    let messages: Vec<Value> = fil
-        .iter()
-        .filter(|m| !m.contenu.is_empty())
-        .map(|m| {
-            let role = match m.role {
-                Role::User => "user",
-                Role::Assistant => "assistant",
-            };
-            json!({ "role": role, "content": m.contenu })
-        })
-        .collect();
+/// La demande envoyée au serveur : tout le fil, sans les réflexions passées. Avec une `consigne`, le modèle travaille
+/// dans un dossier et reçoit les outils.
+pub fn demande(fil: &[Message], preset: &Preset, consigne: Option<&str>) -> Value {
+    let mut messages: Vec<Value> = Vec::new();
+    if let Some(consigne) = consigne {
+        messages.push(json!({ "role": "system", "content": consigne }));
+    }
+    for m in fil {
+        match m.role {
+            Role::User => messages.push(json!({ "role": "user", "content": m.contenu })),
+            Role::Assistant if m.appels.is_empty() => {
+                if !m.contenu.is_empty() {
+                    messages.push(json!({ "role": "assistant", "content": m.contenu }));
+                }
+            }
+            Role::Assistant => {
+                let appels: Vec<Value> = m
+                    .appels
+                    .iter()
+                    .map(|a| {
+                        json!({ "id": a.id, "type": "function",
+                                "function": { "name": a.nom, "arguments": a.arguments } })
+                    })
+                    .collect();
+                messages.push(json!({ "role": "assistant", "content": m.contenu, "tool_calls": appels }));
+                for a in &m.appels {
+                    messages.push(json!({ "role": "tool", "tool_call_id": a.id, "content": a.resultat }));
+                }
+            }
+        }
+    }
     let mut corps = json!({
         "messages": messages,
         "stream": true,
@@ -35,11 +54,16 @@ pub fn demande(fil: &[Message], preset: &Preset) -> Value {
         "presence_penalty": preset.presence_penalty,
         "max_tokens": preset.max_tokens,
     });
-    if let (Some(reflexion), Some(objet)) = (preset.reflexion, corps.as_object_mut()) {
-        objet.insert(
-            "chat_template_kwargs".to_owned(),
-            json!({ "enable_thinking": reflexion }),
-        );
+    if let Some(objet) = corps.as_object_mut() {
+        if let Some(reflexion) = preset.reflexion {
+            objet.insert(
+                "chat_template_kwargs".to_owned(),
+                json!({ "enable_thinking": reflexion }),
+            );
+        }
+        if consigne.is_some() {
+            objet.insert("tools".to_owned(), outils::definitions());
+        }
     }
     corps
 }
@@ -58,6 +82,17 @@ pub enum Morceau {
     Contexte {
         occupe: u64,
     },
+    /// Un morceau d'appel d'outil : il reste dans le Rust.
+    Outil {
+        index: u64,
+        id: String,
+        nom: String,
+        arguments: String,
+    },
+    /// Un message de plus est enregistré : l'écran relit le fil.
+    Etape,
+    /// Un accord est attendu : l'écran va le lire.
+    Accord,
 }
 
 /// Les morceaux d'une ligne du flux « data: {…} » ; `None` à la fin du flux.
@@ -85,6 +120,24 @@ pub fn lire_ligne(ligne: &str) -> Result<Option<Vec<Morceau>>, String> {
     }
     if let Some(texte) = texte("/choices/0/delta/content") {
         morceaux.push(Morceau::Texte { texte });
+    }
+    let appels = valeur
+        .pointer("/choices/0/delta/tool_calls")
+        .and_then(Value::as_array);
+    for appel in appels.into_iter().flatten() {
+        let partie = |chemin: &str| {
+            appel
+                .pointer(chemin)
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_owned()
+        };
+        morceaux.push(Morceau::Outil {
+            index: appel.get("index").and_then(Value::as_u64).unwrap_or(0),
+            id: partie("/id"),
+            nom: partie("/function/name"),
+            arguments: partie("/function/arguments"),
+        });
     }
     let tokens = |chemin: &str| valeur.pointer(chemin).and_then(Value::as_u64);
     if let (Some(demande), Some(reponse)) =
@@ -161,6 +214,7 @@ mod tests {
             contenu: contenu.into(),
             reflexion: reflexion.map(str::to_owned),
             date: 0,
+            appels: Vec::new(),
         }
     }
 
@@ -172,14 +226,43 @@ mod tests {
             message(Role::Assistant, "", None),
         ];
         let presets = crate::presets::Presets::default().presets;
-        let corps = demande(&fil, &presets[0]);
+        let corps = demande(&fil, &presets[0], None);
         assert_eq!(corps["messages"].as_array().map(Vec::len), Some(2));
         assert!(!corps.to_string().contains("secret"));
         assert!(corps.get("chat_template_kwargs").is_none());
         assert_eq!(
-            demande(&fil, &presets[2])["chat_template_kwargs"]["enable_thinking"],
+            demande(&fil, &presets[2], None)["chat_template_kwargs"]["enable_thinking"],
             false
         );
+    }
+
+    #[test]
+    fn un_appel_d_outil_se_lit_et_repart_avec_son_resultat() {
+        let ligne = r#"data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"c1","function":{"name":"lire_fichier","arguments":"{\"che"}}]}}]}"#;
+        assert_eq!(
+            lire_ligne(ligne).unwrap(),
+            Some(vec![Morceau::Outil {
+                index: 0,
+                id: "c1".into(),
+                nom: "lire_fichier".into(),
+                arguments: "{\"che".into()
+            }])
+        );
+        let mut m = message(Role::Assistant, "", None);
+        m.appels.push(crate::messages::Appel {
+            id: "c1".into(),
+            nom: "lire_fichier".into(),
+            arguments: "{}".into(),
+            resultat: "contenu".into(),
+            ..Default::default()
+        });
+        let corps = demande(
+            &[m],
+            &crate::presets::Presets::default().presets[0],
+            Some("consigne"),
+        );
+        assert_eq!(corps["messages"][1]["tool_calls"][0]["id"], "c1");
+        assert_eq!(corps["messages"][2]["content"], "contenu");
     }
 
     #[test]

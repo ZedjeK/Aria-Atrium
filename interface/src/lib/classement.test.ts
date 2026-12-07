@@ -9,6 +9,7 @@ const conversation = (id: number, extra: Partial<Conversation> = {}): Conversati
   epinglee: false,
   archivee: false,
   creee: id,
+  dossier: null,
   ...extra,
 });
 

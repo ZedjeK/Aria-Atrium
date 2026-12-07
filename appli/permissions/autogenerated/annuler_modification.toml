@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-annuler-modification"
+description = "Enables the annuler_modification command without any pre-configured scope."
+commands.allow = ["annuler_modification"]
+
+[[permission]]
+identifier = "deny-annuler-modification"
+description = "Denies the annuler_modification command without any pre-configured scope."
+commands.deny = ["annuler_modification"]

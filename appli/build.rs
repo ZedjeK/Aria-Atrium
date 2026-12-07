@@ -27,6 +27,12 @@ const COMMANDES_APPLI: &[&str] = &[
     "definir_modele_defaut",
     "nettoyer_moteur",
     "ranger_modeles",
+    "choisir_dossier_travail",
+    "retirer_dossier_travail",
+    "lire_accord",
+    "repondre_accord",
+    "lister_modifications",
+    "annuler_modification",
 ];
 
 fn main() {

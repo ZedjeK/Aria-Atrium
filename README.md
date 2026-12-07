@@ -16,7 +16,8 @@ renommer, archiver, chercher). La page « Modèles » installe et met à jour le
 PrismML), liste tes modèles GGUF là où ils sont et te laisse ajouter un dossier. Tu peux charger un modèle et discuter
 avec lui : réponse au fil de l'eau, réflexion repliée, trois presets. Au premier lancement, elle reprend de la 0.27 tes
 conversations, tes presets, ton modèle par défaut et le contexte réglé par modèle, depuis une copie ; la 0.27 n'est pas
-modifiée. La version publiée reste la 0.27, sur la branche `main`.
+modifiée. Donne à une conversation un dossier de travail : le modèle y lit et y cherche, montre les différences avant
+d'écrire, n'écrit qu'après ton accord, et chaque écriture s'annule. La version publiée reste la 0.27, sur la branche `main`.
 
 ## Avant de commencer
 

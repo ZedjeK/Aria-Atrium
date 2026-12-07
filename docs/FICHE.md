@@ -23,7 +23,7 @@ Ce que cette appli a de propre. À relire avant toute modification, et à tenir 
 | Composants tiers embarqués | Dans l'exe : polices Space Grotesk et IBM Plex Mono (SIL OFL 1.1), crates Rust et paquets npm. Téléchargés à la demande : llama.cpp et le fork de PrismML (MIT), runtime CUDA (licence NVIDIA) |
 | Réussite de la 1.0 | À partir du zip : installer, retrouver les conversations de la 0.27, charger un modèle déjà présent et obtenir une réponse en streaming, sans toucher à un fichier ni à une ligne de commande |
 | Prochaine version : objectif | 1.0.0 : le chat local sur le socle, avec l'ossature des deux panneaux et la reprise de la 0.27 |
-| Non-objectifs | Navigateur piloté, bac à sable Linux, contrôle du PC, SearXNG embarqué, modèles dans le cloud |
+| Non-objectifs | Navigateur piloté, contrôle du PC, modèles dans le cloud. Le Linux isolé et SearXNG sont entrés au plan le 2026-12-07 (`docs/FEUILLE-DE-ROUTE.md`) |
 | Plateformes | Windows 11 et Windows 10 22H2, x64 |
 | Budget | Exe de 25 Mo au plus ; 300 Mo de mémoire au repos sans modèle, WebView2 compris ; ouverture en 2 s au plus. Mesuré le 2026-12-07 : exe 6 Mo, 102 Mo au repos, ouverture 0,6 s au plus. Fond animé affiché : environ 25 % d'un cœur ; fenêtre réduite : 0 % |
 
@@ -79,6 +79,18 @@ comme du texte, sans HTML injecté ni lien cliquable. Presets repris de la 0.27 
 Sous le fil : copier une réponse ou un bloc de code, régénérer la dernière réponse, corriger la dernière question, et
 choisir le modèle à charger. Régénérer ne remplace l'ancienne réponse qu'une fois la nouvelle arrivée ; régénérer et
 corriger gardent d'abord une copie de la conversation dans `sauvegardes\` (cinq au plus par conversation).
+
+## Agent
+
+Actif quand une conversation a un dossier de travail, désigné dans la fenêtre « Choisir un dossier » de Windows.
+Refusés : un disque entier, le dossier de données, le dossier commun, Windows, Program Files, ProgramData, et tout
+dossier qui contient l'un d'eux. Les noms donnés par le modèle sont relatifs ; ce qui sort du dossier, y compris par
+une jonction, est refusé.
+
+Outils : lister, lire, chercher (libres) ; écrire, modifier (accord, ou « Toujours ici » jusqu'à la fermeture) ;
+noter un plan. Pas de commande ni de réseau. Avant chaque écriture, l'état d'avant va dans les sauvegardes ;
+annuler ne remet que si le fichier n'a pas changé depuis, et ne supprime rien sans copie. Au plus 25 étapes par
+demande.
 
 ## Interface
 

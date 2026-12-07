@@ -1,25 +1,57 @@
 <!--
-  Le panneau droit, à onglets. La 1.0 a « Environnement » et « Plan » ; les autres viennent avec l'agent
-  (docs\FICHE.md, « Périmètre »). Il ne montre que ce qui existe vraiment.
+  Le panneau droit : ce que la conversation utilise, le plan de l'agent, et ce qu'il a écrit.
 -->
 <script lang="ts">
-  import { Panneau, SousOnglets, type Identite } from 'aria-interface';
+  import { Bouton, Panneau, SousOnglets, messageErreur, type Identite } from 'aria-interface';
+  import { annulerModification, listerModifications, type Modification } from '../api';
+  import { dernierPlan } from '../lib/agent';
   import { chat } from '../lib/chat.svelte';
   import { modele } from '../lib/modele.svelte';
   import { moteurs } from '../lib/moteurs.svelte';
 
   interface Props {
     identite: Identite | null;
+    /** Le dossier de travail de la conversation affichée. */
+    travail: string | null;
+    signaler: (texte: string, erreur?: boolean) => void;
   }
 
-  let { identite }: Props = $props();
+  let { identite, travail, signaler }: Props = $props();
 
   const onglets = [
     { id: 'environnement', titre: 'Environnement' },
     { id: 'plan', titre: 'Plan' },
+    { id: 'modifications', titre: 'Modifs' },
   ];
   let onglet = $state('environnement');
   const enAttente = $derived(modele.charge ? [] : (moteurs.etat?.moteurs ?? []));
+  const plan = $derived(dernierPlan(chat.messages));
+  let modifications = $state.raw<Modification[]>([]);
+
+  $effect(() => {
+    const id = chat.id;
+    // Relue à chaque étape de l'agent.
+    void chat.etapes;
+    if (id === null) {
+      modifications = [];
+      return;
+    }
+    listerModifications(id)
+      .then((liste) => {
+        if (chat.id === id) modifications = liste;
+      })
+      .catch((e: unknown) => signaler(messageErreur(e), true));
+  });
+
+  async function annuler(numero: number) {
+    if (chat.id === null) return;
+    try {
+      modifications = await annulerModification(chat.id, numero);
+      signaler('Écriture annulée : le fichier est revenu à son état d’avant.');
+    } catch (e) {
+      signaler(messageErreur(e), true);
+    }
+  }
 </script>
 
 <aside class="volet" aria-label="Panneau de la conversation">
@@ -35,7 +67,9 @@
             <dd>{modele.charge.moteur}</dd>
             <dt>Contexte</dt>
             <dd>
-              {chat.occupe === null ? '' : `${chat.occupe.toLocaleString('fr-FR')} / `}{modele.charge.contexte.toLocaleString('fr-FR')}
+              {chat.occupe === null ? '' : `${chat.occupe.toLocaleString('fr-FR')} / `}{modele.charge.contexte.toLocaleString(
+                'fr-FR',
+              )}
             </dd>
           {/if}
           <!-- Un modèle chargé dit déjà avec quel moteur : la liste des moteurs ne sert qu'avant. -->
@@ -45,13 +79,49 @@
           {/each}
         </dl>
       </Panneau>
+      <Panneau titre="Dossier de travail">
+        {#if travail}
+          <p class="code">{travail}</p>
+          <p>L'agent lit ce dossier librement ; chaque écriture attend ton accord.</p>
+        {:else}
+          <p>Aucun : le modèle discute, sans toucher à tes fichiers.</p>
+        {/if}
+      </Panneau>
       <Panneau titre="Conversations">
         <p>Gardées sur ce PC, dans :</p>
         <p class="code">{identite ? `${identite.dossier}\\conversations` : '…'}</p>
       </Panneau>
-    {:else}
+    {:else if onglet === 'plan'}
       <Panneau titre="Plan">
-        <p>Aucun plan : les étapes d'une tâche s'afficheront ici.</p>
+        {#if plan.length === 0}
+          <p>Aucun plan : les étapes d'une tâche s'afficheront ici.</p>
+        {:else}
+          <ul>
+            {#each plan as etape, i (i)}
+              <li class:fait={etape.fait}><span aria-hidden="true">{etape.fait ? '✓' : '○'}</span> {etape.texte}</li>
+            {/each}
+          </ul>
+        {/if}
+      </Panneau>
+    {:else}
+      <Panneau titre="Écritures de l'agent">
+        {#if modifications.length === 0}
+          <p>Rien d'écrit dans cette conversation.</p>
+        {:else}
+          <ul>
+            {#each [...modifications].reverse() as m (m.numero)}
+              <li class="modification">
+                <span class="code" title={m.chemin}>{m.nom}</span>
+                <span>{m.annulee ? 'annulée' : m.avant ? 'modifié' : 'créé'}</span>
+                {#if !m.annulee}
+                  <Bouton genre="discret" petit desactive={chat.enCours !== null} onclick={() => void annuler(m.numero)}>
+                    Annuler
+                  </Bouton>
+                {/if}
+              </li>
+            {/each}
+          </ul>
+        {/if}
       </Panneau>
     {/if}
   </div>
@@ -62,10 +132,21 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
+    min-width: 0;
     min-height: 0;
     padding: 10px;
     border: 1px solid var(--ligne);
     background: var(--panneau);
+  }
+
+  /* Trois onglets doivent tenir dans un panneau étroit sans l'élargir : ils se resserrent, puis passent à la ligne. */
+  .volet :global(.onglets) {
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+
+  .volet :global(.onglet span) {
+    padding: 8px 14px 9px 10px;
   }
 
   .corps {
@@ -96,6 +177,33 @@
 
   p {
     margin: 0 0 6px;
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    padding: 3px 0;
+  }
+
+  li.fait {
+    color: var(--texte-2);
+  }
+
+  .modification {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid var(--ligne);
+  }
+
+  .modification .code {
+    flex: 1;
+    min-width: 0;
   }
 
   .code {

@@ -1,0 +1,59 @@
+// Ce que l'écran dit des gestes de l'agent, et le plan qu'il a noté.
+import type { Appel, Message } from '../api';
+
+export interface Etape {
+  texte: string;
+  fait: boolean;
+}
+
+function lire(arguments_: string): Record<string, unknown> {
+  try {
+    const valeur: unknown = JSON.parse(arguments_);
+    return typeof valeur === 'object' && valeur !== null ? (valeur as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+}
+
+const texte = (valeur: unknown) => (typeof valeur === 'string' ? valeur : '');
+
+/** Une ligne par geste : ce qu'il a fait, sur quoi. */
+export function resumeAppel(appel: Appel): string {
+  const a = lire(appel.arguments);
+  const chemin = texte(a['chemin']) || 'le dossier';
+  const gestes: Record<string, string> = {
+    lister_dossier: `A listé ${chemin}`,
+    lire_fichier: `A lu ${chemin}`,
+    chercher: `A cherché « ${texte(a['texte'])} »`,
+    ecrire_fichier: `${appel.refuse ? 'Voulait écrire' : 'A écrit'} ${chemin}`,
+    modifier_fichier: `${appel.refuse ? 'Voulait modifier' : 'A modifié'} ${chemin}`,
+    noter_plan: 'A mis à jour le plan',
+  };
+  const geste = gestes[appel.nom] ?? `Outil inconnu : ${appel.nom}`;
+  if (appel.refuse) return `${geste} (refusé)`;
+  return appel.resultat.startsWith('Erreur') ? `${geste} (échec)` : geste;
+}
+
+/** Le dernier plan noté dans la conversation. */
+export function dernierPlan(messages: readonly Message[]): Etape[] {
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const appels = messages[i]?.appels ?? [];
+    for (let j = appels.length - 1; j >= 0; j--) {
+      const appel = appels[j];
+      if (appel?.nom !== 'noter_plan') continue;
+      const etapes = lire(appel.arguments)['etapes'];
+      if (!Array.isArray(etapes)) continue;
+      return etapes.flatMap((e: unknown) => {
+        const etape = (typeof e === 'object' && e !== null ? e : {}) as Record<string, unknown>;
+        const t = texte(etape['texte']);
+        return t ? [{ texte: t, fait: etape['fait'] === true }] : [];
+      });
+    }
+  }
+  return [];
+}
+
+/** Le nom d'un dossier, pour une étiquette courte. */
+export function nomDossier(chemin: string): string {
+  return chemin.replace(/[\\/]+$/, '').split(/[\\/]/).pop() || chemin;
+}

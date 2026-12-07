@@ -5,6 +5,7 @@
 // Pas de console derrière la fenêtre, sauf en débogage.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod agent;
 mod chargement;
 mod commandes;
 mod conversations;
@@ -59,7 +60,13 @@ fn main() {
             commandes::lire_presets,
             commandes::definir_modele_defaut,
             commandes::nettoyer_moteur,
-            commandes::ranger_modeles
+            commandes::ranger_modeles,
+            commandes::choisir_dossier_travail,
+            commandes::retirer_dossier_travail,
+            commandes::lire_accord,
+            commandes::repondre_accord,
+            commandes::lister_modifications,
+            commandes::annuler_modification
         ],
     );
     // La 0.27 range ses données dans le `data\` du même dossier : le socle le copie avant la reprise, une seule fois.

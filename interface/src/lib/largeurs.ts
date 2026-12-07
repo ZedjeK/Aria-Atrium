@@ -8,7 +8,7 @@ export interface Bornes {
 }
 
 export const LISTE: Bornes = { min: 180, defaut: 250, max: 560 };
-export const VOLET: Bornes = { min: 260, defaut: 330, max: 800 };
+export const VOLET: Bornes = { min: 300, defaut: 360, max: 800 };
 /** La conversation garde toujours au moins cette largeur. */
 export const CONVERSATION_MIN = 360;
 /** La place d'une poignée entre deux colonnes. */

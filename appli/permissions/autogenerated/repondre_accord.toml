@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-repondre-accord"
+description = "Enables the repondre_accord command without any pre-configured scope."
+commands.allow = ["repondre_accord"]
+
+[[permission]]
+identifier = "deny-repondre-accord"
+description = "Denies the repondre_accord command without any pre-configured scope."
+commands.deny = ["repondre_accord"]

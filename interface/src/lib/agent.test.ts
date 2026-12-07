@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest';
+import type { Appel, Message } from '../api';
+import { dernierPlan, nomDossier, resumeAppel } from './agent';
+
+const appel = (nom: string, args: object, extra: Partial<Appel> = {}): Appel => ({
+  id: 'x',
+  nom,
+  arguments: JSON.stringify(args),
+  resultat: 'ok',
+  refuse: false,
+  ...extra,
+});
+
+describe('resumeAppel', () => {
+  it('dit le geste, son objet, un refus ou un échec', () => {
+    expect(resumeAppel(appel('lire_fichier', { chemin: 'a.txt' }))).toBe('A lu a.txt');
+    expect(resumeAppel(appel('ecrire_fichier', { chemin: 'a' }, { refuse: true }))).toBe('Voulait écrire a (refusé)');
+    expect(resumeAppel(appel('lister_dossier', {}, { resultat: 'Erreur : x' }))).toBe('A listé le dossier (échec)');
+    expect(resumeAppel({ ...appel('lire_fichier', {}), arguments: '{coupé' })).toBe('A lu le dossier');
+  });
+});
+
+describe('dernierPlan', () => {
+  it('prend le dernier plan noté, sans les étapes vides', () => {
+    const messages: Message[] = [
+      { role: 'assistant', contenu: '', date: 0, appels: [appel('noter_plan', { etapes: [{ texte: 'vieux' }] })] },
+      {
+        role: 'assistant',
+        contenu: '',
+        date: 1,
+        appels: [appel('noter_plan', { etapes: [{ texte: 'a', fait: true }, { texte: '' }, { texte: 'b' }] })],
+      },
+    ];
+    expect(dernierPlan(messages)).toEqual([
+      { texte: 'a', fait: true },
+      { texte: 'b', fait: false },
+    ]);
+    expect(dernierPlan([])).toEqual([]);
+  });
+});
+
+describe('nomDossier', () => {
+  it('garde le dernier nom', () => {
+    expect(nomDossier('C:\\Projets\\homelab\\')).toBe('homelab');
+  });
+});

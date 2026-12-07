@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-retirer-dossier-travail"
+description = "Enables the retirer_dossier_travail command without any pre-configured scope."
+commands.allow = ["retirer_dossier_travail"]
+
+[[permission]]
+identifier = "deny-retirer-dossier-travail"
+description = "Denies the retirer_dossier_travail command without any pre-configured scope."
+commands.deny = ["retirer_dossier_travail"]

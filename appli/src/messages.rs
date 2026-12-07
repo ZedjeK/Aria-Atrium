@@ -21,6 +21,21 @@ pub enum Role {
     Assistant,
 }
 
+/// Un outil demandé par le modèle, et ce qu'il a donné.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Appel {
+    pub id: String,
+    pub nom: String,
+    /// Les arguments, en JSON, tels que le modèle les a écrits.
+    pub arguments: String,
+    pub resultat: String,
+    /// Le numéro de la modification faite, s'il y en a une.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub modification: Option<u32>,
+    #[serde(default)]
+    pub refuse: bool,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Message {
     pub role: Role,
@@ -30,6 +45,8 @@ pub struct Message {
     pub reflexion: Option<String>,
     /// Millisecondes depuis 1970.
     pub date: u64,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub appels: Vec<Appel>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -108,6 +125,7 @@ mod tests {
             contenu: contenu.to_owned(),
             reflexion: None,
             date: 1,
+            appels: Vec::new(),
         }
     }
 

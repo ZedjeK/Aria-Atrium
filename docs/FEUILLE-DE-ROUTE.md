@@ -1,0 +1,39 @@
+# Feuille de route d'Aria Pilote
+
+Demande du 2026-12-07 : les fonctions de Claude Code (travailler dans des fichiers, tester dans un Linux isolé et sur
+Windows, recherche web) et les réglages qu'on trouve dans Goose ou LM Studio (modèles, agent, voix). Ce fichier dit où
+on en est ; il se met à jour à chaque lot.
+
+## Décisions prises
+
+| Sujet | Choix |
+| --- | --- |
+| Exécution | Une distribution WSL réservée à Pilote, isolée ; sur Windows, chaque commande attend un accord |
+| Recherche web | SearXNG sur le PC, dans la distribution WSL |
+| Modèles | 100 % locaux, aucun fournisseur en ligne |
+| Voix | Dictée et lecture, en local |
+
+## Lots, dans l'ordre
+
+| Lot | Contenu | État | Ce qu'il faut de l'utilisateur |
+| --- | --- | --- | --- |
+| 1. Fichiers | Dossier de travail par conversation ; lire, lister, chercher ; écrire et modifier avec différences affichées, accord, copie et annulation ; onglets « Plan » et « Modifications » | fait, à essayer | des essais |
+| 2. Commandes Windows | PowerShell dans le dossier de travail, accord à chaque commande, sortie en direct, arrêt ; onglets « Terminal » et « Arrière-plan » | à faire | des essais |
+| 3. Linux isolé | Distribution WSL créée par Pilote, disques Windows non montés ; commandes sans accord à l'intérieur, fichiers passés explicitement | à faire | accord pour télécharger la distribution (taille donnée avant) |
+| 4. Recherche web | SearXNG installé à la demande dans la distribution (non embarqué : licence AGPL), lecture d'une page | à faire | accord pour le téléchargement |
+| 5. Compétences et artefacts | `SKILL.md` (créer, importer, appliquer avec « / »), artefacts isolés du réseau et des fichiers, mémoire de projet | à faire | des essais |
+| 6. Extensions MCP | Serveurs déclarés, accord par outil, jetons chiffrés par DPAPI | à faire | tes serveurs à brancher |
+| 7. Réglages complets | Modèle (contexte, couches, échantillonnage, presets modifiables), agent (accords, limite d'étapes, instructions), recherche, voix, serveur local compatible OpenAI | à faire | ce que tu veux voir en premier |
+| 8. Voix | Dictée (whisper.cpp) et lecture en français ; licences à vérifier avant d'embarquer quoi que ce soit | à faire | accord pour les modèles téléchargés |
+| 9. Sous-agents et tâches longues | Plusieurs fils de travail, notifications | à faire | des essais |
+| 10. PowerShell administrateur | Sur plan validé : une décision dans Aria-Modele d'abord (fiche, « Écarts au contrat ») | à faire | ta décision |
+| 11. Version d'essai | Socle à jour, README, licences, notes, zip `1.0.0-essai.N` | à faire | publier le socle, valider et publier la version |
+
+## Restent hors du plan tant qu'ils ne sont pas demandés
+
+Navigateur piloté et contrôle du PC.
+
+## Reste à vérifier de la 1.0
+
+Installation par le bouton « Installer », désinstallation, mise à jour intégrée (demande une version publiée),
+annulation d'un téléchargement et d'un chargement, restauration d'une copie.

@@ -3,8 +3,11 @@ import { messageErreur } from 'aria-interface';
 import {
   arreterReponse,
   envoyerMessage,
+  lireAccord,
   lireMessages,
   lirePresets,
+  repondreAccord,
+  type Accord,
   type Envoi,
   type Message,
   type Presets,
@@ -17,7 +20,11 @@ export const chat = $state({
   id: null as number | null,
   messages: [] as Message[],
   /** La réponse qui arrive, et sa conversation. */
-  enCours: null as { id: number; envoi: Envoi; demande: string; texte: string; reflexion: string } | null,
+  enCours: null as { id: number; envoi: Envoi; demande: string; texte: string; reflexion: string; relu: boolean } | null,
+  /** L'écriture qui attend ta réponse. */
+  accord: null as Accord | null,
+  /** Monte à chaque étape de l'agent : les listes qui en dépendent se relisent. */
+  etapes: 0,
   /** Ce qui est écrit sous le fil, et s'il corrige la dernière demande. */
   saisie: '',
   correction: false,
@@ -78,7 +85,7 @@ export async function envoyer(id: number, demande: string, envoi: Envoi = 'nouve
   if (envoi === 'corriger' && derniere?.contenu === demande) envoi = 'regenerer';
   if (envoi === 'regenerer') demande = derniere?.contenu ?? demande;
   chat.erreur = '';
-  chat.enCours = { id, envoi, demande, texte: '', reflexion: '' };
+  chat.enCours = { id, envoi, demande, texte: '', reflexion: '', relu: false };
   let parti = false;
   try {
     const fil = await envoyerMessage(id, demande, chat.preset, envoi, (morceau) => {
@@ -86,7 +93,9 @@ export async function envoyer(id: number, demande: string, envoi: Envoi = 'nouve
       if (!chat.enCours) return;
       if (morceau.genre === 'texte') chat.enCours.texte += morceau.texte;
       else if (morceau.genre === 'reflexion') chat.enCours.reflexion += morceau.texte;
-      else chat.occupe = morceau.occupe;
+      else if (morceau.genre === 'contexte') chat.occupe = morceau.occupe;
+      else if (morceau.genre === 'accord') void lireAccord().then((a) => (chat.accord = a));
+      else void etape(id);
     });
     if (chat.id === id) chat.messages = fil;
     return true;
@@ -105,6 +114,31 @@ export async function envoyer(id: number, demande: string, envoi: Envoi = 'nouve
     return parti;
   } finally {
     chat.enCours = null;
+    chat.accord = null;
+    chat.etapes++;
+  }
+}
+
+/** Un message de plus est sur le disque : le fil le montre, et la bulle en cours repart de zéro. */
+async function etape(id: number): Promise<void> {
+  try {
+    const fil = await lireMessages(id);
+    if (chat.id === id) chat.messages = fil;
+    if (chat.enCours?.id === id) Object.assign(chat.enCours, { texte: '', reflexion: '', relu: true });
+    chat.etapes++;
+  } catch (e) {
+    chat.erreur = messageErreur(e);
+  }
+}
+
+export async function repondre(choix: 'oui' | 'toujours' | 'non'): Promise<void> {
+  const accord = chat.accord;
+  if (!accord) return;
+  chat.accord = null;
+  try {
+    await repondreAccord(accord.numero, choix);
+  } catch (e) {
+    chat.erreur = messageErreur(e);
   }
 }
 

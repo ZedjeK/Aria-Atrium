@@ -84,6 +84,7 @@ fn messages_de(conversation: &Value) -> Vec<Message> {
                 contenu,
                 reflexion,
                 date: millisecondes(m.get("created_at").and_then(Value::as_str)),
+                appels: Vec::new(),
             })
         })
         .collect()
