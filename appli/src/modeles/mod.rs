@@ -40,57 +40,90 @@ pub struct Modele {
     pub vision: bool,
     pub fork: bool,
     pub probleme: Option<String>,
+    /// Le contexte retenu pour ce modèle, à la place de celui d'office.
+    pub contexte_choisi: Option<u32>,
+    pub defaut: bool,
 }
 
+/// Les choix de l'utilisateur sur ses modèles, dans `modeles.json`.
 #[derive(Debug, Default, Serialize, Deserialize)]
-struct Ajouts {
+pub struct Reglages {
     format: u32,
     dossiers: Vec<String>,
+    /// Le contexte retenu pour un modèle, par son chemin.
+    #[serde(default)]
+    contextes: BTreeMap<String, u32>,
+    #[serde(default)]
+    defaut: Option<String>,
 }
 
-fn fichier_ajouts(dossier: &Dossier) -> PathBuf {
+impl Reglages {
+    pub fn dossiers(&self) -> &[String] {
+        &self.dossiers
+    }
+
+    pub fn contexte(&self, chemin: &str) -> Option<u32> {
+        self.contextes.get(chemin).copied()
+    }
+
+    pub fn defaut(&self) -> Option<&str> {
+        self.defaut.as_deref()
+    }
+}
+
+fn fichier_reglages(dossier: &Dossier) -> PathBuf {
     dossier.racine().join("modeles.json")
 }
 
-pub fn dossiers_ajoutes(dossier: &Dossier) -> Result<Vec<String>, String> {
-    let chemin = fichier_ajouts(dossier);
+pub fn reglages(dossier: &Dossier) -> Result<Reglages, String> {
+    let chemin = fichier_reglages(dossier);
     let texte = match fs::read_to_string(&chemin) {
         Ok(texte) => texte,
-        Err(e) if e.kind() == ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(e) if e.kind() == ErrorKind::NotFound => {
+            return Ok(Reglages {
+                format: FORMAT,
+                ..Reglages::default()
+            });
+        }
         Err(e) => return Err(format!("lecture impossible de {} : {e}", chemin.display())),
     };
-    serde_json::from_str::<Ajouts>(&texte)
+    serde_json::from_str::<Reglages>(&texte)
         .ok()
-        .filter(|a| a.format == FORMAT)
-        .map(|a| a.dossiers)
+        .filter(|r| r.format == FORMAT)
         .ok_or_else(|| format!("{} est illisible, rien n'a été modifié", chemin.display()))
 }
 
-fn ecrire_ajouts(dossier: &Dossier, dossiers: Vec<String>) -> Result<(), String> {
-    let ajouts = Ajouts {
-        format: FORMAT,
-        dossiers,
-    };
-    let texte = serde_json::to_vec_pretty(&ajouts).map_err(|e| e.to_string())?;
-    ecrire_entier(&fichier_ajouts(dossier), &texte).map_err(|e| e.to_string())
+fn modifier(dossier: &Dossier, changer: impl FnOnce(&mut Reglages)) -> Result<(), String> {
+    let mut reglages = reglages(dossier)?;
+    changer(&mut reglages);
+    let texte = serde_json::to_vec_pretty(&reglages).map_err(|e| e.to_string())?;
+    ecrire_entier(&fichier_reglages(dossier), &texte).map_err(|e| e.to_string())
 }
 
 pub fn ajouter_dossier(dossier: &Dossier, chemin: &str) -> Result<(), String> {
     if !Path::new(chemin).is_dir() {
         return Err(format!("{chemin} n'est pas un dossier"));
     }
-    let mut dossiers = dossiers_ajoutes(dossier)?;
-    if !dossiers.iter().any(|d| d.eq_ignore_ascii_case(chemin)) {
-        dossiers.push(chemin.to_owned());
-    }
-    ecrire_ajouts(dossier, dossiers)
+    modifier(dossier, |r| {
+        if !r.dossiers.iter().any(|d| d.eq_ignore_ascii_case(chemin)) {
+            r.dossiers.push(chemin.to_owned());
+        }
+    })
 }
 
 /// Retire un dossier de la liste ; le dossier lui-même n'est pas touché.
 pub fn retirer_dossier(dossier: &Dossier, chemin: &str) -> Result<(), String> {
-    let mut dossiers = dossiers_ajoutes(dossier)?;
-    dossiers.retain(|d| d != chemin);
-    ecrire_ajouts(dossier, dossiers)
+    modifier(dossier, |r| r.dossiers.retain(|d| d != chemin))
+}
+
+pub fn retenir_contexte(dossier: &Dossier, chemin: &str, contexte: u32) -> Result<(), String> {
+    modifier(dossier, |r| {
+        r.contextes.insert(chemin.to_owned(), contexte);
+    })
+}
+
+pub fn definir_defaut(dossier: &Dossier, chemin: &str) -> Result<(), String> {
+    modifier(dossier, |r| r.defaut = Some(chemin.to_owned()))
 }
 
 /// Les dossiers où chercher : les trois connus, puis ceux de l'utilisateur.
@@ -200,6 +233,8 @@ fn parcourir(
             vision,
             fork: entete.propre_au_fork,
             probleme,
+            contexte_choisi: None,
+            defaut: false,
         });
     }
     if profondeur < PROFONDEUR_MAX {
@@ -282,9 +317,12 @@ mod tests {
         let chemin = modeles.display().to_string();
         ajouter_dossier(&dossier, &chemin).unwrap();
         ajouter_dossier(&dossier, &chemin).unwrap();
-        assert_eq!(dossiers_ajoutes(&dossier).unwrap(), vec![chemin.clone()]);
+        assert_eq!(
+            reglages(&dossier).unwrap().dossiers(),
+            std::slice::from_ref(&chemin)
+        );
         retirer_dossier(&dossier, &chemin).unwrap();
-        assert!(dossiers_ajoutes(&dossier).unwrap().is_empty());
+        assert!(reglages(&dossier).unwrap().dossiers().is_empty());
         assert!(modeles.join("x.gguf").is_file());
         assert!(ajouter_dossier(&dossier, "Z:\\nulle part").is_err());
     }

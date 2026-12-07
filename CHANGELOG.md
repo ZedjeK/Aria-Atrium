@@ -17,3 +17,4 @@ sont dans `docs/releases/`.
 - Charger et décharger un modèle, sur la boucle locale avec une clé neuve ; le moteur s'arrête avec l'appli.
 - Discuter avec le modèle chargé : réponse en direct, arrêt, réflexion repliée, Markdown, presets, conversations
   enregistrées sur ce PC.
+- Reprise de la 0.27 au premier lancement : conversations, presets, modèle par défaut, contexte par modèle.

@@ -9,48 +9,10 @@ use ureq::Agent;
 
 use crate::chargement::PORT;
 use crate::messages::{Message, Role};
-
-/// Les réglages d'échantillonnage proposés.
-#[derive(Debug, Clone, Copy)]
-pub struct Preset {
-    pub id: &'static str,
-    temperature: f64,
-    top_p: f64,
-    top_k: u32,
-    min_p: f64,
-    presence_penalty: f64,
-    max_tokens: u32,
-    reflexion: Option<bool>,
-}
-
-const fn preset(
-    id: &'static str,
-    (temperature, top_p, top_k, min_p): (f64, f64, u32, f64),
-    presence_penalty: f64,
-    max_tokens: u32,
-    reflexion: Option<bool>,
-) -> Preset {
-    Preset {
-        id,
-        temperature,
-        top_p,
-        top_k,
-        min_p,
-        presence_penalty,
-        max_tokens,
-        reflexion,
-    }
-}
-
-/// Les trois presets de la 0.27.
-pub const PRESETS: [Preset; 3] = [
-    preset("defaut", (0.7, 0.95, 40, 0.05), 0.0, 4096, None),
-    preset("reflexion", (1.0, 0.95, 20, 0.0), 1.0, 16384, Some(true)),
-    preset("rapide", (0.7, 0.8, 20, 0.0), 1.5, 8192, Some(false)),
-];
+use crate::presets::Preset;
 
 /// La demande envoyée au serveur : tout le fil, sans les réflexions passées.
-pub fn demande(fil: &[Message], preset: Preset) -> Value {
+pub fn demande(fil: &[Message], preset: &Preset) -> Value {
     let messages: Vec<Value> = fil
         .iter()
         .filter(|m| !m.contenu.is_empty())
@@ -209,12 +171,13 @@ mod tests {
             message(Role::Assistant, "b", Some("secret")),
             message(Role::Assistant, "", None),
         ];
-        let corps = demande(&fil, PRESETS[0]);
+        let presets = crate::presets::Presets::default().presets;
+        let corps = demande(&fil, &presets[0]);
         assert_eq!(corps["messages"].as_array().map(Vec::len), Some(2));
         assert!(!corps.to_string().contains("secret"));
         assert!(corps.get("chat_template_kwargs").is_none());
         assert_eq!(
-            demande(&fil, PRESETS[2])["chat_template_kwargs"]["enable_thinking"],
+            demande(&fil, &presets[2])["chat_template_kwargs"]["enable_thinking"],
             false
         );
     }

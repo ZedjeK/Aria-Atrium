@@ -52,16 +52,22 @@ pub fn lire(dossier: &Dossier, id: u64) -> Result<Vec<Message>, String> {
         .ok_or_else(|| format!("{} est illisible, rien n'a été modifié", chemin.display()))
 }
 
+/// Écrit le fil d'une conversation en entier.
+pub fn remplacer(dossier: &Dossier, id: u64, messages: Vec<Message>) -> Result<(), String> {
+    let fil = Fil {
+        format: FORMAT,
+        messages,
+    };
+    let texte = serde_json::to_vec_pretty(&fil).map_err(|e| e.to_string())?;
+    ecrire_entier(&chemin(dossier, id), &texte).map_err(|e| e.to_string())
+}
+
 /// Ajoute un message et rend le fil complet.
 pub fn ajouter(dossier: &Dossier, id: u64, message: Message) -> Result<Vec<Message>, String> {
-    let mut fil = Fil {
-        format: FORMAT,
-        messages: lire(dossier, id)?,
-    };
-    fil.messages.push(message);
-    let texte = serde_json::to_vec_pretty(&fil).map_err(|e| e.to_string())?;
-    ecrire_entier(&chemin(dossier, id), &texte).map_err(|e| e.to_string())?;
-    Ok(fil.messages)
+    let mut messages = lire(dossier, id)?;
+    messages.push(message);
+    remplacer(dossier, id, messages.clone())?;
+    Ok(messages)
 }
 
 #[cfg(test)]

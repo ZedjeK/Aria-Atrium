@@ -8,9 +8,10 @@
   import Fil from '../composants/Fil.svelte';
   import ListeConversations from '../composants/ListeConversations.svelte';
   import VoletDroit from '../composants/VoletDroit.svelte';
-  import { arreter, chat, envoyer, ouvrir } from '../lib/chat.svelte';
+  import { abreger } from '../lib/abreger';
+  import { arreter, chargerPresets, chat, envoyer, ouvrir } from '../lib/chat.svelte';
   import { aMontrer } from '../lib/classement';
-  import { modele } from '../lib/modele.svelte';
+  import { charger, chercherDefaut, modele, relire } from '../lib/modele.svelte';
   import { vue } from '../lib/vue.svelte';
 
   interface Props {
@@ -70,6 +71,8 @@
   }
 
   onMount(() => {
+    void chargerPresets();
+    void relire().then(() => (modele.charge ? undefined : chercherDefaut()));
     listerConversations()
       .then((lues) => (conversations = lues))
       .catch((e: unknown) => signaler(messageErreur(e), true));
@@ -119,14 +122,25 @@
       ></textarea>
       <div class="actions">
         <span>
-          {pret ? modele.charge?.nom : 'Aucun modèle chargé (page « Modèles »).'}
+          {#if pret}
+            {modele.charge?.nom}
+          {:else if modele.enCours !== null}
+            Chargement du modèle…
+          {:else}
+            Aucun modèle chargé{modele.defaut ? '.' : ' (page « Modèles »).'}
+          {/if}
         </span>
+        {#if !pret && modele.enCours === null && modele.defaut}
+          <Bouton petit onclick={() => void charger(modele.defaut?.chemin ?? '')}>
+            Charger {abreger(modele.defaut.nom)}
+          </Bouton>
+        {/if}
         <label>
           Preset
           <select bind:value={chat.preset}>
-            <option value="defaut">Par défaut</option>
-            <option value="reflexion">Réflexion</option>
-            <option value="rapide">Rapide</option>
+            {#each chat.presets as preset (preset.id)}
+              <option value={preset.id}>{preset.nom}</option>
+            {/each}
           </select>
         </label>
         {#if chat.enCours}

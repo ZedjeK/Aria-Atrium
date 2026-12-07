@@ -76,6 +76,10 @@ export interface Modele {
   /** Seul le fork de PrismML sait le lire. */
   fork: boolean;
   probleme: string | null;
+  /** Le contexte retenu pour ce modèle. */
+  contexteChoisi: number | null;
+  /** Le modèle proposé d'office dans la conversation. */
+  defaut: boolean;
 }
 
 /** Un dossier où l'appli cherche des modèles. */
@@ -147,3 +151,14 @@ export function envoyerMessage(
 }
 
 export const arreterReponse = (): Promise<void> => invoke<void>('arreter_reponse');
+
+export interface Presets {
+  /** Le preset choisi d'office. */
+  defaut: string;
+  presets: { id: string; nom: string }[];
+}
+
+export const lirePresets = (): Promise<Presets> => invoke<Presets>('lire_presets');
+
+export const definirModeleDefaut = (chemin: string): Promise<Inventaire> =>
+  invoke<Inventaire>('definir_modele_defaut', { chemin });

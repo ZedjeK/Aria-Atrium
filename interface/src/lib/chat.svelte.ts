@@ -1,6 +1,6 @@
 // La discussion : le fil affiché et la réponse en cours. Elle continue si l'on change de page ou de conversation.
 import { messageErreur } from 'aria-interface';
-import { arreterReponse, envoyerMessage, lireMessages, type Message } from '../api';
+import { arreterReponse, envoyerMessage, lireMessages, lirePresets, type Message, type Presets } from '../api';
 
 export const chat = $state({
   /** La conversation dont le fil est affiché. */
@@ -10,9 +10,23 @@ export const chat = $state({
   enCours: null as { id: number; demande: string; texte: string; reflexion: string } | null,
   /** Les tokens du contexte occupés après la dernière réponse. */
   occupe: null as number | null,
-  preset: 'defaut',
+  presets: [] as Presets['presets'],
+  /** Le preset choisi, vide tant que la liste n'est pas lue. */
+  preset: '',
   erreur: '',
 });
+
+/** Lit les presets une fois : celui d'office est choisi. */
+export async function chargerPresets(): Promise<void> {
+  if (chat.presets.length > 0) return;
+  try {
+    const lus = await lirePresets();
+    chat.presets = lus.presets;
+    chat.preset = lus.defaut;
+  } catch (e) {
+    chat.erreur = messageErreur(e);
+  }
+}
 
 export async function ouvrir(id: number | null): Promise<void> {
   if (chat.id === id) return;

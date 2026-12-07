@@ -1,18 +1,29 @@
 // Le modèle chargé, partagé par la barre du haut, la page « Modèles », la conversation et le panneau droit.
 import { messageErreur } from 'aria-interface';
-import { chargerModele, dechargerModele, etatModele, type ModeleCharge } from '../api';
+import { chargerModele, dechargerModele, etatModele, listerModeles, type Modele, type ModeleCharge } from '../api';
 
 export const modele = $state({
   charge: null as ModeleCharge | null,
   /** Le chemin du modèle en train d'être chargé. */
   enCours: null as string | null,
-  contexte: 8192,
+  /** Le contexte demandé au chargement ; 0 : celui retenu pour le modèle. */
+  contexte: 0,
+  /** Le modèle proposé d'office, s'il y en a un. */
+  defaut: null as Modele | null,
   erreur: '',
 });
 
 export async function relire(): Promise<void> {
   try {
     modele.charge = await etatModele();
+  } catch (e) {
+    modele.erreur = messageErreur(e);
+  }
+}
+
+export async function chercherDefaut(): Promise<void> {
+  try {
+    modele.defaut = (await listerModeles()).modeles.find((m) => m.defaut) ?? null;
   } catch (e) {
     modele.erreur = messageErreur(e);
   }

@@ -22,11 +22,12 @@ use tauri::{AppHandle, State};
 
 use crate::chargement;
 use crate::conversations::{self, Changement, Conversation};
-use crate::discussion::{self, Morceau, PRESETS};
+use crate::discussion::{self, Morceau};
 use crate::messages::{self, Message, Role};
 use crate::modeles::{self, Modele, Source};
 use crate::moteurs::publication::{self, LLAMA, MOTEURS, Moteur, PRISM, Publication};
 use crate::moteurs::{self, EtatMoteur};
+use crate::presets::{self, Preset};
 
 /// Une seule lecture-écriture de l'index à la fois : deux gestes rapprochés ne s'écrasent pas.
 static VERROU: Mutex<()> = Mutex::new(());
@@ -241,10 +242,15 @@ fn inventaire(dossier: &Dossier) -> Result<Inventaire, String> {
     let commun = Commun::du_profil()?;
     let profil = std::env::var_os("USERPROFILE")
         .ok_or_else(|| "le dossier de l'utilisateur est introuvable".to_owned())?;
-    let ajoutes = modeles::dossiers_ajoutes(dossier)?;
-    let sources = modeles::sources(dossier, &commun.modeles(), profil.as_ref(), &ajoutes);
+    let reglages = modeles::reglages(dossier)?;
+    let sources = modeles::sources(dossier, &commun.modeles(), profil.as_ref(), reglages.dossiers());
+    let mut trouves = modeles::inventorier(&sources);
+    for modele in &mut trouves {
+        modele.contexte_choisi = reglages.contexte(&modele.chemin);
+        modele.defaut = reglages.defaut() == Some(modele.chemin.as_str());
+    }
     Ok(Inventaire {
-        modeles: modeles::inventorier(&sources),
+        modeles: trouves,
         sources,
     })
 }
@@ -366,7 +372,15 @@ pub fn charger_modele(
         },
     )
     .ok_or_else(|| "le moteur installé est introuvable".to_owned())?;
-    let contexte = contexte.clamp(512, 1_048_576);
+    // 0 : le contexte retenu pour ce modèle, sinon 8 192. Un choix explicite est retenu pour la prochaine fois.
+    let contexte = if contexte == 0 {
+        modele.contexte_choisi.unwrap_or(8192)
+    } else {
+        let _verrou = verrou();
+        modeles::retenir_contexte(&etat.dossier, &modele.chemin, contexte)?;
+        contexte
+    }
+    .clamp(512, 1_048_576);
     let demande = chargement::Demande {
         moteur: dossier_moteur,
         vision: chargement::vision_de(modele.chemin.as_ref()),
@@ -462,7 +476,8 @@ pub fn envoyer_message(
     preset: String,
     canal: Channel<Morceau>,
 ) -> Result<Vec<Message>, String> {
-    let preset = PRESETS
+    let preset = presets::lire(&etat.dossier)?
+        .presets
         .into_iter()
         .find(|p| p.id == preset)
         .ok_or_else(|| "preset inconnu".to_owned())?;
@@ -479,7 +494,7 @@ pub fn envoyer_message(
         return Err("une réponse est déjà en cours".to_owned());
     }
     ARRET.store(false, Ordering::SeqCst);
-    let resultat = repondre_et_garder(&etat.dossier, id, texte, preset, &cle, &canal);
+    let resultat = repondre_et_garder(&etat.dossier, id, texte, &preset, &cle, &canal);
     REPOND.store(false, Ordering::SeqCst);
     resultat
 }
@@ -488,7 +503,7 @@ fn repondre_et_garder(
     dossier: &Dossier,
     id: u64,
     texte: String,
-    preset: discussion::Preset,
+    preset: &Preset,
     cle: &str,
     canal: &Channel<Morceau>,
 ) -> Result<Vec<Message>, String> {
@@ -535,4 +550,26 @@ fn repondre_et_garder(
         )?
     };
     resultat.map(|()| fil)
+}
+
+#[tauri::command(async)]
+pub fn lire_presets(etat: State<'_, Etat>) -> Result<presets::Presets, String> {
+    presets::lire(&etat.dossier)
+}
+
+/// Le modèle proposé d'office dans la conversation.
+#[tauri::command(async)]
+pub fn definir_modele_defaut(etat: State<'_, Etat>, chemin: String) -> Result<Inventaire, String> {
+    if !inventaire(&etat.dossier)?
+        .modeles
+        .iter()
+        .any(|m| m.chemin == chemin)
+    {
+        return Err("ce modèle n'est plus là : actualise la liste".to_owned());
+    }
+    {
+        let _verrou = verrou();
+        modeles::definir_defaut(&etat.dossier, &chemin)?;
+    }
+    inventaire(&etat.dossier)
 }
