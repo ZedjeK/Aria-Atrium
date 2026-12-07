@@ -10,10 +10,10 @@
   import Poignee from '../composants/Poignee.svelte';
   import VoletDroit from '../composants/VoletDroit.svelte';
   import { abreger } from '../lib/abreger';
-  import { arreter, chargerPresets, chat, envoyer, ouvrir } from '../lib/chat.svelte';
+  import { annulerCorrection, arreter, chargerPresets, chat, envoyer, ouvrir } from '../lib/chat.svelte';
   import { aMontrer } from '../lib/classement';
   import { LISTE, POIGNEE, VOLET, ajuster, borner, retenir } from '../lib/largeurs';
-  import { charger, chercherDefaut, modele, relire } from '../lib/modele.svelte';
+  import { charger, lireListe, modele, relire } from '../lib/modele.svelte';
   import { vue } from '../lib/vue.svelte';
 
   interface Props {
@@ -44,22 +44,26 @@
     retenir(`largeur-${cote}`, vue[cote], localStorage);
   }
 
-  let saisie = $state('');
   const pret = $derived(modele.charge?.pret === true);
 
   $effect(() => void ouvrir(courante?.id ?? null));
 
   /** Les listes se relisent après une réponse : une conversation neuve a pris son titre. */
   async function demander() {
-    const texte = saisie.trim();
+    const texte = chat.saisie.trim();
     if (!texte || !pret || chat.enCours !== null) return;
     if (!courante) await nouvelle();
     if (!courante) return;
-    saisie = '';
-    const envoi = envoyer(courante.id, texte);
+    const correction = chat.correction;
+    chat.saisie = '';
+    chat.correction = false;
+    const envoi = envoyer(courante.id, texte, correction ? 'corriger' : 'nouveau');
     // Le titre est posé avant la réponse : la liste est relue sans attendre la fin.
     setTimeout(() => void relireListe(), 300);
-    if (!(await envoi) && saisie === '') saisie = texte;
+    if (!(await envoi) && chat.saisie === '') {
+      chat.saisie = texte;
+      chat.correction = correction;
+    }
     await relireListe();
   }
 
@@ -85,7 +89,8 @@
 
   onMount(() => {
     void chargerPresets();
-    void relire().then(() => (modele.charge ? undefined : chercherDefaut()));
+    void relire();
+    if (modele.liste.length === 0) void lireListe();
     listerConversations()
       .then((lues) => (conversations = lues))
       .catch((e: unknown) => signaler(messageErreur(e), true));
@@ -136,18 +141,35 @@
       <textarea
         aria-label="Ta demande"
         rows="3"
-        bind:value={saisie}
+        bind:value={chat.saisie}
         onkeydown={clavier}
         placeholder={pret ? 'Écris ta demande, Entrée pour envoyer' : 'Charge un modèle pour discuter'}
       ></textarea>
+      {#if chat.correction}
+        <p class="correction">
+          Tu corriges ta dernière question : elle et sa réponse seront remplacées.
+          <button type="button" class="action" onclick={annulerCorrection}>Annuler</button>
+        </p>
+      {/if}
       <div class="actions">
+        <label class="modele">
+          Modèle
+          <select
+            value={modele.enCours ?? modele.charge?.chemin ?? ''}
+            disabled={modele.enCours !== null || chat.enCours !== null || modele.liste.length === 0}
+            onchange={(e) => void charger(e.currentTarget.value)}
+          >
+            <option value="" disabled>{modele.liste.length ? 'Choisir un modèle…' : 'Aucun modèle trouvé'}</option>
+            {#each modele.liste as choix (choix.chemin)}
+              <option value={choix.chemin} disabled={choix.probleme !== null}>{choix.nom}</option>
+            {/each}
+          </select>
+        </label>
         <span>
-          {#if pret}
-            {modele.charge?.nom}
-          {:else if modele.enCours !== null}
-            Chargement du modèle…
-          {:else}
-            Aucun modèle chargé{modele.defaut ? '.' : ' (page « Modèles »).'}
+          {#if modele.enCours !== null}
+            Chargement…
+          {:else if modele.erreur}
+            {modele.erreur}
           {/if}
         </span>
         {#if !pret && modele.enCours === null && modele.defaut}
@@ -166,7 +188,7 @@
         {#if chat.enCours}
           <Bouton genre="principal" onclick={() => void arreter()}>Arrêter</Bouton>
         {:else}
-          <Bouton genre="principal" desactive={!pret || !saisie.trim()} onclick={() => void demander()}>Envoyer</Bouton>
+          <Bouton genre="principal" desactive={!pret || !chat.saisie.trim()} onclick={() => void demander()}>Envoyer</Bouton>
         {/if}
       </div>
     </Panneau>
@@ -266,6 +288,25 @@
     color: var(--texte-2);
     font-size: 12.5px;
     overflow-wrap: anywhere;
+  }
+
+  .modele {
+    min-width: 0;
+  }
+
+  .modele select {
+    max-width: 320px;
+    text-overflow: ellipsis;
+  }
+
+  .correction {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 8px 0 0;
+    color: var(--ambre);
+    font-size: 12.5px;
   }
 
   label {

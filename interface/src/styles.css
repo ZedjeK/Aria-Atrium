@@ -1,0 +1,22 @@
+/* Les petits gestes sous un message ou un bloc de code : discrets, ils ne disputent rien au bouton orange. */
+button.action {
+  padding: 2px 8px;
+  border: 1px solid transparent;
+  background: none;
+  color: var(--texte-2);
+  font: 600 10.5px var(--police);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+button.action:hover:not(:disabled),
+button.action:focus-visible {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+
+button.action:disabled {
+  opacity: 0.45;
+  cursor: default;
+}

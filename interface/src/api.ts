@@ -138,16 +138,20 @@ export type Morceau =
 
 export const lireMessages = (id: number): Promise<Message[]> => invoke<Message[]>('lire_messages', { id });
 
+/** Une nouvelle demande, la dernière corrigée, ou une autre réponse à la dernière (appli\src\commandes.rs). */
+export type Envoi = 'nouveau' | 'corriger' | 'regenerer';
+
 /** Envoie la demande au modèle chargé ; rend le fil complet une fois la réponse finie ou arrêtée. */
 export function envoyerMessage(
   id: number,
   texte: string,
   preset: string,
+  envoi: Envoi,
   recevoir: (morceau: Morceau) => void,
 ): Promise<Message[]> {
   const canal = new Channel<Morceau>();
   canal.onmessage = recevoir;
-  return invoke<Message[]>('envoyer_message', { id, texte, preset, canal });
+  return invoke<Message[]>('envoyer_message', { id, texte, preset, envoi, canal });
 }
 
 export const arreterReponse = (): Promise<void> => invoke<void>('arreter_reponse');

@@ -2,6 +2,7 @@
 <script lang="ts">
   import type { Bloc } from '../lib/markdown';
   import Blocs from './Blocs.svelte';
+  import Copier from './Copier.svelte';
   import Passages from './Passages.svelte';
 
   let { blocs }: { blocs: Bloc[] } = $props();
@@ -11,7 +12,10 @@
 {#each blocs as bloc, i (i)}
   {#if bloc.genre === 'code'}
     <figure>
-      {#if bloc.langue}<figcaption>{bloc.langue}</figcaption>{/if}
+      <figcaption>
+        <span>{bloc.langue || 'code'}</span>
+        <Copier texte={bloc.texte} nom="le bloc de code" />
+      </figcaption>
       <pre><code>{bloc.texte}</code></pre>
     </figure>
   {:else if bloc.genre === 'titre'}
@@ -79,7 +83,10 @@
   }
 
   figcaption {
-    padding: 4px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 4px 2px 10px;
     border-bottom: 1px solid var(--ligne);
     color: var(--texte-2);
     font-size: 11px;

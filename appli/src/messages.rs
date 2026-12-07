@@ -2,13 +2,17 @@
 
 use std::fs;
 use std::io::ErrorKind;
+use std::num::NonZeroUsize;
 use std::path::PathBuf;
 
 use aria_coeur::Dossier;
 use aria_coeur::donnees::ecrire_entier;
+use aria_coeur::sauvegardes;
 use serde::{Deserialize, Serialize};
 
 const FORMAT: u32 = 1;
+/// Les copies gardées d'une conversation réécrite.
+const COPIES: NonZeroUsize = NonZeroUsize::new(5).unwrap();
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -62,6 +66,30 @@ pub fn remplacer(dossier: &Dossier, id: u64, messages: Vec<Message>) -> Result<(
     ecrire_entier(&chemin(dossier, id), &texte).map_err(|e| e.to_string())
 }
 
+/// Réécrit un fil dont des messages disparaissent : une copie est gardée d'abord, sans quoi rien ne change.
+pub fn reecrire(dossier: &Dossier, id: u64, messages: Vec<Message>) -> Result<(), String> {
+    let fichier = chemin(dossier, id);
+    sauvegardes::sauvegarder(dossier, &fichier).map_err(|e| e.to_string())?;
+    remplacer(dossier, id, messages)?;
+    sauvegardes::elaguer(dossier, &fichier, COPIES);
+    Ok(())
+}
+
+/// Le fil sans la dernière réponse.
+pub fn sans_derniere_reponse(mut messages: Vec<Message>) -> Vec<Message> {
+    while messages.last().is_some_and(|m| m.role == Role::Assistant) {
+        messages.pop();
+    }
+    messages
+}
+
+/// Le fil sans la dernière demande ni ce qui la suit.
+pub fn sans_dernier_echange(mut messages: Vec<Message>) -> Vec<Message> {
+    let fin = messages.iter().rposition(|m| m.role == Role::User).unwrap_or(0);
+    messages.truncate(fin);
+    messages
+}
+
 /// Ajoute un message et rend le fil complet.
 pub fn ajouter(dossier: &Dossier, id: u64, message: Message) -> Result<Vec<Message>, String> {
     let mut messages = lire(dossier, id)?;
@@ -93,6 +121,30 @@ mod tests {
         assert_eq!(fil.len(), 2);
         assert_eq!((fil[0].role, fil[1].contenu.as_str()), (Role::User, "salut"));
         assert!(lire(&dossier, 2).unwrap().is_empty());
+    }
+
+    #[test]
+    fn retirer_la_reponse_ou_l_echange_laisse_le_debut_du_fil() {
+        let fil = vec![
+            message(Role::User, "a"),
+            message(Role::Assistant, "b"),
+            message(Role::User, "c"),
+            message(Role::Assistant, "d"),
+        ];
+        assert_eq!(sans_derniere_reponse(fil.clone()).len(), 3);
+        assert_eq!(sans_dernier_echange(fil.clone()).len(), 2);
+        assert!(sans_dernier_echange(Vec::new()).is_empty());
+    }
+
+    #[test]
+    fn reecrire_garde_une_copie_de_l_ancien_fil() {
+        let temp = tempfile::tempdir().unwrap();
+        let dossier = Dossier::a(temp.path());
+        ajouter(&dossier, 1, message(Role::User, "ancienne")).unwrap();
+        reecrire(&dossier, 1, Vec::new()).unwrap();
+        assert!(lire(&dossier, 1).unwrap().is_empty());
+        let copies = sauvegardes::lister(&dossier);
+        assert_eq!(copies.len(), 1);
     }
 
     #[test]

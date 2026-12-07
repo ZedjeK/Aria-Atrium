@@ -1,13 +1,25 @@
 // La discussion : le fil affiché et la réponse en cours. Elle continue si l'on change de page ou de conversation.
 import { messageErreur } from 'aria-interface';
-import { arreterReponse, envoyerMessage, lireMessages, lirePresets, type Message, type Presets } from '../api';
+import {
+  arreterReponse,
+  envoyerMessage,
+  lireMessages,
+  lirePresets,
+  type Envoi,
+  type Message,
+  type Presets,
+} from '../api';
+import { derniereDemande } from './fil';
 
 export const chat = $state({
   /** La conversation dont le fil est affiché. */
   id: null as number | null,
   messages: [] as Message[],
   /** La réponse qui arrive, et sa conversation. */
-  enCours: null as { id: number; demande: string; texte: string; reflexion: string } | null,
+  enCours: null as { id: number; envoi: Envoi; demande: string; texte: string; reflexion: string } | null,
+  /** Ce qui est écrit sous le fil, et s'il corrige la dernière demande. */
+  saisie: '',
+  correction: false,
   /** Les tokens du contexte occupés après la dernière réponse. */
   occupe: null as number | null,
   presets: [] as Presets['presets'],
@@ -34,6 +46,8 @@ export async function ouvrir(id: number | null): Promise<void> {
   chat.messages = [];
   chat.occupe = null;
   chat.erreur = '';
+  // Une correction commencée n'a de sens que dans sa conversation.
+  if (chat.correction) annulerCorrection();
   if (id === null) return;
   try {
     const lus = await lireMessages(id);
@@ -43,14 +57,30 @@ export async function ouvrir(id: number | null): Promise<void> {
   }
 }
 
+export function corriger(): void {
+  const derniere = derniereDemande(chat.messages);
+  if (!derniere || chat.enCours !== null) return;
+  chat.saisie = derniere.contenu;
+  chat.correction = true;
+}
+
+export function annulerCorrection(): void {
+  chat.correction = false;
+  chat.saisie = '';
+}
+
 /** Envoie la demande ; rend faux si rien n'est parti, pour que la saisie soit gardée. */
-export async function envoyer(id: number, demande: string): Promise<boolean> {
+export async function envoyer(id: number, demande: string, envoi: Envoi = 'nouveau'): Promise<boolean> {
   if (chat.enCours !== null) return false;
+  const derniere = derniereDemande(chat.messages);
+  // Une « correction » sans changement demande simplement une autre réponse.
+  if (envoi === 'corriger' && derniere?.contenu === demande) envoi = 'regenerer';
+  if (envoi === 'regenerer') demande = derniere?.contenu ?? demande;
   chat.erreur = '';
-  chat.enCours = { id, demande, texte: '', reflexion: '' };
+  chat.enCours = { id, envoi, demande, texte: '', reflexion: '' };
   let parti = false;
   try {
-    const fil = await envoyerMessage(id, demande, chat.preset, (morceau) => {
+    const fil = await envoyerMessage(id, demande, chat.preset, envoi, (morceau) => {
       parti = true;
       if (!chat.enCours) return;
       if (morceau.genre === 'texte') chat.enCours.texte += morceau.texte;
@@ -64,7 +94,7 @@ export async function envoyer(id: number, demande: string): Promise<boolean> {
     // La demande a pu être enregistrée avant l'échec : le disque fait foi.
     try {
       const fil = await lireMessages(id);
-      parti ||= fil.at(-1)?.contenu === demande;
+      parti ||= envoi !== 'regenerer' && fil.at(-1)?.contenu === demande;
       if (chat.id === id) chat.messages = fil;
     } catch {
       // L'erreur d'origine est déjà affichée.
@@ -73,6 +103,10 @@ export async function envoyer(id: number, demande: string): Promise<boolean> {
   } finally {
     chat.enCours = null;
   }
+}
+
+export async function regenerer(): Promise<void> {
+  if (chat.id !== null) await envoyer(chat.id, '', 'regenerer');
 }
 
 export async function arreter(): Promise<void> {

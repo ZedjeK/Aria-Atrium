@@ -8,6 +8,8 @@ export const modele = $state({
   enCours: null as string | null,
   /** Le contexte demandé au chargement ; 0 : celui retenu pour le modèle. */
   contexte: 0,
+  /** Les modèles connus, pour le choix sous la saisie. */
+  liste: [] as Modele[],
   /** Le modèle proposé d'office, s'il y en a un. */
   defaut: null as Modele | null,
   erreur: '',
@@ -21,9 +23,14 @@ export async function relire(): Promise<void> {
   }
 }
 
-export async function chercherDefaut(): Promise<void> {
+export function retenirListe(modeles: Modele[]): void {
+  modele.liste = modeles;
+  modele.defaut = modeles.find((m) => m.defaut) ?? null;
+}
+
+export async function lireListe(): Promise<void> {
   try {
-    modele.defaut = (await listerModeles()).modeles.find((m) => m.defaut) ?? null;
+    retenirListe((await listerModeles()).modeles);
   } catch (e) {
     modele.erreur = messageErreur(e);
   }

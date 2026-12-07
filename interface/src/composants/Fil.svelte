@@ -2,17 +2,25 @@
   Le fil d'une conversation. Il suit la réponse tant qu'on est en bas ; remonter pour relire l'arrête.
 -->
 <script lang="ts">
-  import { chat } from '../lib/chat.svelte';
+  import { chat, corriger, regenerer } from '../lib/chat.svelte';
+  import { derniereDemande, pendant } from '../lib/fil';
+  import { modele } from '../lib/modele.svelte';
+  import Copier from './Copier.svelte';
   import Markdown from './Markdown.svelte';
 
   let zone = $state<HTMLDivElement | null>(null);
   let enBas = true;
 
   const enCours = $derived(chat.enCours && chat.enCours.id === chat.id ? chat.enCours : null);
+  const vue = $derived(enCours ? pendant(chat.messages, enCours.envoi, enCours.demande) : null);
+  const montres = $derived(vue?.montres ?? chat.messages);
+  /** Corriger et régénérer ne visent que la fin du fil, quand aucune réponse n'arrive. */
+  const libre = $derived(chat.enCours === null);
+  const aCorriger = $derived(libre ? derniereDemande(chat.messages)?.index : undefined);
 
   $effect(() => {
     // Lus pour que l'effet suive le fil et la réponse.
-    void [chat.messages.length, enCours?.texte, enCours?.reflexion];
+    void [montres.length, enCours?.texte, enCours?.reflexion];
     if (zone && enBas) zone.scrollTop = zone.scrollHeight;
   });
 
@@ -22,9 +30,14 @@
 </script>
 
 <div class="fil" bind:this={zone} onscroll={suivre}>
-  {#each chat.messages as message, i (`${message.date}-${i}`)}
+  {#each montres as message, i (`${message.date}-${i}`)}
     {#if message.role === 'user'}
       <p class="demande">{message.contenu}</p>
+      {#if i === aCorriger}
+        <div class="actions droite">
+          <button type="button" class="action" onclick={corriger}>Corriger</button>
+        </div>
+      {/if}
     {:else}
       <article>
         {#if message.reflexion}
@@ -34,11 +47,23 @@
           </details>
         {/if}
         <Markdown texte={message.contenu} />
+        <div class="actions">
+          <Copier texte={message.contenu} nom="la réponse" />
+          {#if libre && i === montres.length - 1}
+            <button
+              type="button"
+              class="action"
+              disabled={modele.charge?.pret !== true}
+              title={modele.charge?.pret ? 'Demander une autre réponse' : 'Charge un modèle pour régénérer'}
+              onclick={() => void regenerer()}>Régénérer</button
+            >
+          {/if}
+        </div>
       </article>
     {/if}
   {/each}
   {#if enCours}
-    {#if chat.messages.at(-1)?.contenu !== enCours.demande}
+    {#if vue?.ajouterDemande}
       <p class="demande">{enCours.demande}</p>
     {/if}
     <article aria-busy="true">
@@ -55,7 +80,7 @@
       {/if}
     </article>
   {/if}
-  {#if chat.messages.length === 0 && !enCours}
+  {#if montres.length === 0 && !enCours}
     <p class="attente">Conversation vide.</p>
   {/if}
   {#if chat.erreur}<p class="erreur" role="alert">{chat.erreur}</p>{/if}
@@ -105,6 +130,17 @@
     white-space: pre-wrap;
     font-size: 13px;
     user-select: text;
+  }
+
+  .actions {
+    display: flex;
+    gap: 4px;
+    margin: 0 0 8px;
+  }
+
+  .droite {
+    justify-content: flex-end;
+    margin-top: -8px;
   }
 
   .attente {
