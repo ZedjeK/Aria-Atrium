@@ -29,6 +29,8 @@ export const chat = $state({
   /** Ce qui est écrit sous le fil, et s'il corrige la dernière demande. */
   saisie: '',
   correction: false,
+  /** « Plan d'abord » : tant qu'il est enfoncé, l'agent ne change rien. */
+  plan: false,
   /** Les tokens du contexte occupés après la dernière réponse. */
   occupe: null as number | null,
   presets: [] as Presets['presets'],
@@ -95,7 +97,7 @@ export async function envoyer(id: number, demande: string, envoi: Envoi = 'nouve
   chat.enCours = { id, envoi, demande, texte: '', reflexion: '', relu: false };
   let parti = false;
   try {
-    const fil = await envoyerMessage(id, demande, chat.preset, envoi, (morceau) => {
+    const fil = await envoyerMessage(id, demande, chat.preset, envoi, chat.plan, (morceau) => {
       parti = true;
       if (!chat.enCours) return;
       if (morceau.genre === 'texte') chat.enCours.texte += morceau.texte;

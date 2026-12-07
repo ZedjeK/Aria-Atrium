@@ -15,7 +15,7 @@ use std::time::Duration;
 
 use aria_coeur::telechargement::{Attendu, telecharger, verifier as verifier_fichier};
 
-use crate::agent::powershell::{DELAI, suivre, verifier};
+use crate::agent::powershell::{suivre, verifier};
 
 pub const NOM: &str = "Aria-Pilote";
 /// Le script de préparation, envoyé à bash sans les retours chariot qu'un dépôt sous Windows peut ajouter.
@@ -254,7 +254,7 @@ pub fn executer(
     verifier(script)?;
     let mut enfant = lancer(
         wsl()
-            .args(arguments(conversation, reseau, DELAI, &COMMANDE))
+            .args(arguments(conversation, reseau, delai, &COMMANDE))
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped()),
@@ -330,6 +330,7 @@ pub fn lire(conversation: u64, nom: &str) -> Result<String, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::agent::powershell::DELAI;
 
     #[test]
     fn une_commande_est_toujours_enfermee_et_sans_reseau_d_office() {

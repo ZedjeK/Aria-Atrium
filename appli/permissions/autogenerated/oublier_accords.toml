@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-oublier-accords"
+description = "Enables the oublier_accords command without any pre-configured scope."
+commands.allow = ["oublier_accords"]
+
+[[permission]]
+identifier = "deny-oublier-accords"
+description = "Denies the oublier_accords command without any pre-configured scope."
+commands.deny = ["oublier_accords"]

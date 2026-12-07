@@ -184,6 +184,21 @@ Mesuré le 2026-12-08 sur Qwen4-35B-A3B IQ3_XXS et une carte de 16 Go : la carte
 à 65 536 tokens de contexte, et la réponse passe d'environ 71 à 64 tokens par seconde. D'où le contexte d'office
 d'un modèle jamais réglé : 65 536, borné à ce que le modèle annonce (non mesuré sur les autres modèles).
 
+## Cartes d'agent
+
+Qui travaille, avec quels droits : `agents\<nom>\AGENT.md`, ou les trois livrées (`polyvalent`, d'office ;
+`relecteur`, en lecture seule ; `chercheur`, web sans fichiers). Page « Compétences », onglet « Agents ».
+
+- **Imposé par l'appli** : l'autonomie (lecture seule ; demander ; écritures libres, avec copie et annulation), les
+  familles d'outils, le nombre d'étapes (100 au plus). La liste donnée au modèle et l'exécution de ses appels lisent la
+  même règle (`appli/src/agent/droits.rs`). Un en-tête illisible ou inconnu ne donne aucun droit.
+- **Suivi par le modèle** : le texte de la carte (24 000 caractères au plus).
+- La carte se choisit sous la saisie, par conversation ; le modèle ne peut pas en changer. « Plan d'abord » met la
+  demande en lecture seule.
+- Les commandes PowerShell et le réseau du Linux demandent un accord quelle que soit la carte.
+
+Réglages communs (`agent.json`) : durée d'une commande, langue et nombre de résultats de la recherche.
+
 ## Interface
 
 Habillage et formes du socle. Organisation propre à Pilote :

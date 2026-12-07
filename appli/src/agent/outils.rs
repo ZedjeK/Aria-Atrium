@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use super::chemins::Travail;
+use super::droits::Droits;
 
 const OCTETS_LUS_MAX: u64 = 200_000;
 const LIGNES_PAR_LECTURE: usize = 500;
@@ -64,7 +65,15 @@ fn fonction(nom: &str, description: &str, proprietes: Value, requis: &[&str]) ->
 }
 
 /// La description des outils envoyée au modèle : ceux du dossier de travail, avec le Linux, les compétences et le web.
-pub fn definitions(dossier: bool, linux: bool, web: bool, competences: bool, artefacts: bool) -> Value {
+pub fn definitions(droits: &Droits) -> Value {
+    let Droits {
+        dossier,
+        linux,
+        web,
+        competences,
+        artefacts,
+        ..
+    } = *droits;
     let mut liste = if dossier { du_dossier(linux) } else { Vec::new() };
     if artefacts {
         liste.push(fonction(
@@ -106,6 +115,11 @@ pub fn definitions(dossier: bool, linux: bool, web: bool, competences: bool, art
             &["adresse"],
         ));
     }
+    liste.retain(|o| {
+        o.pointer("/function/name")
+            .and_then(Value::as_str)
+            .is_some_and(|nom| droits.permet(nom))
+    });
     Value::Array(liste)
 }
 

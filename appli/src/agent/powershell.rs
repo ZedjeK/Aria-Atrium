@@ -12,6 +12,8 @@ use std::time::{Duration, Instant};
 
 const COMMANDE_MAX: usize = 8_000;
 const SORTIE_MAX: usize = 30_000;
+/// Le délai des essais ; l'appli prend celui des réglages.
+#[cfg(test)]
 pub const DELAI: Duration = Duration::from_secs(5 * 60);
 
 /// Refuse ce que l'écran ne montrerait pas fidèlement : caractères invisibles ou qui changent le sens de lecture.

@@ -20,8 +20,8 @@ const LIVREES: [(&str, &str); 3] = [
 ];
 const NOM_MAX: usize = 40;
 const DESCRIPTION_MAX: usize = 300;
-/// Au-delà, la compétence prendrait tout le contexte d'un petit modèle.
-const CORPS_MAX: usize = 12_000;
+/// Au-delà, elle prendrait tout le contexte. Rien n'est jamais coupé en silence : l'enregistrement le refuse.
+pub const CORPS_MAX: usize = 24_000;
 const FICHIER_MAX: u64 = 64 * 1024;
 const COPIES: NonZeroUsize = NonZeroUsize::MIN.saturating_add(4);
 
@@ -43,7 +43,7 @@ struct Choix {
 }
 
 /// Un nom sûr à mettre dans un chemin et à taper après « / ».
-fn nom_valide(nom: &str) -> bool {
+pub fn nom_valide(nom: &str) -> bool {
     let reserve = matches!(nom, "con" | "prn" | "aux" | "nul")
         || (nom.len() == 4 && (nom.starts_with("com") || nom.starts_with("lpt")));
     !nom.is_empty()
@@ -56,7 +56,7 @@ fn nom_valide(nom: &str) -> bool {
 }
 
 /// En-tête « --- clé: valeur --- » puis instructions. Rend les lignes de l'en-tête et le corps.
-fn decouper(texte: &str) -> (Vec<String>, String) {
+pub fn decouper(texte: &str) -> (Vec<String>, String) {
     let texte = texte.trim_start_matches('\u{feff}').replace("\r\n", "\n");
     if let Some(reste) = texte.strip_prefix("---\n")
         && let Some((entete, corps)) = reste.split_once("\n---")
@@ -69,7 +69,7 @@ fn decouper(texte: &str) -> (Vec<String>, String) {
     (Vec::new(), texte.trim().to_owned())
 }
 
-fn valeur(entete: &[String], cle: &str) -> String {
+pub fn valeur(entete: &[String], cle: &str) -> String {
     entete
         .iter()
         .filter_map(|l| l.split_once(':'))
@@ -86,7 +86,7 @@ fn lue(nom: &str, texte: &str, livree: bool) -> Competence {
             .chars()
             .take(DESCRIPTION_MAX)
             .collect(),
-        corps: corps.chars().take(CORPS_MAX).collect(),
+        corps,
         livree,
         active: true,
     }
@@ -100,7 +100,7 @@ fn fichier(dossier: &Dossier, nom: &str) -> PathBuf {
     base(dossier).join(nom).join("SKILL.md")
 }
 
-fn lire_borne(chemin: &Path) -> Result<String, String> {
+pub fn lire_borne(chemin: &Path) -> Result<String, String> {
     let mut texte = String::new();
     fs::File::open(chemin)
         .and_then(|f| f.take(FICHIER_MAX + 1).read_to_string(&mut texte))
@@ -173,7 +173,10 @@ pub fn enregistrer(
         return Err("dis en une phrase quand l'utiliser (300 caractères au plus)".to_owned());
     }
     if corps.trim().is_empty() || corps.chars().count() > CORPS_MAX {
-        return Err(format!("écris les instructions ({CORPS_MAX} caractères au plus)"));
+        return Err(format!(
+            "instructions vides ou trop longues : {} caractères pour {CORPS_MAX} au plus",
+            corps.chars().count()
+        ));
     }
     let cible = fichier(dossier, nom);
     let mut autres = Vec::new();
@@ -321,6 +324,18 @@ mod tests {
             (lue.nom.as_str(), lue.corps.as_str()),
             ("ma-comp-tence", "Fais ceci.")
         );
+    }
+
+    #[test]
+    fn un_long_texte_importe_n_est_pas_coupe_mais_refuse_a_l_enregistrement() {
+        let temp = tempfile::tempdir().unwrap();
+        let source = temp.path().join("longue.md");
+        fs::write(&source, "x".repeat(CORPS_MAX + 100)).unwrap();
+        let lue = importer(&source).unwrap();
+        assert_eq!(lue.corps.len(), CORPS_MAX + 100);
+        let dossier = Dossier::a(temp.path());
+        let erreur = enregistrer(&dossier, &lue.nom, "d", &lue.corps, true).unwrap_err();
+        assert!(erreur.contains("trop longues"), "{erreur}");
     }
 
     #[test]
