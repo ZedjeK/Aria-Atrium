@@ -61,6 +61,12 @@ clic (environ 1,5 Go pour les deux) ; ensuite, les mises à jour s'installent d'
 - **Hors ligne** : la version en place continue de servir.
 - Chaque mise à jour est notée au journal et annoncée avec son numéro.
 
+## Modèles
+
+Les GGUF sont cherchés dans `%USERPROFILE%\.Aria\modeles`, dans l'ancien `models\` de la 0.27, dans le dossier de
+LM Studio et dans les dossiers ajoutés (gardés dans `modeles.json`). Lecture seule. Le moteur se lit dans l'en-tête :
+des poids de type 100 et plus ne sont lus que par le fork de PrismML.
+
 ## Interface
 
 Habillage et formes du socle. Organisation propre à Pilote :

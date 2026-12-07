@@ -11,13 +11,14 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use aria_coeur::Dossier;
 use aria_coeur::commun::Commun;
-use aria_coeur::fenetre::{Etat, taches};
+use aria_coeur::fenetre::{Etat, fichiers, taches};
 use aria_coeur::journal;
 use aria_coeur::moteurs as socle;
 use serde::Serialize;
 use tauri::{AppHandle, State};
 
 use crate::conversations::{self, Changement, Conversation};
+use crate::modeles::{self, Modele, Source};
 use crate::moteurs::publication::{self, LLAMA, MOTEURS, Moteur, PRISM, Publication};
 use crate::moteurs::{self, EtatMoteur};
 
@@ -219,4 +220,54 @@ pub fn regler_maj_moteurs(etat: State<'_, Etat>, valeur: bool) -> Result<EtatMot
         moteurs::ecrire_choix(&etat.dossier, &choix)?;
     }
     etat_des_moteurs(&etat.dossier, Vec::new())
+}
+
+#[derive(Debug, Serialize)]
+pub struct Inventaire {
+    modeles: Vec<Modele>,
+    sources: Vec<Source>,
+}
+
+fn inventaire(dossier: &Dossier) -> Result<Inventaire, String> {
+    let commun = Commun::du_profil()?;
+    let profil = std::env::var_os("USERPROFILE")
+        .ok_or_else(|| "le dossier de l'utilisateur est introuvable".to_owned())?;
+    let ajoutes = modeles::dossiers_ajoutes(dossier)?;
+    let sources = modeles::sources(dossier, &commun.modeles(), profil.as_ref(), &ajoutes);
+    Ok(Inventaire {
+        modeles: modeles::inventorier(&sources),
+        sources,
+    })
+}
+
+/// Les modèles présents sur le PC. Lecture seule.
+#[tauri::command(async)]
+pub fn lister_modeles(etat: State<'_, Etat>) -> Result<Inventaire, String> {
+    inventaire(&etat.dossier)
+}
+
+/// Ajoute un dossier de modèles, que l'utilisateur doit avoir désigné dans la fenêtre de Windows.
+#[tauri::command(async)]
+pub fn ajouter_dossier_modeles(
+    app: AppHandle,
+    etat: State<'_, Etat>,
+    chemin: String,
+) -> Result<Inventaire, String> {
+    if !fichiers::accorde(&app, chemin.as_ref()) {
+        return Err("choisis ce dossier dans la fenêtre de Windows".to_owned());
+    }
+    {
+        let _verrou = verrou();
+        modeles::ajouter_dossier(&etat.dossier, &chemin)?;
+    }
+    inventaire(&etat.dossier)
+}
+
+#[tauri::command(async)]
+pub fn retirer_dossier_modeles(etat: State<'_, Etat>, chemin: String) -> Result<Inventaire, String> {
+    {
+        let _verrou = verrou();
+        modeles::retirer_dossier(&etat.dossier, &chemin)?;
+    }
+    inventaire(&etat.dossier)
 }

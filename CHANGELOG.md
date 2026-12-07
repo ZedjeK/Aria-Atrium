@@ -13,3 +13,4 @@ sont dans `docs/releases/`.
 - Panneau droit avec ses onglets Environnement et Plan, et fond animé « des caps ».
 - Page « Modèles » : installation et mise à jour de llama.cpp et du fork de PrismML, retour à la version précédente,
   versions majeures non validées ignorées.
+- Mes modèles : les GGUF du dossier commun, de la 0.27, de LM Studio et des dossiers ajoutés, avec leur moteur.

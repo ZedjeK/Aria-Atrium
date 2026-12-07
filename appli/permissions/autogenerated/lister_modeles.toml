@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-lister-modeles"
+description = "Enables the lister_modeles command without any pre-configured scope."
+commands.allow = ["lister_modeles"]
+
+[[permission]]
+identifier = "deny-lister-modeles"
+description = "Denies the lister_modeles command without any pre-configured scope."
+commands.deny = ["lister_modeles"]

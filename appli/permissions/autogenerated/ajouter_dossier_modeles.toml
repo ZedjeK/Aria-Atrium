@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-ajouter-dossier-modeles"
+description = "Enables the ajouter_dossier_modeles command without any pre-configured scope."
+commands.allow = ["ajouter_dossier_modeles"]
+
+[[permission]]
+identifier = "deny-ajouter-dossier-modeles"
+description = "Denies the ajouter_dossier_modeles command without any pre-configured scope."
+commands.deny = ["ajouter_dossier_modeles"]

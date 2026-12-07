@@ -1,0 +1,141 @@
+<!--
+  L'onglet « Mes modèles » : les GGUF trouvés, lus là où ils sont, et les dossiers où l'appli cherche.
+-->
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { ASavoir, Bouton, Panneau, choisirDossier, messageErreur, octetsLisibles } from 'aria-interface';
+  import { ajouterDossierModeles, listerModeles, retirerDossierModeles, type Inventaire } from '../api';
+
+  interface Props {
+    signaler: (texte: string, erreur?: boolean) => void;
+  }
+
+  let { signaler }: Props = $props();
+
+  let inventaire = $state.raw<Inventaire | null>(null);
+  let occupe = $state(false);
+
+  async function faire(action: () => Promise<Inventaire>) {
+    occupe = true;
+    try {
+      inventaire = await action();
+    } catch (e) {
+      signaler(messageErreur(e), true);
+    } finally {
+      occupe = false;
+    }
+  }
+
+  async function ajouter() {
+    try {
+      const chemin = await choisirDossier('Choisir un dossier de modèles');
+      if (chemin !== null) await faire(() => ajouterDossierModeles(chemin));
+    } catch (e) {
+      signaler(messageErreur(e), true);
+    }
+  }
+
+  onMount(() => void faire(listerModeles));
+</script>
+
+<ASavoir>Tes modèles sont lus là où ils sont : rien n'est copié, déplacé ni supprimé.</ASavoir>
+
+<Panneau titre={inventaire ? `Mes modèles (${inventaire.modeles.length})` : 'Mes modèles'} accentue>
+  {#if !inventaire}
+    <p class="discret">Recherche des modèles…</p>
+  {:else if inventaire.modeles.length === 0}
+    <p class="discret">Aucun modèle trouvé. Ajoute le dossier qui contient tes fichiers GGUF.</p>
+  {:else}
+    <ul class="modeles">
+      {#each inventaire.modeles as modele (modele.chemin)}
+        <li title={modele.chemin}>
+          <span class="nom">{modele.nom}</span>
+          <span class="detail">
+            {octetsLisibles(modele.taille)} · {modele.fork ? 'fork PrismML' : 'llama.cpp'}{modele.vision
+              ? ' · vision'
+              : ''}{modele.contexte ? ` · contexte ${modele.contexte.toLocaleString('fr-FR')}` : ''} · {modele.source}
+          </span>
+          {#if modele.probleme}<span class="probleme">{modele.probleme}</span>{/if}
+        </li>
+      {/each}
+    </ul>
+  {/if}
+  <div class="actions">
+    <Bouton genre="discret" desactive={occupe} onclick={() => void faire(listerModeles)}>Actualiser</Bouton>
+    <Bouton genre="principal" desactive={occupe} onclick={() => void ajouter()}>Ajouter un dossier</Bouton>
+  </div>
+</Panneau>
+
+{#if inventaire}
+  <Panneau titre="Dossiers de modèles">
+    <ul class="dossiers">
+      {#each inventaire.sources as source (source.chemin)}
+        <li>
+          <div>
+            <span class="nom">{source.nom}</span>
+            <span class="detail code">{source.chemin}{source.presente ? '' : ' (absent)'}</span>
+          </div>
+          {#if source.ajoutee}
+            <Bouton genre="discret" petit onclick={() => void faire(() => retirerDossierModeles(source.chemin))}>
+              Retirer
+            </Bouton>
+          {/if}
+        </li>
+      {/each}
+    </ul>
+  </Panneau>
+{/if}
+
+<style>
+  ul {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .modeles li {
+    display: flex;
+    flex-direction: column;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--ligne);
+  }
+
+  .dossiers li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 0;
+  }
+
+  .dossiers div {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .nom {
+    overflow-wrap: anywhere;
+  }
+
+  .detail {
+    color: var(--texte-2);
+    font-size: 12.5px;
+    overflow-wrap: anywhere;
+  }
+
+  .probleme {
+    color: var(--ambre);
+    font-size: 12.5px;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 14px;
+  }
+</style>
