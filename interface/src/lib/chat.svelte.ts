@@ -10,6 +10,7 @@ import {
   type Presets,
 } from '../api';
 import { derniereDemande } from './fil';
+import { relire } from './modele.svelte';
 
 export const chat = $state({
   /** La conversation dont le fil est affiché. */
@@ -91,6 +92,8 @@ export async function envoyer(id: number, demande: string, envoi: Envoi = 'nouve
     return true;
   } catch (e) {
     chat.erreur = messageErreur(e);
+    // Le moteur a pu s'arrêter : la barre du haut ne doit pas continuer à le dire chargé.
+    void relire();
     // La demande a pu être enregistrée avant l'échec : le disque fait foi.
     try {
       const fil = await lireMessages(id);

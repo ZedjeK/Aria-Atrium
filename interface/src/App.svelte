@@ -11,6 +11,7 @@
   import { motifCaps } from './lib/caps';
   import { modele } from './lib/modele.svelte';
   import { auLancement, moteurs } from './lib/moteurs.svelte';
+  import { suivreReduction } from './lib/reduction';
   import { resume } from './lib/resume';
   import Conversations from './pages/Conversations.svelte';
   import Modeles from './pages/Modeles.svelte';
@@ -34,7 +35,11 @@
     { nom: 'Moteurs', ...resume(moteurs.etat, moteurs.installation !== null) },
   ]);
 
-  onMount(() => void auLancement());
+  onMount(() => {
+    void auLancement();
+    const arret = suivreReduction();
+    return () => void arret.then((arreter) => arreter());
+  });
 </script>
 
 <Fenetre {logo} {familles} {pastilles} motif={motifCaps}>

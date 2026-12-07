@@ -497,12 +497,16 @@ pub fn envoyer_message(
     if envoi != Envoi::Regenerer && texte.trim().is_empty() {
         return Err("écris ta demande d'abord".to_owned());
     }
+    // Un moteur arrêté a rendu son port : un autre programme pourrait l'avoir pris, et recevrait la demande et la clé.
+    let charge = etat_modele().is_some_and(|m| m.pret);
     let cle = actif()
         .1
         .as_ref()
-        .filter(|a| a.modele.pret)
+        .filter(|_| charge)
         .map(|a| a.cle.clone())
-        .ok_or_else(|| "charge d'abord un modèle".to_owned())?;
+        .ok_or_else(|| {
+            "aucun modèle n'est chargé : charge-le (ou recharge-le s'il s'est arrêté)".to_owned()
+        })?;
     if REPOND.swap(true, Ordering::SeqCst) {
         return Err("une réponse est déjà en cours".to_owned());
     }

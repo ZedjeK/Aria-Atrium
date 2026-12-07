@@ -20,3 +20,8 @@ button.action:disabled {
   opacity: 0.45;
   cursor: default;
 }
+
+/* Fenêtre réduite : la toile du fond animé n'a plus de taille, il ne dessine plus rien (lib\reduction.ts). */
+html.reduite canvas.fond {
+  display: none;
+}
