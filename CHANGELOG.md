@@ -15,3 +15,5 @@ sont dans `docs/releases/`.
   versions majeures non validées ignorées.
 - Mes modèles : les GGUF du dossier commun, de la 0.27, de LM Studio et des dossiers ajoutés, avec leur moteur.
 - Charger et décharger un modèle, sur la boucle locale avec une clé neuve ; le moteur s'arrête avec l'appli.
+- Discuter avec le modèle chargé : réponse en direct, arrêt, réflexion repliée, Markdown, presets, conversations
+  enregistrées sur ce PC.

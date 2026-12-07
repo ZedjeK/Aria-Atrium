@@ -1,0 +1,120 @@
+<!--
+  Le fil d'une conversation. Il suit la réponse tant qu'on est en bas ; remonter pour relire l'arrête.
+-->
+<script lang="ts">
+  import { chat } from '../lib/chat.svelte';
+  import Markdown from './Markdown.svelte';
+
+  let zone = $state<HTMLDivElement | null>(null);
+  let enBas = true;
+
+  const enCours = $derived(chat.enCours && chat.enCours.id === chat.id ? chat.enCours : null);
+
+  $effect(() => {
+    // Lus pour que l'effet suive le fil et la réponse.
+    void [chat.messages.length, enCours?.texte, enCours?.reflexion];
+    if (zone && enBas) zone.scrollTop = zone.scrollHeight;
+  });
+
+  function suivre() {
+    if (zone) enBas = zone.scrollHeight - zone.scrollTop - zone.clientHeight < 40;
+  }
+</script>
+
+<div class="fil" bind:this={zone} onscroll={suivre}>
+  {#each chat.messages as message, i (`${message.date}-${i}`)}
+    {#if message.role === 'user'}
+      <p class="demande">{message.contenu}</p>
+    {:else}
+      <article>
+        {#if message.reflexion}
+          <details>
+            <summary>Réflexion</summary>
+            <p class="reflexion">{message.reflexion}</p>
+          </details>
+        {/if}
+        <Markdown texte={message.contenu} />
+      </article>
+    {/if}
+  {/each}
+  {#if enCours}
+    {#if chat.messages.at(-1)?.contenu !== enCours.demande}
+      <p class="demande">{enCours.demande}</p>
+    {/if}
+    <article aria-busy="true">
+      {#if enCours.reflexion}
+        <details>
+          <summary>Réflexion…</summary>
+          <p class="reflexion">{enCours.reflexion}</p>
+        </details>
+      {/if}
+      {#if enCours.texte}
+        <Markdown texte={enCours.texte} />
+      {:else}
+        <p class="attente">Le modèle travaille…</p>
+      {/if}
+    </article>
+  {/if}
+  {#if chat.messages.length === 0 && !enCours}
+    <p class="attente">Conversation vide.</p>
+  {/if}
+  {#if chat.erreur}<p class="erreur" role="alert">{chat.erreur}</p>{/if}
+</div>
+
+<style>
+  .fil {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 6px;
+  }
+
+  .demande {
+    align-self: flex-end;
+    max-width: 85%;
+    margin: 0;
+    padding: 8px 14px;
+    border: 1px solid color-mix(in srgb, var(--cyan) 40%, transparent);
+    background: var(--panneau);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    user-select: text;
+  }
+
+  article {
+    padding: 10px 14px 0;
+    border: 1px solid var(--ligne);
+    background: var(--panneau);
+  }
+
+  details {
+    margin-bottom: 10px;
+    color: var(--texte-2);
+  }
+
+  summary {
+    cursor: pointer;
+  }
+
+  .reflexion {
+    padding-left: 12px;
+    border-left: 2px solid var(--ligne);
+    white-space: pre-wrap;
+    font-size: 13px;
+    user-select: text;
+  }
+
+  .attente {
+    margin: 0 0 10px;
+    color: var(--texte-2);
+  }
+
+  .erreur {
+    margin: 0;
+    color: var(--rouge);
+    overflow-wrap: anywhere;
+  }
+</style>

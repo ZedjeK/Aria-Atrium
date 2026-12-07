@@ -1,13 +1,14 @@
 <!--
-  La page de travail : la liste des conversations, la conversation, le panneau droit. Le chat n'est pas encore là :
-  la saisie est grisée et le dit.
+  La page de travail : la liste des conversations, la conversation, le panneau droit.
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import { Bouton, Panneau, messageErreur, type Identite } from 'aria-interface';
   import { classerConversation, creerConversation, listerConversations, type Changement, type Conversation } from '../api';
+  import Fil from '../composants/Fil.svelte';
   import ListeConversations from '../composants/ListeConversations.svelte';
   import VoletDroit from '../composants/VoletDroit.svelte';
+  import { arreter, chat, envoyer, ouvrir } from '../lib/chat.svelte';
   import { aMontrer } from '../lib/classement';
   import { modele } from '../lib/modele.svelte';
   import { vue } from '../lib/vue.svelte';
@@ -28,6 +29,40 @@
   const courante = $derived(aMontrer(conversations, vue.choisie));
   const etroit = $derived(largeur > 0 && largeur < LARGEUR_ETROITE);
   const volet = $derived(etroit ? vue.voletEtroit : vue.voletLarge);
+
+  let saisie = $state('');
+  const pret = $derived(modele.charge?.pret === true);
+
+  $effect(() => void ouvrir(courante?.id ?? null));
+
+  /** Les listes se relisent après une réponse : une conversation neuve a pris son titre. */
+  async function demander() {
+    const texte = saisie.trim();
+    if (!texte || !pret || chat.enCours !== null) return;
+    if (!courante) await nouvelle();
+    if (!courante) return;
+    saisie = '';
+    const envoi = envoyer(courante.id, texte);
+    // Le titre est posé avant la réponse : la liste est relue sans attendre la fin.
+    setTimeout(() => void relireListe(), 300);
+    if (!(await envoi) && saisie === '') saisie = texte;
+    await relireListe();
+  }
+
+  async function relireListe() {
+    try {
+      conversations = await listerConversations();
+    } catch (e) {
+      signaler(messageErreur(e), true);
+    }
+  }
+
+  function clavier(evenement: KeyboardEvent) {
+    // Entrée envoie, Maj+Entrée va à la ligne ; pendant la composition d'un accent, la touche reste au système.
+    if (evenement.key !== 'Enter' || evenement.shiftKey || evenement.isComposing) return;
+    evenement.preventDefault();
+    void demander();
+  }
 
   function basculer() {
     if (etroit) vue.voletEtroit = !vue.voletEtroit;
@@ -72,19 +107,33 @@
       <button type="button" class="bascule" aria-pressed={volet} onclick={basculer}>Panneau</button>
     </header>
 
-    <div class="fil">
-      {#if courante}
-        <p>Conversation vide.</p>
-      {:else}
-        <p>Aucune conversation ouverte : « Nouvelle » en crée une.</p>
-      {/if}
-    </div>
+    <Fil />
 
     <Panneau titre="Ta demande" accentue>
-      <textarea aria-label="Ta demande" rows="2" disabled placeholder="Le chat arrive à la prochaine étape."></textarea>
+      <textarea
+        aria-label="Ta demande"
+        rows="3"
+        bind:value={saisie}
+        onkeydown={clavier}
+        placeholder={pret ? 'Écris ta demande, Entrée pour envoyer' : 'Charge un modèle pour discuter'}
+      ></textarea>
       <div class="actions">
-        <span>{modele.charge ? 'Modèle chargé ; le chat arrive ensuite.' : 'Aucun modèle chargé (page « Modèles »).'}</span>
-        <Bouton genre="principal" desactive>Envoyer</Bouton>
+        <span>
+          {pret ? modele.charge?.nom : 'Aucun modèle chargé (page « Modèles »).'}
+        </span>
+        <label>
+          Preset
+          <select bind:value={chat.preset}>
+            <option value="defaut">Par défaut</option>
+            <option value="reflexion">Réflexion</option>
+            <option value="rapide">Rapide</option>
+          </select>
+        </label>
+        {#if chat.enCours}
+          <Bouton genre="principal" onclick={() => void arreter()}>Arrêter</Bouton>
+        {:else}
+          <Bouton genre="principal" desactive={!pret || !saisie.trim()} onclick={() => void demander()}>Envoyer</Bouton>
+        {/if}
       </div>
     </Panneau>
   </section>
@@ -153,13 +202,6 @@
     color: var(--cyan);
   }
 
-  .fil {
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-    color: var(--texte-2);
-  }
-
   textarea {
     width: 100%;
     border: 1px solid var(--ligne);
@@ -168,10 +210,6 @@
     color: var(--texte);
     font: inherit;
     resize: none;
-  }
-
-  textarea:disabled {
-    opacity: 0.6;
   }
 
   .actions {
@@ -184,7 +222,17 @@
   }
 
   .actions span {
+    min-width: 0;
     margin-right: auto;
+    color: var(--texte-2);
+    font-size: 12.5px;
+    overflow-wrap: anywhere;
+  }
+
+  label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     color: var(--texte-2);
     font-size: 12.5px;
   }

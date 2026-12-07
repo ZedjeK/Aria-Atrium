@@ -7,6 +7,7 @@
 
 use std::collections::BTreeMap;
 use std::process::Child;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -16,10 +17,13 @@ use aria_coeur::fenetre::{Etat, fichiers, taches};
 use aria_coeur::journal;
 use aria_coeur::moteurs as socle;
 use serde::Serialize;
+use tauri::ipc::Channel;
 use tauri::{AppHandle, State};
 
 use crate::chargement;
 use crate::conversations::{self, Changement, Conversation};
+use crate::discussion::{self, Morceau, PRESETS};
+use crate::messages::{self, Message, Role};
 use crate::modeles::{self, Modele, Source};
 use crate::moteurs::publication::{self, LLAMA, MOTEURS, Moteur, PRISM, Publication};
 use crate::moteurs::{self, EtatMoteur};
@@ -40,11 +44,14 @@ pub fn lister_conversations(etat: State<'_, Etat>) -> Result<Vec<Conversation>, 
 #[tauri::command(async)]
 pub fn creer_conversation(etat: State<'_, Etat>) -> Result<Conversation, String> {
     let _verrou = verrou();
-    // Une horloge réglée avant 1970 donne 0 : seul l'ordre de la liste en souffre.
-    let maintenant = SystemTime::now()
+    conversations::creer(&etat.dossier, maintenant())
+}
+
+/// Millisecondes depuis 1970. Une horloge réglée avant donne 0 : seul l'ordre d'affichage en souffre.
+fn maintenant() -> u64 {
+    SystemTime::now()
         .duration_since(UNIX_EPOCH)
-        .map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX));
-    conversations::creer(&etat.dossier, maintenant)
+        .map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX))
 }
 
 #[tauri::command(async)]
@@ -290,6 +297,8 @@ struct Actif {
     numero: u64,
     enfant: Child,
     modele: ModeleCharge,
+    /// La clé du serveur, qui ne sort jamais du Rust.
+    cle: String,
 }
 
 /// Le moteur qui tourne. Le verrou n'est jamais gardé pendant l'attente : « Décharger » reste possible.
@@ -383,6 +392,7 @@ pub fn charger_modele(
             numero,
             enfant,
             modele: en_cours.clone(),
+            cle: cle.clone(),
         });
         numero
     };
@@ -425,4 +435,104 @@ fn attendre(
             return Ok(a.modele.clone());
         }
     }
+}
+
+/// Une seule réponse à la fois ; « Arrêter » lève le second drapeau.
+static REPOND: AtomicBool = AtomicBool::new(false);
+static ARRET: AtomicBool = AtomicBool::new(false);
+
+#[tauri::command(async)]
+pub fn lire_messages(etat: State<'_, Etat>, id: u64) -> Result<Vec<Message>, String> {
+    let _verrou = verrou();
+    messages::lire(&etat.dossier, id)
+}
+
+#[tauri::command]
+pub fn arreter_reponse() {
+    ARRET.store(true, Ordering::SeqCst);
+}
+
+/// Enregistre la demande, envoie le fil au modèle chargé, transmet la réponse au fil de l'eau et l'enregistre, même
+/// interrompue. Rend le fil complet.
+#[tauri::command(async)]
+pub fn envoyer_message(
+    etat: State<'_, Etat>,
+    id: u64,
+    texte: String,
+    preset: String,
+    canal: Channel<Morceau>,
+) -> Result<Vec<Message>, String> {
+    let preset = PRESETS
+        .into_iter()
+        .find(|p| p.id == preset)
+        .ok_or_else(|| "preset inconnu".to_owned())?;
+    if texte.trim().is_empty() {
+        return Err("écris ta demande d'abord".to_owned());
+    }
+    let cle = actif()
+        .1
+        .as_ref()
+        .filter(|a| a.modele.pret)
+        .map(|a| a.cle.clone())
+        .ok_or_else(|| "charge d'abord un modèle (page « Modèles »)".to_owned())?;
+    if REPOND.swap(true, Ordering::SeqCst) {
+        return Err("une réponse est déjà en cours".to_owned());
+    }
+    ARRET.store(false, Ordering::SeqCst);
+    let resultat = repondre_et_garder(&etat.dossier, id, texte, preset, &cle, &canal);
+    REPOND.store(false, Ordering::SeqCst);
+    resultat
+}
+
+fn repondre_et_garder(
+    dossier: &Dossier,
+    id: u64,
+    texte: String,
+    preset: discussion::Preset,
+    cle: &str,
+    canal: &Channel<Morceau>,
+) -> Result<Vec<Message>, String> {
+    let fil = {
+        let _verrou = verrou();
+        conversations::titrer_si_neuve(dossier, id, &texte)?;
+        messages::ajouter(
+            dossier,
+            id,
+            Message {
+                role: Role::User,
+                contenu: texte,
+                reflexion: None,
+                date: maintenant(),
+            },
+        )?
+    };
+    let (mut contenu, mut reflexion) = (String::new(), String::new());
+    let resultat = discussion::repondre(cle, &discussion::demande(&fil, preset), |morceau| {
+        if let Some(morceau) = morceau {
+            match &morceau {
+                Morceau::Texte { texte } => contenu.push_str(texte),
+                Morceau::Reflexion { texte } => reflexion.push_str(texte),
+                Morceau::Contexte { .. } => {}
+            }
+            // Une page fermée ne reçoit plus rien : la réponse continue et sera relue du disque.
+            let _ = canal.send(morceau);
+        }
+        !ARRET.load(Ordering::SeqCst)
+    });
+    let fil = if contenu.is_empty() && reflexion.is_empty() {
+        fil
+    } else {
+        let _verrou = verrou();
+        messages::ajouter(
+            dossier,
+            id,
+            Message {
+                role: Role::Assistant,
+                contenu,
+                reflexion: (!reflexion.is_empty()).then_some(reflexion),
+                date: maintenant(),
+            },
+        )?
+    };
+    resultat.map(|()| fil)
 }

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-arreter-reponse"
+description = "Enables the arreter_reponse command without any pre-configured scope."
+commands.allow = ["arreter_reponse"]
+
+[[permission]]
+identifier = "deny-arreter-reponse"
+description = "Denies the arreter_reponse command without any pre-configured scope."
+commands.deny = ["arreter_reponse"]

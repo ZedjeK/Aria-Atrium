@@ -1,7 +1,7 @@
 // Les commandes Rust de l'appli que l'interface peut appeler (appli\src\commandes.rs), avec leurs types. Celles du
 // socle viennent du paquet aria-interface. Une commande ajoutée ici doit aussi l'être dans appli\build.rs et dans
 // appli\capabilities\principale.json.
-import { invoke } from '@tauri-apps/api/core';
+import { Channel, invoke } from '@tauri-apps/api/core';
 
 /** Une conversation et son classement (appli\src\conversations.rs). */
 export interface Conversation {
@@ -118,3 +118,32 @@ export const chargerModele = (chemin: string, contexte: number): Promise<ModeleC
   invoke<ModeleCharge>('charger_modele', { chemin, contexte });
 
 export const dechargerModele = (): Promise<void> => invoke<void>('decharger_modele');
+
+export interface Message {
+  role: 'user' | 'assistant';
+  contenu: string;
+  reflexion?: string;
+  date: number;
+}
+
+/** Ce qui arrive pendant la réponse (appli\src\discussion.rs). */
+export type Morceau =
+  | { genre: 'texte'; texte: string }
+  | { genre: 'reflexion'; texte: string }
+  | { genre: 'contexte'; occupe: number };
+
+export const lireMessages = (id: number): Promise<Message[]> => invoke<Message[]>('lire_messages', { id });
+
+/** Envoie la demande au modèle chargé ; rend le fil complet une fois la réponse finie ou arrêtée. */
+export function envoyerMessage(
+  id: number,
+  texte: string,
+  preset: string,
+  recevoir: (morceau: Morceau) => void,
+): Promise<Message[]> {
+  const canal = new Channel<Morceau>();
+  canal.onmessage = recevoir;
+  return invoke<Message[]>('envoyer_message', { id, texte, preset, canal });
+}
+
+export const arreterReponse = (): Promise<void> => invoke<void>('arreter_reponse');
