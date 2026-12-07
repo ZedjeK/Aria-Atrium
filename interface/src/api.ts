@@ -154,7 +154,9 @@ export type Morceau =
   /** Un message de plus est enregistré. */
   | { genre: 'etape' }
   /** Un accord est attendu. */
-  | { genre: 'accord' };
+  | { genre: 'accord' }
+  /** Une page vient d'être fabriquée ou refaite. */
+  | { genre: 'artefact'; numero: number };
 
 export const lireMessages = (id: number): Promise<Message[]> => invoke<Message[]>('lire_messages', { id });
 
@@ -286,3 +288,21 @@ export const supprimerCompetence = (nom: string): Promise<Competence[]> =>
 /** Le fichier doit avoir été désigné dans la fenêtre « Ouvrir » (choisirFichiers du socle). Rien n'est enregistré. */
 export const importerCompetence = (chemin: string): Promise<Competence> =>
   invoke<Competence>('importer_competence', { chemin });
+
+/** Une page fabriquée par le modèle (appli\src\artefacts.rs). */
+export interface Artefact {
+  numero: number;
+  conversation: number;
+  titre: string;
+  /** Millisecondes depuis 1970. */
+  date: number;
+  /** Le fichier que son cadre charge. */
+  chemin: string;
+}
+
+export const listerArtefacts = (): Promise<Artefact[]> => invoke<Artefact[]>('lister_artefacts');
+
+export const sourceArtefact = (numero: number): Promise<string> => invoke<string>('source_artefact', { numero });
+
+export const supprimerArtefact = (numero: number): Promise<Artefact[]> =>
+  invoke<Artefact[]>('supprimer_artefact', { numero });

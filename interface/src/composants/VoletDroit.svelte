@@ -3,12 +3,21 @@
 -->
 <script lang="ts">
   import { Bouton, Panneau, SousOnglets, messageErreur, type Identite } from 'aria-interface';
-  import { annulerModification, listerModifications, type Modification } from '../api';
+  import {
+    annulerModification,
+    listerArtefacts,
+    listerModifications,
+    sourceArtefact,
+    type Artefact,
+    type Modification,
+  } from '../api';
   import { dernierPlan } from '../lib/agent';
   import { chat } from '../lib/chat.svelte';
   import { linux } from '../lib/linux.svelte';
   import { modele } from '../lib/modele.svelte';
   import { moteurs } from '../lib/moteurs.svelte';
+  import { vue } from '../lib/vue.svelte';
+  import Cadre from './Artefact.svelte';
 
   interface Props {
     identite: Identite | null;
@@ -23,8 +32,12 @@
     { id: 'environnement', titre: 'Environnement' },
     { id: 'plan', titre: 'Plan' },
     { id: 'modifications', titre: 'Modifs' },
+    { id: 'artefact', titre: 'Artefact' },
   ];
-  let onglet = $state('environnement');
+  let artefacts = $state.raw<Artefact[]>([]);
+  const ici = $derived(artefacts.filter((a) => a.conversation === chat.id));
+  /** Celui qu'on a choisi s'il est d'ici, sinon le dernier de la conversation. */
+  const montre = $derived(ici.find((a) => a.numero === vue.artefact) ?? ici.at(-1) ?? null);
   const enAttente = $derived(modele.charge ? [] : (moteurs.etat?.moteurs ?? []));
   const plan = $derived(dernierPlan(chat.messages));
   let modifications = $state.raw<Modification[]>([]);
@@ -44,6 +57,23 @@
       .catch((e: unknown) => signaler(messageErreur(e), true));
   });
 
+  $effect(() => {
+    // Relus à chaque étape de l'agent.
+    void chat.etapes;
+    listerArtefacts()
+      .then((liste) => (artefacts = liste))
+      .catch((e: unknown) => signaler(messageErreur(e), true));
+  });
+
+  async function copier(numero: number) {
+    try {
+      await navigator.clipboard.writeText(await sourceArtefact(numero));
+      signaler('Code de la page copié.');
+    } catch (e) {
+      signaler(messageErreur(e), true);
+    }
+  }
+
   async function annuler(numero: number) {
     if (chat.id === null) return;
     try {
@@ -56,9 +86,9 @@
 </script>
 
 <aside class="volet" aria-label="Panneau de la conversation">
-  <SousOnglets {onglets} bind:actif={onglet} />
+  <SousOnglets {onglets} bind:actif={vue.onglet} />
   <div class="corps">
-    {#if onglet === 'environnement'}
+    {#if vue.onglet === 'environnement'}
       <Panneau titre="Modèle">
         <dl>
           <dt>Nom</dt>
@@ -104,7 +134,7 @@
         <p>Gardées sur ce PC, dans :</p>
         <p class="code">{identite ? `${identite.dossier}\\conversations` : '…'}</p>
       </Panneau>
-    {:else if onglet === 'plan'}
+    {:else if vue.onglet === 'plan'}
       <Panneau titre="Plan">
         {#if plan.length === 0}
           <p>Aucun plan : les étapes d'une tâche s'afficheront ici.</p>
@@ -116,6 +146,29 @@
           </ul>
         {/if}
       </Panneau>
+    {:else if vue.onglet === 'artefact'}
+      {#if montre}
+        {#if ici.length > 1}
+          <select
+            aria-label="Artefact montré"
+            value={montre.numero}
+            onchange={(e) => (vue.artefact = Number(e.currentTarget.value))}
+          >
+            {#each ici as a (a.numero)}
+              <option value={a.numero}>{a.titre}</option>
+            {/each}
+          </select>
+        {/if}
+        <Cadre artefact={montre} />
+        <div class="sous-cadre">
+          <span>Isolée : ni tes fichiers, ni l'appli, ni requête réseau.</span>
+          <Bouton genre="discret" petit onclick={() => void copier(montre.numero)}>Copier le code</Bouton>
+        </div>
+      {:else}
+        <Panneau titre="Artefact">
+          <p>Aucun dans cette conversation : demande une maquette, un schéma ou un petit outil.</p>
+        </Panneau>
+      {/if}
     {:else}
       <Panneau titre="Écritures de l'agent">
         {#if modifications.length === 0}
@@ -152,14 +205,24 @@
     background: var(--panneau);
   }
 
-  /* Trois onglets doivent tenir dans un panneau étroit sans l'élargir : ils se resserrent, puis passent à la ligne. */
+  /* Les onglets doivent tenir dans un panneau étroit sans l'élargir : ils se resserrent, puis passent à la ligne. */
   .volet :global(.onglets) {
     flex-wrap: wrap;
     min-width: 0;
   }
 
   .volet :global(.onglet span) {
-    padding: 8px 14px 9px 10px;
+    padding: 8px 9px 9px 7px;
+  }
+
+  .sous-cadre {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    color: var(--texte-2);
+    font-size: 12px;
   }
 
   .corps {

@@ -21,12 +21,13 @@ use aria_coeur::moteurs as socle;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tauri::ipc::Channel;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Manager, State};
 
 use crate::agent::chemins::Travail;
 use crate::agent::modifications::{self, Modification};
 use crate::agent::outils::DemandeWeb;
 use crate::agent::{self, Monde, differences, powershell};
+use crate::artefacts::{self, Artefact};
 use crate::chargement;
 use crate::competences::{self, Competence};
 use crate::conversations::{self, Changement, Conversation};
@@ -697,6 +698,23 @@ impl Monde for Reel<'_> {
         Ok(sortie)
     }
 
+    fn artefacts(&self) -> bool {
+        true
+    }
+
+    fn artefact(&mut self, titre: &str, contenu: &str, numero: Option<u64>) -> Result<u64, String> {
+        let numero = artefacts::ecrire(
+            self.dossier,
+            self.conversation,
+            titre,
+            contenu,
+            numero,
+            self.maintenant(),
+        )?;
+        let _ = self.canal.send(Morceau::Artefact { numero });
+        Ok(numero)
+    }
+
     fn web(&self) -> bool {
         self.avec_web
     }
@@ -1160,4 +1178,50 @@ pub fn importer_competence(app: AppHandle, chemin: PathBuf) -> Result<Competence
         return Err("choisis ce fichier dans la fenêtre « Ouvrir »".to_owned());
     }
     competences::importer(&chemin)
+}
+
+/// Un artefact et le fichier que son cadre doit charger.
+#[derive(Debug, Serialize)]
+pub struct ArtefactMontre {
+    #[serde(flatten)]
+    artefact: Artefact,
+    chemin: String,
+}
+
+fn montres(app: &AppHandle, dossier: &Dossier) -> Result<Vec<ArtefactMontre>, String> {
+    let liste = artefacts::lister(dossier)?;
+    if !liste.is_empty() {
+        // Le protocole de fichiers n'ouvre que ce dossier, et rien d'autre.
+        app.asset_protocol_scope()
+            .allow_directory(artefacts::base(dossier), false)
+            .map_err(|e| e.to_string())?;
+    }
+    Ok(liste
+        .into_iter()
+        .map(|artefact| ArtefactMontre {
+            chemin: artefacts::fichier(dossier, artefact.numero).display().to_string(),
+            artefact,
+        })
+        .collect())
+}
+
+#[tauri::command(async)]
+pub fn lister_artefacts(app: AppHandle, etat: State<'_, Etat>) -> Result<Vec<ArtefactMontre>, String> {
+    montres(&app, &etat.dossier)
+}
+
+#[tauri::command(async)]
+pub fn source_artefact(etat: State<'_, Etat>, numero: u64) -> Result<String, String> {
+    artefacts::source(&etat.dossier, numero)
+}
+
+#[tauri::command(async)]
+pub fn supprimer_artefact(
+    app: AppHandle,
+    etat: State<'_, Etat>,
+    numero: u64,
+) -> Result<Vec<ArtefactMontre>, String> {
+    artefacts::supprimer(&etat.dossier, numero)?;
+    journal::consigner(&etat.dossier, "artefact", "un artefact supprimé, copie gardée");
+    montres(&app, &etat.dossier)
 }

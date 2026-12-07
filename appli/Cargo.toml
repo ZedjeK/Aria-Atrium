@@ -28,7 +28,8 @@ sha1 = "0.11.0"
 similar = "3.2.1"
 # Les dates des conversations de la 0.27.
 time = { version = "0.3.55", features = ["macros", "parsing"] }
-tauri = { version = "2.12.7", features = ["tray-icon"] }
+# `protocol-asset` : les artefacts sont chargés par leur cadre depuis leur seul dossier.
+tauri = { version = "2.12.7", features = ["tray-icon", "protocol-asset"] }
 # La recherche des moteurs sur GitHub : HTTPS par SChannel, comme le socle.
 ureq = { version = "3.5.2", default-features = false, features = ["native-tls", "win-system-proxy"] }
 # Les moteurs publiés en zip : décompression deflate seule, en Rust.

@@ -45,6 +45,9 @@ const COMMANDES_APPLI: &[&str] = &[
     "enregistrer_competence",
     "supprimer_competence",
     "importer_competence",
+    "lister_artefacts",
+    "source_artefact",
+    "supprimer_artefact",
 ];
 
 fn main() {

@@ -42,6 +42,9 @@
     "allow-enregistrer-competence",
     "allow-supprimer-competence",
     "allow-importer-competence",
+    "allow-lister-artefacts",
+    "allow-source-artefact",
+    "allow-supprimer-artefact",
     "core:window:allow-is-minimized"
   ]
 }

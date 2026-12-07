@@ -64,8 +64,22 @@ fn fonction(nom: &str, description: &str, proprietes: Value, requis: &[&str]) ->
 }
 
 /// La description des outils envoyée au modèle : ceux du dossier de travail, avec le Linux, les compétences et le web.
-pub fn definitions(dossier: bool, linux: bool, web: bool, competences: bool) -> Value {
+pub fn definitions(dossier: bool, linux: bool, web: bool, competences: bool, artefacts: bool) -> Value {
     let mut liste = if dossier { du_dossier(linux) } else { Vec::new() };
+    if artefacts {
+        liste.push(fonction(
+            "creer_artefact",
+            "Fabrique une page montrée à côté de la conversation : maquette, schéma, tableau, petit outil \
+             interactif. HTML complet et autonome, sans aucune ressource externe. Pas pour du texte simple \
+             ni du code à copier.",
+            json!({
+                "titre": { "type": "string", "description": "Titre court" },
+                "contenu": { "type": "string", "description": "La page HTML complète" },
+                "numero": { "type": "integer", "description": "Pour remplacer un artefact déjà créé ici" },
+            }),
+            &["titre", "contenu"],
+        ));
+    }
     if competences {
         liste.push(fonction(
             "charger_competence",
@@ -102,6 +116,17 @@ fn sortant(texte: &str, longueur: usize) -> Result<String, String> {
         return Err("texte trop long, ou sur plusieurs lignes".to_owned());
     }
     Ok(texte.trim().to_owned())
+}
+
+/// Le titre, la page et le numéro à remplacer d'un appel à `creer_artefact`.
+pub fn artefact_demande(arguments: &str) -> Result<(String, String, Option<u64>), String> {
+    let arguments: Value =
+        serde_json::from_str(arguments).map_err(|e| format!("arguments illisibles : {e}"))?;
+    Ok((
+        argument(&arguments, "titre")?.to_owned(),
+        argument(&arguments, "contenu")?.to_owned(),
+        arguments.get("numero").and_then(Value::as_u64),
+    ))
 }
 
 /// Le nom de la compétence demandée par l'appel.

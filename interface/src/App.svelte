@@ -14,6 +14,7 @@
   import { auLancement, moteurs } from './lib/moteurs.svelte';
   import { suivreReduction } from './lib/reduction';
   import { resume } from './lib/resume';
+  import Artefacts from './pages/Artefacts.svelte';
   import Competences from './pages/Competences.svelte';
   import Conversations from './pages/Conversations.svelte';
   import Linux from './pages/Linux.svelte';
@@ -26,6 +27,7 @@
         { id: 'conversations', titre: 'Conversations', large: true },
         { id: 'modeles', titre: 'Modèles' },
         { id: 'competences', titre: 'Compétences' },
+        { id: 'artefacts', titre: 'Artefacts' },
         { id: 'linux', titre: 'Linux isolé' },
       ],
     },
@@ -56,6 +58,8 @@
       <Modeles signaler={outils.signaler} />
     {:else if page === 'competences'}
       <Competences signaler={outils.signaler} />
+    {:else if page === 'artefacts'}
+      <Artefacts signaler={outils.signaler} />
     {:else if page === 'linux'}
       <Linux signaler={outils.signaler} />
     {/if}

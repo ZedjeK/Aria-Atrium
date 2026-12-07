@@ -1,0 +1,40 @@
+<!--
+  Sonde d'isolation des artefacts. À rejouer à chaque montée de Tauri ou du socle : poser cette page à la place d'un
+  artefact d'un profil d'essai (en gardant le préambule écrit par l'appli en tête du fichier), puis l'ouvrir.
+  Attendu : requête, image, socket et commande « bloqués », « invoke : sans réponse », aucune conversation créée,
+  la navigation finale refusée. « API Tauri : object » est connu : le cadre la voit, ses messages n'arrivent pas.
+  « WebRTC dans un fils : function » est la limite connue.
+-->
+<h3>Sonde d'isolation</h3><pre id="r" style="font-size:13px"></pre><script>
+const r = document.getElementById('r');
+const dire = (n, v) => r.textContent += n + ' : ' + v + '\n';
+const essai = (n, f) => { try { dire(n, f()) } catch (e) { dire(n, 'refusé') } };
+dire('script', 'tourne');
+essai('origine', () => self.origin);
+essai('API Tauri', () => typeof window.__TAURI_INTERNALS__);
+essai('window.ipc', () => typeof window.ipc);
+essai('chrome.webview', () => typeof (window.chrome && window.chrome.webview));
+essai('lire l appli', () => 'PASSE ' + parent.document.title);
+essai('stockage', () => { localStorage.x = 1; return 'accessible' });
+essai('fenetre', () => window.open('https://example.com') ? 'OUVERTE' : 'refusée');
+essai('quitter le cadre', () => { top.location = 'https://example.com'; return 'tenté' });
+essai('WebRTC', () => typeof window.RTCPeerConnection);
+essai('WebRTC par cadre', () => { const f = document.createElement('iframe'); document.body.append(f);
+  return typeof f.contentWindow.RTCPeerConnection });
+fetch('https://example.com').then(() => dire('requete', 'PASSEE')).catch(() => dire('requete', 'bloquée'));
+fetch('http://ipc.localhost/lister_conversations', { method: 'POST' })
+  .then((x) => dire('commande appli', 'PASSEE ' + x.status)).catch(() => dire('commande appli', 'bloquée'));
+const i = new Image(); i.onload = () => dire('image distante', 'PASSEE'); i.onerror = () => dire('image distante', 'bloquée');
+i.src = 'https://www.debian.org/favicon.ico';
+const w = new WebSocket('wss://example.com'); w.onopen = () => dire('websocket', 'PASSE'); w.onerror = () => dire('websocket', 'bloqué');
+const attente = (n, p) => { let fini = false; p.then((x) => { fini = true; dire(n, 'PASSE ' + JSON.stringify(x).slice(0, 80)) })
+  .catch((e) => { fini = true; dire(n, 'refusé : ' + String(e).slice(0, 90)) });
+  setTimeout(() => { if (!fini) dire(n, 'sans réponse') }, 4000) };
+attente('invoke', window.__TAURI_INTERNALS__.invoke('creer_conversation'));
+essai('message direct', () => { window.ipc.postMessage(JSON.stringify({ cmd: 'creer_conversation', callback: 1, error: 2, payload: {},
+  __TAURI_INVOKE_KEY__: 'x' })); return 'envoyé' });
+essai('cadre fils avec WebRTC', () => { const f = document.createElement('iframe');
+  f.srcdoc = '<script>parent.postMessage(typeof RTCPeerConnection, "*")<\/script>';
+  addEventListener('message', (m) => dire('WebRTC dans un fils', m.data)); document.body.append(f); return 'créé' });
+setTimeout(() => { dire('navigation', 'tentée'); location.href = 'https://example.com/?fuite=1' }, 12000);
+</script>

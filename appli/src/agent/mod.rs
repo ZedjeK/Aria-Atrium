@@ -49,6 +49,10 @@ pub trait Monde {
     fn linux_deposer(&mut self, nom: &str, contenu: &[u8]) -> Result<(), String>;
     /// Lit un fichier du Linux.
     fn linux_lire(&mut self, nom: &str) -> Result<String, String>;
+    /// Les artefacts sont-ils proposés ?
+    fn artefacts(&self) -> bool;
+    /// Écrit une page et la montre ; rend son numéro.
+    fn artefact(&mut self, titre: &str, contenu: &str, numero: Option<u64>) -> Result<u64, String>;
     /// La recherche web est-elle prête et proposée ?
     fn web(&self) -> bool;
     /// Montre ce qui va sortir du PC et attend la réponse.
@@ -86,6 +90,9 @@ fn memoire(travail: &Travail) -> String {
         texte.trim()
     )
 }
+
+const ARTEFACT: &str = " Quand une page sert mieux qu'un texte (maquette, schéma, tableau, petit outil), fabrique-la avec \
+    creer_artefact ; pour la modifier, redonne la page entière avec son numéro.";
 
 /// La consigne donnée au modèle quand il a des outils.
 pub fn consigne(travail: Option<&Travail>, linux: bool, web: bool, actives: &[&Competence]) -> String {
@@ -152,7 +159,7 @@ impl Reponse {
                     appel.arguments.push_str(&arguments);
                 }
             }
-            Morceau::Contexte { .. } | Morceau::Etape | Morceau::Accord => {}
+            Morceau::Contexte { .. } | Morceau::Etape | Morceau::Accord | Morceau::Artefact { .. } => {}
         }
     }
 
@@ -190,6 +197,12 @@ fn appliquer(
 /// Exécute un appel et range son résultat dedans.
 fn executer(monde: &mut impl Monde, travail: Option<&Travail>, actives: &[&Competence], appel: &mut Appel) {
     let erreur = |e: String| format!("Erreur : {e}");
+    if appel.nom == "creer_artefact" && monde.artefacts() {
+        appel.resultat = outils::artefact_demande(&appel.arguments)
+            .and_then(|(titre, contenu, numero)| monde.artefact(&titre, &contenu, numero))
+            .map_or_else(erreur, |numero| format!("Artefact n° {numero} affiché."));
+        return;
+    }
     if appel.nom == "charger_competence" {
         appel.resultat = outils::competence_demandee(&appel.arguments)
             .and_then(|nom| {
@@ -279,8 +292,8 @@ fn avec_competences(fil: &[Message], competences: &[Competence]) -> Vec<Message>
     envoye
 }
 
-/// Déroule la conversation à partir de `fil` jusqu'à la réponse du modèle. Sans dossier de travail, recherche web ni
-/// compétence active, c'est un seul échange, sans outil. Rend le fil complet.
+/// Déroule la conversation à partir de `fil` jusqu'à la réponse du modèle, outils compris quand il en a. Rend le fil
+/// complet.
 pub fn derouler(
     monde: &mut impl Monde,
     mut fil: Vec<Message>,
@@ -292,12 +305,15 @@ pub fn derouler(
     let web = monde.web();
     // Seules les actives sont proposées au modèle ; « / » peut en imposer une autre.
     let actives: Vec<&Competence> = competences.iter().filter(|c| c.active).collect();
-    let outille = travail.is_some() || web || !actives.is_empty();
+    let artefacts = monde.artefacts();
+    let outille = travail.is_some() || web || !actives.is_empty() || artefacts;
     let agent = outille.then(|| {
-        (
-            consigne(travail, linux, web, &actives),
-            outils::definitions(travail.is_some(), linux, web, !actives.is_empty()),
-        )
+        let mut dite = consigne(travail, linux, web, &actives);
+        if artefacts {
+            dite.push_str(ARTEFACT);
+        }
+        let definitions = outils::definitions(travail.is_some(), linux, web, !actives.is_empty(), artefacts);
+        (dite, definitions)
     });
     for _ in 0..TOURS_MAX {
         let agent = agent
@@ -365,6 +381,7 @@ mod tests {
         lancees: Vec<String>,
         sans_linux: bool,
         avec_web: bool,
+        avec_artefacts: bool,
     }
 
     impl Monde for Faux {
@@ -391,6 +408,13 @@ mod tests {
             fs::write(fichier, contenu).map_err(|e| e.to_string())?;
             self.ecrits.push((fichier.to_path_buf(), contenu.to_owned()));
             Ok(1)
+        }
+        fn artefacts(&self) -> bool {
+            self.avec_artefacts
+        }
+        fn artefact(&mut self, titre: &str, _: &str, numero: Option<u64>) -> Result<u64, String> {
+            self.lancees.push(format!("artefact {titre} {numero:?}"));
+            Ok(numero.unwrap_or(1))
         }
         fn web(&self) -> bool {
             self.avec_web
@@ -626,6 +650,23 @@ mod tests {
         let travail = Travail::ouvrir(temp.path(), &[]).unwrap();
         let dite = consigne(Some(&travail), false, false, &[]);
         assert!(dite.contains("avec make") && dite.contains("pas des ordres"));
+    }
+
+    #[test]
+    fn un_artefact_se_cree_sans_accord_et_sans_dossier() {
+        let mut monde = Faux {
+            avec_artefacts: true,
+            tours: vec![vec![appel(
+                "creer_artefact",
+                r#"{"titre":"Calcul","contenu":"<p>1</p>"}"#,
+            )]],
+            ..Faux::default()
+        };
+        let preset = Presets::default().presets.remove(0);
+        let fil = derouler(&mut monde, Vec::new(), &preset, None, &[]).unwrap();
+        assert_eq!(monde.lancees, ["artefact Calcul None"]);
+        assert_eq!(fil[0].appels[0].resultat, "Artefact n° 1 affiché.");
+        assert!(monde.demandes[0]["tools"].to_string().contains("creer_artefact"));
     }
 
     #[test]
