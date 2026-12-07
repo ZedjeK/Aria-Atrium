@@ -25,11 +25,13 @@ use tauri::{AppHandle, State};
 
 use crate::agent::chemins::Travail;
 use crate::agent::modifications::{self, Modification};
+use crate::agent::outils::DemandeWeb;
 use crate::agent::{self, Monde, differences, powershell};
 use crate::chargement;
 use crate::conversations::{self, Changement, Conversation};
 use crate::discussion::{self, Morceau};
 use crate::linux;
+use crate::linux::web::{self, Recherche};
 use crate::messages::{self, Message, Role};
 use crate::modeles::{self, Modele, Source, deplacement};
 use crate::moteurs::publication::{self, LLAMA, MOTEURS, Moteur, PRISM, Publication};
@@ -562,8 +564,19 @@ pub struct Accord {
     lignes: Vec<differences::Ligne>,
     /// La commande à exécuter, quand ce n'est pas une écriture.
     commande: Option<String>,
-    /// La commande part dans le Linux isolé, avec le réseau.
-    linux: bool,
+    genre: Genre,
+}
+
+/// Ce que l'accord autorise.
+#[derive(Debug, Clone, Copy, Serialize)]
+#[serde(rename_all = "lowercase")]
+enum Genre {
+    Ecriture,
+    PowerShell,
+    /// Une commande du Linux isolé, avec le réseau.
+    Linux,
+    /// Une recherche ou une page : ce qui sort du PC.
+    Web,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -577,6 +590,8 @@ pub enum Choix {
 
 static ACCORD: Mutex<Option<(Accord, Sender<Choix>)>> = Mutex::new(None);
 static TOUJOURS: Mutex<BTreeSet<u64>> = Mutex::new(BTreeSet::new());
+/// Les conversations où « Toujours ici » a été donné pour le web, jusqu'à la fermeture.
+static TOUJOURS_WEB: Mutex<BTreeSet<u64>> = Mutex::new(BTreeSet::new());
 static NUMERO_ACCORD: AtomicU64 = AtomicU64::new(1);
 
 fn accord() -> MutexGuard<'static, Option<(Accord, Sender<Choix>)>> {
@@ -597,6 +612,8 @@ struct Reel<'a> {
     remplace: bool,
     /// Le Linux isolé est installé : lu une fois par demande.
     avec_linux: bool,
+    /// La recherche web est prête et proposée : lu une fois par demande.
+    avec_web: bool,
 }
 
 impl Reel<'_> {
@@ -607,7 +624,7 @@ impl Reel<'_> {
         nouveau: bool,
         lignes: Vec<differences::Ligne>,
         commande: Option<String>,
-        linux: bool,
+        genre: Genre,
     ) -> Choix {
         let (envoyer, recevoir) = channel();
         let demande = Accord {
@@ -617,7 +634,7 @@ impl Reel<'_> {
             nouveau,
             lignes,
             commande,
-            linux,
+            genre,
         };
         *accord() = Some((demande, envoyer));
         let _ = self.canal.send(Morceau::Accord);
@@ -656,7 +673,7 @@ impl Monde for Reel<'_> {
             avant.is_none(),
             differences::lignes(avant.unwrap_or_default(), apres),
             None,
-            false,
+            Genre::Ecriture,
         );
         if choix == Choix::Toujours {
             toujours().insert(self.conversation);
@@ -667,7 +684,7 @@ impl Monde for Reel<'_> {
     fn accepter_commande(&mut self, commande: &str) -> bool {
         // « Toujours ici » ne vaut que pour les écritures : chaque commande se lit et s'accepte.
         let commande = Some(commande.to_owned());
-        self.attendre_accord("PowerShell", false, Vec::new(), commande, false) == Choix::Oui
+        self.attendre_accord("PowerShell", false, Vec::new(), commande, Genre::PowerShell) == Choix::Oui
     }
 
     fn executer(&mut self, commande: &str, dossier: &Path) -> Result<String, String> {
@@ -679,13 +696,44 @@ impl Monde for Reel<'_> {
         Ok(sortie)
     }
 
+    fn web(&self) -> bool {
+        self.avec_web
+    }
+
+    fn accepter_web(&mut self, demande: &DemandeWeb) -> bool {
+        let toujours = || TOUJOURS_WEB.lock().unwrap_or_else(PoisonError::into_inner);
+        if toujours().contains(&self.conversation) {
+            return true;
+        }
+        let (nom, texte) = match demande {
+            DemandeWeb::Chercher(requete) => ("Recherche", requete),
+            DemandeWeb::Lire { adresse, .. } => ("Page", adresse),
+        };
+        let choix = self.attendre_accord(nom, false, Vec::new(), Some(texte.clone()), Genre::Web);
+        if choix == Choix::Toujours {
+            toujours().insert(self.conversation);
+        }
+        choix != Choix::Non
+    }
+
+    fn executer_web(&mut self, demande: &DemandeWeb) -> Result<String, String> {
+        let _ = self.canal.send(Morceau::Etape);
+        let arreter = || ARRET.load(Ordering::SeqCst);
+        match demande {
+            DemandeWeb::Chercher(requete) => web::chercher(self.conversation, requete, arreter),
+            DemandeWeb::Lire { adresse, debut } => {
+                web::lire_page(self.conversation, adresse, *debut, arreter)
+            }
+        }
+    }
+
     fn linux(&self) -> bool {
         self.avec_linux
     }
 
     fn accepter_reseau(&mut self, commande: &str) -> bool {
         let commande = Some(commande.to_owned());
-        self.attendre_accord("Linux", false, Vec::new(), commande, true) == Choix::Oui
+        self.attendre_accord("Linux", false, Vec::new(), commande, Genre::Linux) == Choix::Oui
     }
 
     fn linux_executer(&mut self, commande: &str, reseau: bool) -> Result<String, String> {
@@ -781,6 +829,7 @@ fn repondre_et_garder(
         canal,
         remplace: envoi == Envoi::Regenerer,
         avec_linux: travail.is_some() && linux::installee(),
+        avec_web: choix_linux(dossier).proposer_recherche && web::etat() == Recherche::Prete,
     };
     agent::derouler(&mut monde, fil, preset, travail.as_ref())?;
     // Le disque fait foi : une réponse vide en régénérant laisse l'ancienne.
@@ -925,24 +974,42 @@ pub struct EtatLinux {
     installee: bool,
     maj_au_lancement: bool,
     emplacement: String,
+    recherche: Recherche,
+    proposer_recherche: bool,
 }
 
+/// Les choix de l'utilisateur sur le Linux, dans `linux.json`. Tout est coché d'office.
 #[derive(Debug, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", default)]
 struct ChoixLinux {
     maj_au_lancement: bool,
+    proposer_recherche: bool,
+}
+
+impl Default for ChoixLinux {
+    fn default() -> Self {
+        Self {
+            maj_au_lancement: true,
+            proposer_recherche: true,
+        }
+    }
+}
+
+fn choix_linux(dossier: &Dossier) -> ChoixLinux {
+    std::fs::read_to_string(dossier.racine().join("linux.json"))
+        .ok()
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or_default()
 }
 
 fn etat_du_linux(dossier: &Dossier) -> EtatLinux {
-    let maj_au_lancement = std::fs::read_to_string(dossier.racine().join("linux.json"))
-        .ok()
-        .and_then(|t| serde_json::from_str::<ChoixLinux>(&t).ok())
-        // Coché d'office : demandé par l'utilisateur à l'installation.
-        .is_none_or(|c| c.maj_au_lancement);
+    let choix = choix_linux(dossier);
     EtatLinux {
         installee: linux::installee(),
-        maj_au_lancement,
+        maj_au_lancement: choix.maj_au_lancement,
         emplacement: dossier.racine().join("linux").display().to_string(),
+        recherche: web::etat(),
+        proposer_recherche: choix.proposer_recherche,
     }
 }
 
@@ -955,15 +1022,42 @@ pub fn etat_linux(etat: State<'_, Etat>) -> EtatLinux {
     etat_du_linux(&etat.dossier)
 }
 
+fn garder_choix_linux(dossier: &Dossier, choix: &ChoixLinux) -> Result<EtatLinux, String> {
+    let texte = serde_json::to_vec(choix).map_err(|e| e.to_string())?;
+    aria_coeur::donnees::ecrire_entier(&dossier.racine().join("linux.json"), &texte)
+        .map_err(|e| e.to_string())?;
+    Ok(etat_du_linux(dossier))
+}
+
 #[tauri::command(async)]
 pub fn regler_maj_linux(etat: State<'_, Etat>, valeur: bool) -> Result<EtatLinux, String> {
-    let choix = ChoixLinux {
-        maj_au_lancement: valeur,
-    };
-    let texte = serde_json::to_vec(&choix).map_err(|e| e.to_string())?;
-    aria_coeur::donnees::ecrire_entier(&etat.dossier.racine().join("linux.json"), &texte)
-        .map_err(|e| e.to_string())?;
-    Ok(etat_du_linux(&etat.dossier))
+    let mut choix = choix_linux(&etat.dossier);
+    choix.maj_au_lancement = valeur;
+    garder_choix_linux(&etat.dossier, &choix)
+}
+
+#[tauri::command(async)]
+pub fn regler_recherche(etat: State<'_, Etat>, valeur: bool) -> Result<EtatLinux, String> {
+    let mut choix = choix_linux(&etat.dossier);
+    choix.proposer_recherche = valeur;
+    garder_choix_linux(&etat.dossier, &choix)
+}
+
+#[tauri::command(async)]
+pub fn installer_recherche(app: AppHandle, etat: State<'_, Etat>) -> Result<EtatLinux, String> {
+    if !linux::installee() {
+        return Err("installe d'abord le Linux isolé".to_owned());
+    }
+    let _seul = LINUX.try_lock().map_err(|_| LINUX_OCCUPE.to_owned())?;
+    let tache = taches::commencer(&app, "Recherche web");
+    tache.avancer(None, "SearXNG et ses paquets");
+    let resultat = web::installer().map(|()| "Recherche web installée".to_owned());
+    let bilan = resultat
+        .clone()
+        .unwrap_or_else(|e| format!("recherche web non installée : {e}"));
+    journal::consigner(&etat.dossier, "linux", &bilan);
+    tache.finir(resultat.clone());
+    resultat.map(|_| etat_du_linux(&etat.dossier))
 }
 
 #[tauri::command(async)]
@@ -982,6 +1076,7 @@ pub fn installer_linux(app: AppHandle, etat: State<'_, Etat>) -> Result<EtatLinu
         .unwrap_or_else(|e| format!("Linux isolé non installé : {e}"));
     journal::consigner(&etat.dossier, "linux", &bilan);
     tache.finir(resultat.clone());
+    web::oublier();
     resultat.map(|_| etat_du_linux(&etat.dossier))
 }
 
@@ -1007,6 +1102,7 @@ pub fn maj_linux(app: AppHandle, etat: State<'_, Etat>) -> Result<String, String
 pub fn retirer_linux(etat: State<'_, Etat>) -> Result<EtatLinux, String> {
     let _seul = LINUX.try_lock().map_err(|_| LINUX_OCCUPE.to_owned())?;
     linux::retirer()?;
+    web::oublier();
     journal::consigner(&etat.dossier, "linux", "Linux isolé retiré");
     Ok(etat_du_linux(&etat.dossier))
 }

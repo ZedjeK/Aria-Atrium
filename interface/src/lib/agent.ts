@@ -32,6 +32,8 @@ export function resumeAppel(appel: Appel): string {
     noter_plan: 'A mis à jour le plan',
     executer_commande: `${lancer} ${commande}`,
     linux_commande: `${lancer} dans Linux${a['reseau'] === true ? ' avec le réseau' : ''} : ${commande}`,
+    chercher_web: `${appel.refuse ? 'Voulait chercher' : 'A cherché'} sur le web « ${texte(a['requete'])} »`,
+    lire_page: `${appel.refuse ? 'Voulait lire' : 'A lu'} la page ${texte(a['adresse']).slice(0, 80)}`,
     linux_deposer: `A copié ${chemin} dans Linux`,
     linux_rapporter: `${appel.refuse ? 'Voulait rapporter' : 'A rapporté'} ${chemin} de Linux`,
   };

@@ -26,6 +26,13 @@ pub struct Etape {
     pub fait: bool,
 }
 
+/// Ce qui sortirait du PC : montré à l'utilisateur avant de partir.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DemandeWeb {
+    Chercher(String),
+    Lire { adresse: String, debut: u64 },
+}
+
 /// Ce qu'un appel d'outil demande de faire.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Action {
@@ -56,8 +63,61 @@ fn fonction(nom: &str, description: &str, proprietes: Value, requis: &[&str]) ->
     }})
 }
 
-/// La description des outils envoyée au modèle.
-pub fn definitions(linux: bool) -> Value {
+/// La description des outils envoyée au modèle : ceux du dossier de travail, avec le Linux, et ceux du web.
+pub fn definitions(dossier: bool, linux: bool, web: bool) -> Value {
+    let mut liste = if dossier { du_dossier(linux) } else { Vec::new() };
+    if web {
+        liste.push(fonction(
+            "chercher_web",
+            "Cherche sur le web et rend des titres, des adresses et des extraits. L'utilisateur voit la requête avant \
+             qu'elle parte.",
+            json!({ "requete": { "type": "string", "description": "Les mots cherchés" } }),
+            &["requete"],
+        ));
+        liste.push(fonction(
+            "lire_page",
+            "Lit le texte d'une page d'Internet. Pour une longue page, donne le caractère où reprendre.",
+            json!({
+                "adresse": { "type": "string", "description": "Adresse http ou https complète" },
+                "debut": { "type": "integer", "description": "Premier caractère voulu, 0 par défaut" },
+            }),
+            &["adresse"],
+        ));
+    }
+    Value::Array(liste)
+}
+
+/// Un texte qui va sortir du PC : une seule ligne, lisible telle qu'il partira.
+fn sortant(texte: &str, longueur: usize) -> Result<String, String> {
+    super::powershell::verifier(texte).map_err(|_| "texte vide ou illisible".to_owned())?;
+    if texte.len() > longueur || texte.chars().any(char::is_control) {
+        return Err("texte trop long, ou sur plusieurs lignes".to_owned());
+    }
+    Ok(texte.trim().to_owned())
+}
+
+/// L'appel est-il un outil du web ? Si oui, ce qu'il veut envoyer.
+pub fn demande_web(nom: &str, arguments: &str) -> Option<Result<DemandeWeb, String>> {
+    if !matches!(nom, "chercher_web" | "lire_page") {
+        return None;
+    }
+    let lue = || -> Result<DemandeWeb, String> {
+        let arguments: Value =
+            serde_json::from_str(arguments).map_err(|e| format!("arguments illisibles : {e}"))?;
+        if nom == "chercher_web" {
+            return sortant(argument(&arguments, "requete")?, 400).map(DemandeWeb::Chercher);
+        }
+        let adresse = sortant(argument(&arguments, "adresse")?, 2_000)?;
+        if !(adresse.starts_with("https://") || adresse.starts_with("http://")) || adresse.contains(' ') {
+            return Err("il faut une adresse http ou https complète".to_owned());
+        }
+        let debut = arguments.get("debut").and_then(Value::as_u64).unwrap_or(0);
+        Ok(DemandeWeb::Lire { adresse, debut })
+    };
+    Some(lue())
+}
+
+fn du_dossier(linux: bool) -> Vec<Value> {
     let chemin =
         json!({ "type": "string", "description": "Chemin relatif au dossier de travail, avec des /" });
     let texte = |d: &str| json!({ "type": "string", "description": d });
@@ -132,7 +192,10 @@ pub fn definitions(linux: bool) -> Value {
             &["chemin"],
         ));
     }
-    outils
+    match outils {
+        Value::Array(liste) => liste,
+        _ => Vec::new(),
+    }
 }
 
 fn argument<'a>(arguments: &'a Value, cle: &str) -> Result<&'a str, String> {

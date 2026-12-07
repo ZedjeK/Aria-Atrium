@@ -7,16 +7,15 @@ use serde::Serialize;
 use serde_json::{Value, json};
 use ureq::Agent;
 
-use crate::agent::outils;
 use crate::chargement::PORT;
 use crate::messages::{Message, Role};
 use crate::presets::Preset;
 
-/// La demande envoyée au serveur : tout le fil, sans les réflexions passées. Avec une `consigne`, le modèle travaille
-/// dans un dossier et reçoit les outils.
-pub fn demande(fil: &[Message], preset: &Preset, consigne: Option<&str>, linux: bool) -> Value {
+/// La demande envoyée au serveur : tout le fil, sans les réflexions passées. Avec un `agent`, sa consigne et ses
+/// outils.
+pub fn demande(fil: &[Message], preset: &Preset, agent: Option<(&str, &Value)>) -> Value {
     let mut messages: Vec<Value> = Vec::new();
-    if let Some(consigne) = consigne {
+    if let Some((consigne, _)) = agent {
         messages.push(json!({ "role": "system", "content": consigne }));
     }
     for m in fil {
@@ -61,8 +60,8 @@ pub fn demande(fil: &[Message], preset: &Preset, consigne: Option<&str>, linux: 
                 json!({ "enable_thinking": reflexion }),
             );
         }
-        if consigne.is_some() {
-            objet.insert("tools".to_owned(), outils::definitions(linux));
+        if let Some((_, outils)) = agent {
+            objet.insert("tools".to_owned(), outils.clone());
         }
     }
     corps
@@ -226,12 +225,12 @@ mod tests {
             message(Role::Assistant, "", None),
         ];
         let presets = crate::presets::Presets::default().presets;
-        let corps = demande(&fil, &presets[0], None, false);
+        let corps = demande(&fil, &presets[0], None);
         assert_eq!(corps["messages"].as_array().map(Vec::len), Some(2));
         assert!(!corps.to_string().contains("secret"));
         assert!(corps.get("chat_template_kwargs").is_none());
         assert_eq!(
-            demande(&fil, &presets[2], None, false)["chat_template_kwargs"]["enable_thinking"],
+            demande(&fil, &presets[2], None)["chat_template_kwargs"]["enable_thinking"],
             false
         );
     }
@@ -256,12 +255,8 @@ mod tests {
             resultat: "contenu".into(),
             ..Default::default()
         });
-        let corps = demande(
-            &[m],
-            &crate::presets::Presets::default().presets[0],
-            Some("consigne"),
-            false,
-        );
+        let preset = &crate::presets::Presets::default().presets[0];
+        let corps = demande(&[m], preset, Some(("consigne", &json!([]))));
         assert_eq!(corps["messages"][1]["tool_calls"][0]["id"], "c1");
         assert_eq!(corps["messages"][2]["content"], "contenu");
     }

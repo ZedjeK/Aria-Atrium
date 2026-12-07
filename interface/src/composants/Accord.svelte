@@ -4,18 +4,22 @@
 -->
 <script lang="ts">
   import { Bouton, Panneau } from 'aria-interface';
+  import type { Accord as Attente } from '../api';
   import { chat, repondre } from '../lib/chat.svelte';
 
   const accord = $derived(chat.accord && chat.accord.conversation === chat.id ? chat.accord : null);
+
+  function titre(a: Attente): string {
+    if (a.genre === 'web') return a.nom === 'Page' ? 'Lire cette page sur Internet ?' : 'Chercher ceci sur le web ?';
+    if (a.genre === 'linux') return 'Exécuter cette commande dans le Linux, avec le réseau ?';
+    if (a.genre === 'powershell') return 'Exécuter cette commande PowerShell ?';
+    return `${a.nouveau ? 'Créer' : 'Modifier'} ${a.nom} ?`;
+  }
 </script>
 
 {#if accord}
   <Panneau
-    titre={accord.commande === null
-      ? `${accord.nouveau ? 'Créer' : 'Modifier'} ${accord.nom} ?`
-      : accord.linux
-        ? 'Exécuter cette commande dans le Linux, avec le réseau ?'
-        : 'Exécuter cette commande PowerShell ?'}
+    titre={titre(accord)}
     accentue
   >
     {#if accord.commande !== null}
@@ -27,9 +31,16 @@
 </span>{/each}</pre>
     {/if}
     <div class="actions">
-      {#if accord.commande !== null}
+      {#if accord.genre === 'web'}
         <span>
-          {accord.linux
+          Ce texte sortira de ton PC. « Toujours ici » laisse passer les suivants de cette conversation, sans les montrer.
+        </span>
+        <Bouton genre="discret" petit onclick={() => void repondre('non')}>Refuser</Bouton>
+        <Bouton petit onclick={() => void repondre('toujours')}>Toujours ici</Bouton>
+        <Bouton genre="principal" petit onclick={() => void repondre('oui')}>Envoyer</Bouton>
+      {:else if accord.commande !== null}
+        <span>
+          {accord.genre === 'linux'
             ? 'Avec le réseau, elle et ce qu\'elle lance peuvent envoyer sur Internet ce qui est dans le Linux.'
             : "Lis-la : une commande peut agir hors du dossier de travail, et ne s'annule pas."}
         </span>

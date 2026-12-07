@@ -21,6 +21,8 @@ sont dans `docs/releases/`.
 - L'agent propose des commandes PowerShell, exécutées une à une avec accord.
 - Linux isolé (distribution WSL à part) : l'agent y essaie du code sans accord et sans réseau ; le réseau et le
   retour d'un fichier vers Windows attendent un accord. Paquets mis à jour à chaque ouverture.
+- Recherche web (SearXNG dans le Linux isolé) : chercher et lire des pages, chaque requête acceptée, avec
+  « Toujours ici » pour la conversation.
 - Reprise de la 0.27 au premier lancement : conversations, presets, modèle par défaut, contexte par modèle.
 - La page « Conversations » prend toute la fenêtre ; liste et panneau droit redimensionnables.
 - Copier une réponse ou un bloc de code, régénérer, corriger la dernière question, changer de modèle sous la saisie.

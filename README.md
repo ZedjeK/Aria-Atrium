@@ -19,7 +19,8 @@ conversations, tes presets, ton modèle par défaut et le contexte réglé par m
 modifiée. Donne à une conversation un dossier de travail : le modèle y lit et y cherche, montre les différences avant
 d'écrire, n'écrit qu'après ton accord, et chaque écriture s'annule. Il peut aussi proposer des commandes PowerShell, exécutées
 une à une avec ton accord. La page « Linux isolé » lui donne une Debian à part, dans WSL, où il essaie du code sans
-toucher à Windows : sans accord tant qu'il n'a pas besoin d'Internet. La version publiée reste la 0.27, sur la branche
+toucher à Windows : sans accord tant qu'il n'a pas besoin d'Internet. Elle y installe aussi, si tu veux, la
+recherche web (SearXNG) : le modèle cherche et lit des pages, et tu vois chaque requête avant qu'elle parte. La version publiée reste la 0.27, sur la branche
 `main`.
 
 ## Avant de commencer
@@ -168,6 +169,10 @@ avant. Elle tourne avec tes droits, cinq minutes au plus.
 Linux isolé : tes disques n'y sont pas montés et les programmes de Windows ne s'y lancent pas, mais il partage son
 noyau avec WSL : ce n'est pas une machine virtuelle étanche. Une commande avec réseau, une fois acceptée, peut lancer des
 scripts que l'agent a préparés là, et envoyer sur Internet ce qui s'y trouve ; elle atteint aussi ton réseau local.
+
+Recherche web : les requêtes partent de ton PC vers des moteurs de recherche, avec ton adresse IP. Après « Toujours
+ici », les suivantes de la conversation partent sans être montrées : un fichier ou une page piégée pourrait alors y
+faire glisser des données. Certains moteurs refusent parfois les requêtes automatiques.
 
 Moteurs : il faut une carte graphique NVIDIA. Ils viennent des releases GitHub de llama.cpp et de PrismML ;
 l'empreinte vérifiée est celle que GitHub annonce : elle prouve que le téléchargement est intact, pas que la release

@@ -50,6 +50,15 @@ describe('les gestes dans le Linux', () => {
   });
 });
 
+describe('les gestes sur le web', () => {
+  it('montrent la requête et la page', () => {
+    expect(resumeAppel(appel('chercher_web', { requete: 'debian trixie' }))).toBe(
+      'A cherché sur le web « debian trixie »',
+    );
+    expect(resumeAppel(appel('lire_page', { adresse: 'https://debian.org' }))).toBe('A lu la page https://debian.org');
+  });
+});
+
 describe('nomDossier', () => {
   it('garde le dernier nom', () => {
     expect(nomDossier('C:\\Projets\\homelab\\')).toBe('homelab');
