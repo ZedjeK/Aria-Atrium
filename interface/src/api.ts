@@ -336,7 +336,7 @@ export interface Chargement {
   lot: number | null;
 }
 
-export const lireReglageModele = (chemin: string): Promise<{ contexte: number | null; chargement: Chargement }> =>
+export const lireReglageModele = (chemin: string): Promise<{ contexte: number; chargement: Chargement }> =>
   invoke('lire_reglage_modele', { chemin });
 
 export const enregistrerReglageModele = (chemin: string, contexte: number, chargement: Chargement): Promise<void> =>

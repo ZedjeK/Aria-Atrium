@@ -48,6 +48,16 @@ pub struct Modele {
     pub defaut: bool,
 }
 
+/// Le contexte d'un modèle jamais réglé : choisi le 2026-12-08, borné à ce que le modèle accepte.
+const CONTEXTE_D_OFFICE: u32 = 65_536;
+
+/// `maximum` est le contexte que le fichier du modèle annonce.
+pub fn contexte_d_office(maximum: Option<u64>) -> u32 {
+    maximum
+        .and_then(|m| u32::try_from(m).ok())
+        .map_or(CONTEXTE_D_OFFICE, |m| CONTEXTE_D_OFFICE.min(m.max(512)))
+}
+
 /// Les choix de l'utilisateur sur ses modèles, dans `modeles.json`.
 #[derive(Debug, Default, Serialize, Deserialize)]
 pub struct Reglages {
@@ -310,6 +320,13 @@ mod tests {
             ajoutee: true,
             presente: true,
         }
+    }
+
+    #[test]
+    fn le_contexte_d_office_ne_depasse_pas_celui_du_modele() {
+        assert_eq!(contexte_d_office(None), 65_536);
+        assert_eq!(contexte_d_office(Some(8192)), 8192);
+        assert_eq!(contexte_d_office(Some(1_000_000)), 65_536);
     }
 
     #[test]

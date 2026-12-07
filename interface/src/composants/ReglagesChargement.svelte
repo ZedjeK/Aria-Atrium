@@ -24,7 +24,7 @@
   const TAILLES = [4096, 8192, 16384, 32768, 50176, 65536, 131072];
 
   let chemin = $state('');
-  let contexte = $state(8192);
+  let contexte = $state(65536);
   let reglage = $state<Chargement>({ ...AUTOMATIQUE });
   const choisi = $derived(modele.liste.find((m) => m.chemin === chemin) ?? null);
   const tailles = $derived([...new Set([...TAILLES, contexte])].sort((a, b) => a - b));
@@ -35,7 +35,7 @@
     try {
       const lu = await lireReglageModele(nouveau);
       if (chemin !== nouveau) return;
-      contexte = lu.contexte ?? 8192;
+      contexte = lu.contexte;
       reglage = lu.chargement;
     } catch (e) {
       signaler(messageErreur(e), true);

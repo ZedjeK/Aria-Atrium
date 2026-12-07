@@ -27,6 +27,7 @@ sont dans `docs/releases/`.
 - Le MEMOIRE.md du dossier de travail est donné au modèle comme notes du projet.
 - Artefacts : le modèle fabrique des pages interactives, montrées dans un cadre isolé.
 - Réglages : chargement par modèle, presets modifiables, instructions permanentes.
+- Contexte d'office à 65 536 (au plus celui du modèle), au lieu de 8 192.
 - Reprise de la 0.27 au premier lancement : conversations, presets, modèle par défaut, contexte par modèle.
 - La page « Conversations » prend toute la fenêtre ; liste et panneau droit redimensionnables.
 - Copier une réponse ou un bloc de code, régénérer, corriger la dernière question, changer de modèle sous la saisie.

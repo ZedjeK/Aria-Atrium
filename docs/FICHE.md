@@ -172,7 +172,8 @@ Page « Réglages » (les « Paramètres » du socle restent à l'appli elle-mê
   dupliquer, modifier, supprimer, avec graine et pénalité de répétition. Une copie est faite avant chaque changement.
 
 Mesuré le 2026-12-08 sur Qwen4-35B-A3B IQ3_XXS et une carte de 16 Go : la carte reste occupée à 14 Go environ de 8 192
-à 65 536 tokens de contexte, et la réponse passe d'environ 71 à 64 tokens par seconde.
+à 65 536 tokens de contexte, et la réponse passe d'environ 71 à 64 tokens par seconde. D'où le contexte d'office
+d'un modèle jamais réglé : 65 536, borné à ce que le modèle annonce (non mesuré sur les autres modèles).
 
 ## Interface
 

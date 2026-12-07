@@ -384,9 +384,11 @@ pub fn charger_modele(
         },
     )
     .ok_or_else(|| "le moteur installé est introuvable".to_owned())?;
-    // 0 : le contexte retenu pour ce modèle, sinon 8 192. Un choix explicite est retenu pour la prochaine fois.
+    // 0 : le contexte retenu pour ce modèle, sinon celui d'office. Un choix explicite est retenu pour la prochaine fois.
     let contexte = if contexte == 0 {
-        modele.contexte_choisi.unwrap_or(8192)
+        modele
+            .contexte_choisi
+            .unwrap_or_else(|| modeles::contexte_d_office(modele.contexte))
     } else {
         let _verrou = verrou();
         modeles::retenir_contexte(&etat.dossier, &modele.chemin, contexte)?;
@@ -1241,15 +1243,23 @@ pub fn supprimer_artefact(
 /// Les réglages de chargement d'un modèle et son contexte retenu.
 #[derive(Debug, Serialize)]
 pub struct ReglageModele {
-    contexte: Option<u32>,
+    /// Celui qui servira au prochain chargement.
+    contexte: u32,
     chargement: Chargement,
 }
 
 #[tauri::command(async)]
 pub fn lire_reglage_modele(etat: State<'_, Etat>, chemin: String) -> Result<ReglageModele, String> {
     let reglages = modeles::reglages(&etat.dossier)?;
+    let maximum = inventaire(&etat.dossier)?
+        .modeles
+        .into_iter()
+        .find(|m| m.chemin == chemin)
+        .and_then(|m| m.contexte);
     Ok(ReglageModele {
-        contexte: reglages.contexte(&chemin),
+        contexte: reglages
+            .contexte(&chemin)
+            .unwrap_or_else(|| modeles::contexte_d_office(maximum)),
         chargement: reglages.chargement(&chemin),
     })
 }
