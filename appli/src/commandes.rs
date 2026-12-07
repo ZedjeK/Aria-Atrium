@@ -24,7 +24,7 @@ use crate::chargement;
 use crate::conversations::{self, Changement, Conversation};
 use crate::discussion::{self, Morceau};
 use crate::messages::{self, Message, Role};
-use crate::modeles::{self, Modele, Source};
+use crate::modeles::{self, Modele, Source, deplacement};
 use crate::moteurs::publication::{self, LLAMA, MOTEURS, Moteur, PRISM, Publication};
 use crate::moteurs::{self, EtatMoteur};
 use crate::presets::{self, Preset};
@@ -602,4 +602,54 @@ pub fn definir_modele_defaut(etat: State<'_, Etat>, chemin: String) -> Result<In
         modeles::definir_defaut(&etat.dossier, &chemin)?;
     }
     inventaire(&etat.dossier)
+}
+
+/// Retire les vieilles versions d'un moteur, sur demande. Une version qu'une autre appli utilise reste.
+#[tauri::command(async)]
+pub fn nettoyer_moteur(etat: State<'_, Etat>, moteur: String) -> Result<EtatMoteurs, String> {
+    let moteur = moteur_nomme(&moteur)?;
+    let commun = Commun::du_profil()?;
+    let choix = moteurs::lire_choix(&etat.dossier)?;
+    let installees = socle::versions(&commun, moteur.id);
+    let mut restes = Vec::new();
+    for version in moteurs::anciennes(&installees, &choix.ecartees(moteur)) {
+        let nom = format!("{} {}", moteur.nom, publication::afficher(moteur, version));
+        match socle::effacer(&commun, "Aria-Pilote", moteur.id, version, false) {
+            Ok(()) => journal::consigner(&etat.dossier, "moteur", &format!("{nom} retiré")),
+            Err(e) => restes.push(format!("{nom} : {e}")),
+        }
+    }
+    etat_des_moteurs(&etat.dossier, restes)
+}
+
+/// Range les modèles de la 0.27 dans le dossier commun, et le dit à la 0.27. Rend le bilan en une phrase.
+#[tauri::command(async)]
+pub fn ranger_modeles(etat: State<'_, Etat>) -> Result<String, String> {
+    // Un modèle chargé tient son fichier ouvert.
+    if actif().1.is_some() {
+        return Err("décharge d'abord le modèle".to_owned());
+    }
+    let commun = Commun::du_profil()?;
+    let profil = std::env::var_os("USERPROFILE")
+        .ok_or_else(|| "le dossier de l'utilisateur est introuvable".to_owned())?;
+    let _verrou = verrou();
+    let _commun = commun.verrouiller("Aria-Pilote")?;
+    let bilan = deplacement::deplacer(&etat.dossier.racine().join("models"), &commun.modeles());
+    modeles::suivre(&etat.dossier, &bilan.deplaces)?;
+    let ancienne = deplacement::dire_a_la_0_27(&etat.dossier, &commun.modeles(), profil.as_ref());
+    let mut phrases = vec![format!(
+        "{} fichier(s) rangé(s) dans le dossier commun",
+        bilan.deplaces.len()
+    )];
+    match ancienne {
+        Ok(true) => phrases.push("la 0.27 connaît le nouveau dossier".to_owned()),
+        Ok(false) => {}
+        Err(e) => phrases.push(format!("la 0.27 n'a pas pu être prévenue : {e}")),
+    }
+    if !bilan.restes.is_empty() {
+        phrases.push(format!("restés en place : {}", bilan.restes.join(" · ")));
+    }
+    let texte = phrases.join(" ; ");
+    journal::consigner(&etat.dossier, "modele", &texte);
+    Ok(texte)
 }

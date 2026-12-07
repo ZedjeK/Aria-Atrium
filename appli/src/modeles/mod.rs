@@ -1,6 +1,7 @@
 //! Les modèles GGUF présents sur le PC, lus là où ils sont : dossier commun des applis Aria, ancien dossier de la
 //! 0.27, LM Studio, et les dossiers que l'utilisateur ajoute. Rien n'y est écrit, déplacé ni supprimé.
 
+pub mod deplacement;
 pub mod gguf;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -124,6 +125,21 @@ pub fn retenir_contexte(dossier: &Dossier, chemin: &str, contexte: u32) -> Resul
 
 pub fn definir_defaut(dossier: &Dossier, chemin: &str) -> Result<(), String> {
     modifier(dossier, |r| r.defaut = Some(chemin.to_owned()))
+}
+
+/// Les réglages suivent les fichiers déplacés : contexte retenu et modèle par défaut.
+pub fn suivre(dossier: &Dossier, deplaces: &[(PathBuf, PathBuf)]) -> Result<(), String> {
+    modifier(dossier, |r| {
+        for (de, vers) in deplaces {
+            let (de, vers) = (de.display().to_string(), vers.display().to_string());
+            if let Some(contexte) = r.contextes.remove(&de) {
+                r.contextes.insert(vers.clone(), contexte);
+            }
+            if r.defaut.as_deref() == Some(de.as_str()) {
+                r.defaut = Some(vers);
+            }
+        }
+    })
 }
 
 /// Les dossiers où chercher : les trois connus, puis ceux de l'utilisateur.
@@ -306,6 +322,18 @@ mod tests {
                     .is_some_and(|p| p.contains("1 morceau"))
         );
         assert!(modeles[1].probleme.is_some());
+    }
+
+    #[test]
+    fn les_reglages_suivent_un_modele_deplace() {
+        let temp = tempfile::tempdir().unwrap();
+        let dossier = Dossier::a(temp.path());
+        retenir_contexte(&dossier, "ancien", 50176).unwrap();
+        definir_defaut(&dossier, "ancien").unwrap();
+        suivre(&dossier, &[("ancien".into(), "neuf".into())]).unwrap();
+        let r = reglages(&dossier).unwrap();
+        assert_eq!((r.contexte("neuf"), r.contexte("ancien")), (Some(50176), None));
+        assert_eq!(r.defaut(), Some("neuf"));
     }
 
     #[test]

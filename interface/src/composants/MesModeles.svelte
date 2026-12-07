@@ -6,6 +6,7 @@
   import {
     ASavoir,
     Bouton,
+    Dialogue,
     Panneau,
     TacheEnCours,
     choisirDossier,
@@ -17,6 +18,7 @@
     ajouterDossierModeles,
     definirModeleDefaut,
     listerModeles,
+    rangerModeles,
     retirerDossierModeles,
     type Inventaire,
     type Modele,
@@ -44,6 +46,24 @@
     }
   }
 
+  /** Les modèles encore dans le dossier de la 0.27, qui est aussi celui des données de l'appli. */
+  const anciens = $derived(inventaire?.modeles.filter((m) => m.source === 'Pilote 0.27') ?? []);
+  let confirmer = $state(false);
+  let rangement = $state('');
+
+  async function ranger() {
+    confirmer = false;
+    occupe = true;
+    try {
+      rangement = await rangerModeles();
+    } catch (e) {
+      signaler(messageErreur(e), true);
+    } finally {
+      occupe = false;
+    }
+    await faire(listerModeles);
+  }
+
   async function ajouter() {
     try {
       const chemin = await choisirDossier('Choisir un dossier de modèles');
@@ -65,7 +85,7 @@
   });
 </script>
 
-<ASavoir>Tes modèles sont lus là où ils sont : rien n'est copié, déplacé ni supprimé.</ASavoir>
+<ASavoir>Tes modèles sont lus là où ils sont : rien n'est déplacé sans ton accord, et rien n'est supprimé.</ASavoir>
 
 <Panneau titre={inventaire ? `Mes modèles (${inventaire.modeles.length})` : 'Mes modèles'} accentue>
   {#if !inventaire}
@@ -130,6 +150,36 @@
   </div>
 </Panneau>
 
+{#if anciens.length > 0}
+  <Panneau titre="Modèles encore dans la 0.27">
+    <p>
+      {anciens.length} modèle(s), {octetsLisibles(anciens.reduce((total, m) => total + m.taille, 0))}, sont dans le dossier
+      de données de Pilote : désinstaller en effaçant les données les emporterait.
+    </p>
+    <div class="actions">
+      <Bouton desactive={occupe} onclick={() => (confirmer = true)}>Ranger dans le dossier commun</Bouton>
+    </div>
+  </Panneau>
+{/if}
+{#if rangement}<p class="discret" role="status">{rangement}</p>{/if}
+
+{#if confirmer}
+  <Dialogue titre="Ranger les modèles dans le dossier commun" fermer={() => (confirmer = false)}>
+    <ASavoir>Ferme d'abord la 0.27 si elle tourne : un fichier ouvert ne se déplace pas.</ASavoir>
+    <Panneau titre="Ce qui va se passer" accentue>
+      <ul class="liste-simple">
+        <li>Les fichiers de <span class="code">models\</span> de la 0.27 vont dans <span class="code">.Aria\modeles</span>.</li>
+        <li>Le nouveau dossier est ajouté aux réglages de la 0.27, après une copie : elle retrouve ses modèles.</li>
+        <li>Rien n'est supprimé, et aucun fichier déjà là n'est remplacé.</li>
+      </ul>
+    </Panneau>
+    {#snippet pied()}
+      <Bouton genre="discret" onclick={() => (confirmer = false)}>Annuler</Bouton>
+      <Bouton genre="principal" onclick={() => void ranger()}>Ranger</Bouton>
+    {/snippet}
+  </Dialogue>
+{/if}
+
 {#if inventaire}
   <Panneau titre="Dossiers de modèles">
     <ul class="dossiers">
@@ -157,6 +207,12 @@
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+
+  .liste-simple {
+    gap: 6px;
+    padding-left: 18px;
+    list-style: disc;
   }
 
   .modeles li {

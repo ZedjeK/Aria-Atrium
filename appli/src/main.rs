@@ -57,7 +57,9 @@ fn main() {
             commandes::envoyer_message,
             commandes::arreter_reponse,
             commandes::lire_presets,
-            commandes::definir_modele_defaut
+            commandes::definir_modele_defaut,
+            commandes::nettoyer_moteur,
+            commandes::ranger_modeles
         ],
     );
     // La 0.27 range ses données dans le `data\` du même dossier : le socle le copie avant la reprise, une seule fois.

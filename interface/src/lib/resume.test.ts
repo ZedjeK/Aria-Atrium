@@ -10,6 +10,7 @@ const moteur = (id: string, situation: Situation, taille: number | null = 10): E
   publiee: null,
   taille,
   situation,
+  anciennes: [],
 });
 const etat = (majAuLancement: boolean, ...moteurs: EtatMoteur[]): EtatMoteurs => ({
   majAuLancement,

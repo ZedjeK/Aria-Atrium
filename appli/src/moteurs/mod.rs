@@ -106,6 +106,17 @@ pub fn en_service(installees: &[Version], ecartees: &[Version]) -> Option<Versio
         .max()
 }
 
+/// Les versions que le ménage peut retirer : plus anciennes que la précédente. La version en service, celle à laquelle
+/// « Revenir » ramène et toute version plus récente (écartée, donc reprenable) restent.
+pub fn anciennes(installees: &[Version], ecartees: &[Version]) -> Vec<Version> {
+    let Some(actuelle) = en_service(installees, ecartees) else {
+        return Vec::new();
+    };
+    let plus_vieilles: Vec<Version> = installees.iter().copied().filter(|v| *v < actuelle).collect();
+    let garde = en_service(&plus_vieilles, ecartees).unwrap_or(actuelle);
+    plus_vieilles.into_iter().filter(|v| *v < garde).collect()
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Situation {
@@ -134,6 +145,8 @@ pub struct EtatMoteur {
     /// Ce qu'il faudrait télécharger, en octets.
     pub taille: Option<u64>,
     pub situation: Situation,
+    /// Les versions que le ménage retirerait.
+    pub anciennes: Vec<String>,
 }
 
 pub fn etat(
@@ -165,6 +178,10 @@ pub fn etat(
             .filter(|p| !p.fichiers.is_empty())
             .map(|p| p.fichiers.iter().map(|f| f.taille).sum()),
         situation,
+        anciennes: anciennes(installees, ecartees)
+            .into_iter()
+            .map(|v| afficher(moteur, v))
+            .collect(),
     }
 }
 
@@ -263,6 +280,16 @@ mod tests {
             Situation::VersionMajeure
         );
         assert_eq!(en_service(&[(1, 1, 1), (2, 0, 0)], &[]), Some((1, 1, 1)));
+    }
+
+    #[test]
+    fn le_menage_garde_la_version_en_service_la_precedente_et_les_plus_recentes() {
+        let installees = [(1, 0, 0), (1, 0, 5), (1, 1, 0), (1, 1, 1)];
+        assert_eq!(anciennes(&installees, &[]), vec![(1, 0, 0), (1, 0, 5)]);
+        // Après un retour en arrière, la version écartée reste, et la précédente de la précédente aussi.
+        assert_eq!(anciennes(&installees, &[(1, 1, 1)]), vec![(1, 0, 0)]);
+        assert!(anciennes(&[(1, 1, 1)], &[]).is_empty());
+        assert!(anciennes(&[], &[]).is_empty());
     }
 
     #[test]

@@ -20,3 +20,5 @@ sont dans `docs/releases/`.
 - Reprise de la 0.27 au premier lancement : conversations, presets, modèle par défaut, contexte par modèle.
 - La page « Conversations » prend toute la fenêtre ; liste et panneau droit redimensionnables.
 - Copier une réponse ou un bloc de code, régénérer, corriger la dernière question, changer de modèle sous la saisie.
+- Ranger les modèles de la 0.27 dans le dossier commun, sur accord ; la 0.27 les retrouve.
+- Retirer les anciennes versions des moteurs, sur accord.

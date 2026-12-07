@@ -57,6 +57,7 @@ clic (environ 1,5 Go pour les deux) ; ensuite, les mises à jour s'installent d'
 - **Sans bloquer** : l'appli s'ouvre tout de suite ; le téléchargement se fait en arrière-plan, et la nouvelle version sert au prochain chargement d'un modèle, jamais pendant qu'un modèle tourne.
 - **Contrôles** : taille et SHA-256 annoncés par GitHub, puis essai (le moteur démarre et répond). S'il échoue, la version précédente reste en place.
 - **Retour arrière** : la version précédente est gardée et se remet d'un clic ; elle n'est alors pas réinstallée au lancement suivant.
+- **Ménage** : sur demande, les versions plus anciennes que la précédente sont retirées, sauf celles qu'une autre appli Aria utilise.
 - **Réglage** : « Mettre à jour les moteurs au lancement », coché d'office ; décoché, Pilote signale la nouvelle version et demande avant d'installer.
 - **Hors ligne** : la version en place continue de servir.
 - Chaque mise à jour est notée au journal et annoncée avec son numéro.
@@ -105,7 +106,7 @@ La 0.27 range tout dans le même dossier, `%USERPROFILE%\.Aria-Pilote`, code com
 - **Repris** : contexte réglé par modèle, dossiers de modèles, modèle par défaut (`config.json`), conversations (`data\conversations\`, texte et réflexion), presets (`data\presets.json`) et celui choisi d'office. Copie avant reprise : le socle copie `data\`, l'appli y ajoute `config.json`.
 - **Désinstallation** : effacer les données effacerait aussi la 0.27 et ses modèles, qui sont dans le même dossier. Le README le dit.
 - **Laissés intacts jusqu'à leur version** : personas, fiche « Toi », souvenirs, sauvegardes de l'agent, `mcp.json`, compétences et sous-agents.
-- **Modèles** : lus là où ils sont. La 1.0 propose de les déplacer dans le dossier commun ; rien ne bouge sans accord, et la 0.27 retrouve ensuite ses modèles en ajoutant ce dossier à ses réglages.
+- **Modèles** : lus là où ils sont. La page « Modèles » propose de les ranger dans le dossier commun ; rien ne bouge sans accord, aucun fichier déjà là n'est remplacé, et le dossier est ajouté aux réglages de la 0.27 après une copie de son `config.json`.
 
 ## Connexions sortantes
 
