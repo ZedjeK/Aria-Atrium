@@ -40,6 +40,11 @@ const COMMANDES_APPLI: &[&str] = &[
     "retirer_linux",
     "regler_recherche",
     "installer_recherche",
+    "lister_competences",
+    "activer_competence",
+    "enregistrer_competence",
+    "supprimer_competence",
+    "importer_competence",
 ];
 
 fn main() {

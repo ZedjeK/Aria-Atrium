@@ -8,6 +8,7 @@
 mod agent;
 mod chargement;
 mod commandes;
+mod competences;
 mod conversations;
 mod discussion;
 mod linux;
@@ -74,7 +75,12 @@ fn main() {
             commandes::maj_linux,
             commandes::retirer_linux,
             commandes::regler_recherche,
-            commandes::installer_recherche
+            commandes::installer_recherche,
+            commandes::lister_competences,
+            commandes::activer_competence,
+            commandes::enregistrer_competence,
+            commandes::supprimer_competence,
+            commandes::importer_competence
         ],
     );
     // La 0.27 range ses données dans le `data\` du même dossier : le socle le copie avant la reprise, une seule fois.

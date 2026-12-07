@@ -130,6 +130,18 @@ modèle »). La requête ou l'adresse est montrée avant de partir ; « Toujours
 fermeture. La lecture de page refuse ce PC et le réseau local, à chaque redirection, et rend au plus 8 000 caractères à
 la fois.
 
+## Compétences et mémoire du projet
+
+Des instructions au format `SKILL.md`, dans `skills\<nom>\SKILL.md` du dossier de données ; trois sont livrées
+(`redaction`, `revue-code`, `script-powershell`), et une des tiennes du même nom les remplace. Page « Compétences » :
+créer, importer (le texte est montré avant d'être enregistré), activer, supprimer (avec copie).
+
+Le modèle reçoit la liste des actives (nom et description) et charge celle qui correspond avec `charger_competence`.
+Une demande qui commence par « /nom » reçoit ses instructions, sans que le message gardé change.
+
+Avec un dossier de travail, les 4 000 premiers octets de son `MEMOIRE.md` sont donnés au modèle comme notes du projet,
+pas comme des ordres : chaque action reste soumise aux mêmes accords.
+
 ## Interface
 
 Habillage et formes du socle. Organisation propre à Pilote :

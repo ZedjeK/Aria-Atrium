@@ -21,7 +21,7 @@ on en est ; il se met à jour à chaque lot.
 | 2. Commandes Windows | PowerShell dans le dossier de travail, accord à chaque commande, arrêt : fait. Restent la sortie en direct et les onglets « Terminal » et « Arrière-plan » | en partie | des essais |
 | 3. Linux isolé | Distribution WSL créée par Pilote, disques Windows non montés ; commandes sans accord et sans réseau à l'intérieur, fichiers passés explicitement ; mise à jour à chaque ouverture | fait, à essayer | des essais |
 | 4. Recherche web | SearXNG installé à la demande dans la distribution (non embarqué : licence AGPL), lecture d'une page, accord par requête avec « Toujours ici » | fait, à essayer | des essais |
-| 5. Compétences et artefacts | `SKILL.md` (créer, importer, appliquer avec « / »), artefacts isolés du réseau et des fichiers, mémoire de projet | à faire | des essais |
+| 5. Compétences et artefacts | `SKILL.md` (créer, importer, appliquer avec « / ») et mémoire de projet : fait. Restent les artefacts isolés du réseau et des fichiers | en partie | des essais |
 | 6. Extensions MCP | Serveurs déclarés, accord par outil, jetons chiffrés par DPAPI | à faire | tes serveurs à brancher |
 | 7. Réglages complets | Modèle (contexte, couches, échantillonnage, presets modifiables), agent (accords, limite d'étapes, instructions), recherche, voix, serveur local compatible OpenAI | à faire | ce que tu veux voir en premier |
 | 8. Voix | Dictée (whisper.cpp) et lecture en français ; licences à vérifier avant d'embarquer quoi que ce soit | à faire | accord pour les modèles téléchargés |

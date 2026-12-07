@@ -21,6 +21,8 @@
   import { nomDossier } from '../lib/agent';
   import { annulerCorrection, arreter, chargerPresets, chat, envoyer, ouvrir } from '../lib/chat.svelte';
   import { aMontrer } from '../lib/classement';
+  import { propositions } from '../lib/competences';
+  import { chargerCompetences, competences } from '../lib/competences.svelte';
   import { LISTE, POIGNEE, VOLET, ajuster, borner, retenir } from '../lib/largeurs';
   import { charger, lireListe, modele, relire } from '../lib/modele.svelte';
   import { vue } from '../lib/vue.svelte';
@@ -54,6 +56,13 @@
   }
 
   const pret = $derived(modele.charge?.pret === true);
+  const proposees = $derived(propositions(chat.saisie, competences.liste));
+  let zone = $state<HTMLTextAreaElement | null>(null);
+
+  function choisir(nom: string) {
+    chat.saisie = `/${nom} `;
+    zone?.focus();
+  }
 
   $effect(() => void ouvrir(courante?.id ?? null));
 
@@ -105,6 +114,13 @@
   }
 
   function clavier(evenement: KeyboardEvent) {
+    // Tab complète la première compétence proposée.
+    const premiere = proposees[0];
+    if (evenement.key === 'Tab' && !evenement.shiftKey && premiere) {
+      evenement.preventDefault();
+      choisir(premiere.nom);
+      return;
+    }
     // Entrée envoie, Maj+Entrée va à la ligne ; pendant la composition d'un accent, la touche reste au système.
     if (evenement.key !== 'Enter' || evenement.shiftKey || evenement.isComposing) return;
     evenement.preventDefault();
@@ -118,6 +134,7 @@
 
   onMount(() => {
     void chargerPresets();
+    chargerCompetences().catch((e: unknown) => signaler(messageErreur(e), true));
     void relire();
     if (modele.liste.length === 0) void lireListe();
     listerConversations()
@@ -167,12 +184,25 @@
     <Fil />
 
     <Panneau titre="Ta demande" accentue={!chat.accord}>
+      {#if proposees.length > 0}
+        <ul class="competences" aria-label="Compétences">
+          {#each proposees as c (c.nom)}
+            <li>
+              <button type="button" onclick={() => choisir(c.nom)}>
+                <span class="code">/{c.nom}</span>
+                <span>{c.description}</span>
+              </button>
+            </li>
+          {/each}
+        </ul>
+      {/if}
       <textarea
+        bind:this={zone}
         aria-label="Ta demande"
         rows="3"
         bind:value={chat.saisie}
         onkeydown={clavier}
-        placeholder={pret ? 'Écris ta demande, Entrée pour envoyer' : 'Charge un modèle pour discuter'}
+        placeholder={pret ? 'Écris ta demande, ou / pour une compétence' : 'Charge un modèle pour discuter'}
       ></textarea>
       {#if chat.correction}
         <p class="correction">
@@ -312,6 +342,39 @@
     color: var(--texte);
     font: inherit;
     resize: none;
+  }
+
+  .competences {
+    max-height: 22vh;
+    margin: 0 0 6px;
+    overflow: auto;
+    padding: 0;
+    border: 1px solid var(--ligne);
+    list-style: none;
+  }
+
+  .competences button {
+    display: flex;
+    gap: 10px;
+    width: 100%;
+    padding: 5px 10px;
+    border: 0;
+    background: var(--fond);
+    color: var(--texte-2);
+    font-size: 12.5px;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .competences button:hover,
+  .competences button:focus-visible {
+    background: var(--panneau);
+    color: var(--texte);
+  }
+
+  .competences .code {
+    color: var(--cyan);
+    white-space: nowrap;
   }
 
   .travail-de {

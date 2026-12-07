@@ -28,6 +28,7 @@ use crate::agent::modifications::{self, Modification};
 use crate::agent::outils::DemandeWeb;
 use crate::agent::{self, Monde, differences, powershell};
 use crate::chargement;
+use crate::competences::{self, Competence};
 use crate::conversations::{self, Changement, Conversation};
 use crate::discussion::{self, Morceau};
 use crate::linux;
@@ -831,7 +832,13 @@ fn repondre_et_garder(
         avec_linux: travail.is_some() && linux::installee(),
         avec_web: choix_linux(dossier).proposer_recherche && web::etat() == Recherche::Prete,
     };
-    agent::derouler(&mut monde, fil, preset, travail.as_ref())?;
+    agent::derouler(
+        &mut monde,
+        fil,
+        preset,
+        travail.as_ref(),
+        &competences::lister(dossier),
+    )?;
     // Le disque fait foi : une réponse vide en régénérant laisse l'ancienne.
     let _verrou = verrou();
     messages::lire(dossier, id)
@@ -1105,4 +1112,52 @@ pub fn retirer_linux(etat: State<'_, Etat>) -> Result<EtatLinux, String> {
     web::oublier();
     journal::consigner(&etat.dossier, "linux", "Linux isolé retiré");
     Ok(etat_du_linux(&etat.dossier))
+}
+
+#[tauri::command(async)]
+pub fn lister_competences(etat: State<'_, Etat>) -> Vec<Competence> {
+    competences::lister(&etat.dossier)
+}
+
+#[tauri::command(async)]
+pub fn activer_competence(
+    etat: State<'_, Etat>,
+    nom: String,
+    active: bool,
+) -> Result<Vec<Competence>, String> {
+    competences::activer(&etat.dossier, &nom, active)?;
+    Ok(competences::lister(&etat.dossier))
+}
+
+#[tauri::command(async)]
+pub fn enregistrer_competence(
+    etat: State<'_, Etat>,
+    nom: String,
+    description: String,
+    corps: String,
+    neuve: bool,
+) -> Result<Vec<Competence>, String> {
+    competences::enregistrer(&etat.dossier, &nom, &description, &corps, neuve)?;
+    journal::consigner(&etat.dossier, "competence", &format!("/{nom} enregistrée"));
+    Ok(competences::lister(&etat.dossier))
+}
+
+#[tauri::command(async)]
+pub fn supprimer_competence(etat: State<'_, Etat>, nom: String) -> Result<Vec<Competence>, String> {
+    competences::supprimer(&etat.dossier, &nom)?;
+    journal::consigner(
+        &etat.dossier,
+        "competence",
+        &format!("/{nom} supprimée, copie gardée"),
+    );
+    Ok(competences::lister(&etat.dossier))
+}
+
+/// Lit le fichier désigné dans la fenêtre « Ouvrir », sans l'enregistrer.
+#[tauri::command(async)]
+pub fn importer_competence(app: AppHandle, chemin: PathBuf) -> Result<Competence, String> {
+    if !fichiers::accorde(&app, &chemin) {
+        return Err("choisis ce fichier dans la fenêtre « Ouvrir »".to_owned());
+    }
+    competences::importer(&chemin)
 }
