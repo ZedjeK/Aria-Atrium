@@ -4,6 +4,7 @@
 -->
 <script lang="ts">
   import { Panneau, SousOnglets, type Identite } from 'aria-interface';
+  import { chat } from '../lib/chat.svelte';
   import { modele } from '../lib/modele.svelte';
   import { moteurs } from '../lib/moteurs.svelte';
 
@@ -18,6 +19,7 @@
     { id: 'plan', titre: 'Plan' },
   ];
   let onglet = $state('environnement');
+  const enAttente = $derived(modele.charge ? [] : (moteurs.etat?.moteurs ?? []));
 </script>
 
 <aside class="volet" aria-label="Panneau de la conversation">
@@ -32,9 +34,12 @@
             <dt>Lancé avec</dt>
             <dd>{modele.charge.moteur}</dd>
             <dt>Contexte</dt>
-            <dd>{modele.charge.contexte.toLocaleString('fr-FR')}</dd>
+            <dd>
+              {chat.occupe === null ? '' : `${chat.occupe.toLocaleString('fr-FR')} / `}{modele.charge.contexte.toLocaleString('fr-FR')}
+            </dd>
           {/if}
-          {#each moteurs.etat?.moteurs ?? [] as moteur (moteur.id)}
+          <!-- Un modèle chargé dit déjà avec quel moteur : la liste des moteurs ne sert qu'avant. -->
+          {#each enAttente as moteur (moteur.id)}
             <dt>{moteur.nom}</dt>
             <dd>{moteur.enService ?? 'pas encore installé'}</dd>
           {/each}

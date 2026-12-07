@@ -20,6 +20,9 @@ const COMMANDES_APPLI: &[&str] = &[
     "etat_modele",
     "charger_modele",
     "decharger_modele",
+    "lire_messages",
+    "envoyer_message",
+    "arreter_reponse",
 ];
 
 fn main() {

@@ -8,6 +8,8 @@
 mod chargement;
 mod commandes;
 mod conversations;
+mod discussion;
+mod messages;
 mod modeles;
 mod moteurs;
 
@@ -48,7 +50,10 @@ fn main() {
                 commandes::retirer_dossier_modeles,
                 commandes::etat_modele,
                 commandes::charger_modele,
-                commandes::decharger_modele
+                commandes::decharger_modele,
+                commandes::lire_messages,
+                commandes::envoyer_message,
+                commandes::arreter_reponse
             ],
         ),
     );

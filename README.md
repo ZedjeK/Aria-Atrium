@@ -13,9 +13,9 @@
 Refonte en cours sur le socle commun des applis Aria. Cette branche ouvre la fenêtre, s'installe, se met à jour,
 et a ses pages Journal et Paramètres. Tu peux créer des conversations et les classer (épingler, ranger en sections,
 renommer, archiver, chercher). La page « Modèles » installe et met à jour les deux moteurs (llama.cpp et le fork de
-PrismML), liste tes modèles GGUF là où ils sont et te laisse ajouter un dossier. Tu peux charger un modèle ; discuter avec lui
-n'est pas encore là : pour t'en servir aujourd'hui, prends
-la version 0.27, sur la branche `main`.
+PrismML), liste tes modèles GGUF là où ils sont et te laisse ajouter un dossier. Tu peux charger un modèle et discuter
+avec lui : réponse au fil de l'eau, réflexion repliée, trois presets. La reprise de tes données de la 0.27 n'est pas
+encore là : pour t'en servir aujourd'hui, prends la version 0.27, sur la branche `main`.
 
 ## Avant de commencer
 

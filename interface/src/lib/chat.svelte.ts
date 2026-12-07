@@ -1,0 +1,70 @@
+// La discussion : le fil affiché et la réponse en cours. Elle continue si l'on change de page ou de conversation.
+import { messageErreur } from 'aria-interface';
+import { arreterReponse, envoyerMessage, lireMessages, type Message } from '../api';
+
+export const chat = $state({
+  /** La conversation dont le fil est affiché. */
+  id: null as number | null,
+  messages: [] as Message[],
+  /** La réponse qui arrive, et sa conversation. */
+  enCours: null as { id: number; demande: string; texte: string; reflexion: string } | null,
+  /** Les tokens du contexte occupés après la dernière réponse. */
+  occupe: null as number | null,
+  preset: 'defaut',
+  erreur: '',
+});
+
+export async function ouvrir(id: number | null): Promise<void> {
+  if (chat.id === id) return;
+  chat.id = id;
+  chat.messages = [];
+  chat.occupe = null;
+  chat.erreur = '';
+  if (id === null) return;
+  try {
+    const lus = await lireMessages(id);
+    if (chat.id === id) chat.messages = lus;
+  } catch (e) {
+    chat.erreur = messageErreur(e);
+  }
+}
+
+/** Envoie la demande ; rend faux si rien n'est parti, pour que la saisie soit gardée. */
+export async function envoyer(id: number, demande: string): Promise<boolean> {
+  if (chat.enCours !== null) return false;
+  chat.erreur = '';
+  chat.enCours = { id, demande, texte: '', reflexion: '' };
+  let parti = false;
+  try {
+    const fil = await envoyerMessage(id, demande, chat.preset, (morceau) => {
+      parti = true;
+      if (!chat.enCours) return;
+      if (morceau.genre === 'texte') chat.enCours.texte += morceau.texte;
+      else if (morceau.genre === 'reflexion') chat.enCours.reflexion += morceau.texte;
+      else chat.occupe = morceau.occupe;
+    });
+    if (chat.id === id) chat.messages = fil;
+    return true;
+  } catch (e) {
+    chat.erreur = messageErreur(e);
+    // La demande a pu être enregistrée avant l'échec : le disque fait foi.
+    try {
+      const fil = await lireMessages(id);
+      parti ||= fil.at(-1)?.contenu === demande;
+      if (chat.id === id) chat.messages = fil;
+    } catch {
+      // L'erreur d'origine est déjà affichée.
+    }
+    return parti;
+  } finally {
+    chat.enCours = null;
+  }
+}
+
+export async function arreter(): Promise<void> {
+  try {
+    await arreterReponse();
+  } catch (e) {
+    chat.erreur = messageErreur(e);
+  }
+}

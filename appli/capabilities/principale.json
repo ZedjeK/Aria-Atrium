@@ -16,6 +16,9 @@
     "allow-retirer-dossier-modeles",
     "allow-etat-modele",
     "allow-charger-modele",
-    "allow-decharger-modele"
+    "allow-decharger-modele",
+    "allow-lire-messages",
+    "allow-envoyer-message",
+    "allow-arreter-reponse"
   ]
 }

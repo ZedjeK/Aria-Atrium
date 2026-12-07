@@ -71,6 +71,10 @@ Au chargement : `llama-server` sans sa page web, clé passée par l'environnemen
 mémoire laissée au moteur. Il est rattaché à un job de Windows et s'arrête avec l'appli. Ce qu'il écrit est dans
 `cache\moteur.log`.
 
+Le chat : les messages sont dans `conversations\<id>.json`. La réponse arrive par un canal Tauri ; la clé du serveur
+ne sort pas du Rust. Les réflexions passées ne sont pas renvoyées au modèle. Le Markdown est découpé puis affiché
+comme du texte, sans HTML injecté ni lien cliquable. Presets repris de la 0.27 : Par défaut, Réflexion, Rapide.
+
 ## Interface
 
 Habillage et formes du socle. Organisation propre à Pilote :

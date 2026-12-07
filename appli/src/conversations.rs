@@ -109,6 +109,24 @@ pub fn creer(dossier: &Dossier, maintenant: u64) -> Result<Conversation, String>
     Ok(conversation)
 }
 
+/// Une conversation neuve prend pour titre le début de sa première demande. Rend vrai si le titre a changé ; une
+/// conversation inconnue est une erreur.
+pub fn titrer_si_neuve(dossier: &Dossier, id: u64, demande: &str) -> Result<bool, String> {
+    let mut index = lire(dossier)?;
+    let conversation = index
+        .conversations
+        .iter_mut()
+        .find(|c| c.id == id)
+        .ok_or_else(|| "cette conversation n'existe plus".to_owned())?;
+    let titre = nettoyer(demande.lines().next().unwrap_or_default(), 60);
+    if conversation.titre != TITRE_NEUF || titre.is_empty() {
+        return Ok(false);
+    }
+    conversation.titre = titre;
+    ecrire(dossier, &index)?;
+    Ok(true)
+}
+
 /// Applique un geste de classement et rend la liste à jour.
 pub fn classer(dossier: &Dossier, id: u64, changement: Changement) -> Result<Vec<Conversation>, String> {
     let mut index = lire(dossier)?;
@@ -260,6 +278,16 @@ mod tests {
         assert!(classer(&dossier, id, Changement::Renommer { titre: " ".into() }).is_err());
         assert!(classer(&dossier, id + 1, Changement::Epingler { valeur: true }).is_err());
         assert_eq!(lister(&dossier).unwrap()[0].titre, TITRE_NEUF);
+    }
+
+    #[test]
+    fn la_premiere_demande_donne_son_titre_a_une_conversation_neuve_seulement() {
+        let (_temp, dossier) = dossier();
+        let id = creer(&dossier, 1).unwrap().id;
+        assert!(titrer_si_neuve(&dossier, id, "  Mon réseau\ndétails").unwrap());
+        assert!(!titrer_si_neuve(&dossier, id, "autre").unwrap());
+        assert_eq!(lister(&dossier).unwrap()[0].titre, "Mon réseau");
+        assert!(titrer_si_neuve(&dossier, id + 1, "x").is_err());
     }
 
     #[test]
