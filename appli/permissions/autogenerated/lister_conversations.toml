@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-lister-conversations"
+description = "Enables the lister_conversations command without any pre-configured scope."
+commands.allow = ["lister_conversations"]
+
+[[permission]]
+identifier = "deny-lister-conversations"
+description = "Denies the lister_conversations command without any pre-configured scope."
+commands.deny = ["lister_conversations"]

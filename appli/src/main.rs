@@ -6,7 +6,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod commandes;
-mod disque;
+mod conversations;
 
 use aria_coeur::fenetre::{self, Appli};
 use aria_coeur::identite::Identite;
@@ -31,7 +31,11 @@ fn main() {
         IDENTITE,
         Appli::new(
             tauri::generate_context!(),
-            tauri::generate_handler![commandes::mesurer_disque, commandes::essayer_tache_longue],
+            tauri::generate_handler![
+                commandes::lister_conversations,
+                commandes::creer_conversation,
+                commandes::classer_conversation
+            ],
         ),
     );
 }

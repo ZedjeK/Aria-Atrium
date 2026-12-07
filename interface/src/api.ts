@@ -3,13 +3,28 @@
 // appli\capabilities\principale.json.
 import { invoke } from '@tauri-apps/api/core';
 
-/** Place libre et taille du disque, en octets. */
-export interface Espace {
-  libre: number;
-  total: number;
+/** Une conversation et son classement (appli\src\conversations.rs). */
+export interface Conversation {
+  id: number;
+  titre: string;
+  section: string | null;
+  epinglee: boolean;
+  archivee: boolean;
+  /** Millisecondes depuis 1970. */
+  creee: number;
 }
 
-export const mesurerDisque = (): Promise<Espace> => invoke<Espace>('mesurer_disque');
+/** Un geste de classement. */
+export type Changement =
+  | { action: 'epingler'; valeur: boolean }
+  | { action: 'archiver'; valeur: boolean }
+  | { action: 'renommer'; titre: string }
+  | { action: 'ranger'; section: string | null };
 
-/** Exemple à retirer : une tâche de 10 secondes, pour vérifier la progression et l'annulation pendant la recette. */
-export const essayerTacheLongue = (): Promise<string> => invoke<string>('essayer_tache_longue');
+export const listerConversations = (): Promise<Conversation[]> => invoke<Conversation[]>('lister_conversations');
+
+export const creerConversation = (): Promise<Conversation> => invoke<Conversation>('creer_conversation');
+
+/** Rend la liste à jour. */
+export const classerConversation = (id: number, changement: Changement): Promise<Conversation[]> =>
+  invoke<Conversation[]>('classer_conversation', { id, changement });
