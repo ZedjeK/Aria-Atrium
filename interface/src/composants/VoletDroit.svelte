@@ -82,7 +82,7 @@
       <Panneau titre="Dossier de travail">
         {#if travail}
           <p class="code">{travail}</p>
-          <p>L'agent lit ce dossier librement ; chaque écriture attend ton accord.</p>
+          <p>L'agent lit ce dossier librement ; chaque écriture et chaque commande attendent ton accord.</p>
         {:else}
           <p>Aucun : le modèle discute, sans toucher à tes fichiers.</p>
         {/if}

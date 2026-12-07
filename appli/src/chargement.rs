@@ -169,7 +169,7 @@ fn extraire_raison(texte: &str) -> String {
 /// Rattache le moteur au job de l'appli, que Windows ferme avec elle en arrêtant ce qu'il contient.
 #[cfg(windows)]
 #[allow(unsafe_code)]
-fn rattacher(enfant: &Child) -> Result<(), String> {
+pub fn rattacher(enfant: &Child) -> Result<(), String> {
     use std::os::windows::io::AsRawHandle;
     use std::sync::OnceLock;
 
@@ -209,7 +209,7 @@ fn rattacher(enfant: &Child) -> Result<(), String> {
 }
 
 #[cfg(not(windows))]
-fn rattacher(_enfant: &Child) -> Result<(), String> {
+pub fn rattacher(_enfant: &Child) -> Result<(), String> {
     Ok(())
 }
 

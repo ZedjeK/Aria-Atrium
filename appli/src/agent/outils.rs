@@ -31,6 +31,8 @@ pub struct Etape {
 pub enum Action {
     /// Le résultat d'une lecture, ou d'un plan noté.
     Reponse(String),
+    /// Une commande PowerShell à faire accepter.
+    Commande(String),
     Ecriture {
         fichier: PathBuf,
         nom: String,
@@ -83,6 +85,12 @@ pub fn definitions() -> Value {
             "Remplace un passage d'un fichier. L'ancien passage doit y figurer exactement une fois. L'utilisateur doit accepter.",
             json!({ "chemin": chemin, "ancien": texte("Le passage à remplacer, recopié exactement"), "nouveau": texte("Le passage qui le remplace") }),
             &["chemin", "ancien", "nouveau"],
+        ),
+        fonction(
+            "executer_commande",
+            "Exécute une commande PowerShell sur Windows, dans le dossier de travail, et rend sa sortie. L'utilisateur doit accepter chaque commande. Pas de commande qui attend une saisie.",
+            json!({ "commande": texte("La commande PowerShell") }),
+            &["commande"],
         ),
         fonction(
             "noter_plan",
@@ -295,6 +303,11 @@ pub fn preparer(travail: &Travail, nom: &str, arguments: &str) -> Result<Action,
                     n => Err(format!("passage présent {n} fois : donne plus de lignes autour")),
                 }
             })
+        }
+        "executer_commande" => {
+            let commande = argument(&arguments, "commande")?;
+            super::powershell::verifier(commande)?;
+            Ok(Action::Commande(commande.to_owned()))
         }
         "noter_plan" => {
             let etapes: Vec<Etape> =

@@ -88,7 +88,9 @@ dossier qui contient l'un d'eux. Les noms donnés par le modèle sont relatifs ;
 une jonction, est refusé.
 
 Outils : lister, lire, chercher (libres) ; écrire, modifier (accord, ou « Toujours ici » jusqu'à la fermeture) ;
-noter un plan. Pas de commande ni de réseau. Avant chaque écriture, l'état d'avant va dans les sauvegardes ;
+noter un plan ; exécuter une commande PowerShell (accord à chaque fois, jamais « Toujours »). La commande passe encodée
+(ce qui s'exécute est ce qui est montré ; les caractères invisibles sont refusés), sans profil, dans le dossier de
+travail mais sans y être enfermée, arrêtée avec ses processus au bout de cinq minutes ou sur « Arrêter ». Avant chaque écriture, l'état d'avant va dans les sauvegardes ;
 annuler ne remet que si le fichier n'a pas changé depuis, et ne supprime rien sans copie. Au plus 25 étapes par
 demande.
 

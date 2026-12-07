@@ -206,6 +206,8 @@ export interface Accord {
   nom: string;
   nouveau: boolean;
   lignes: { signe: string; texte: string }[];
+  /** La commande à exécuter, quand ce n'est pas une écriture. */
+  commande: string | null;
 }
 
 export const lireAccord = (): Promise<Accord | null> => invoke<Accord | null>('lire_accord');
