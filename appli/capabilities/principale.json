@@ -45,6 +45,12 @@
     "allow-lister-artefacts",
     "allow-source-artefact",
     "allow-supprimer-artefact",
+    "allow-lire-reglage-modele",
+    "allow-enregistrer-reglage-modele",
+    "allow-enregistrer-preset",
+    "allow-supprimer-preset",
+    "allow-choisir-preset",
+    "allow-enregistrer-instructions",
     "core:window:allow-is-minimized"
   ]
 }

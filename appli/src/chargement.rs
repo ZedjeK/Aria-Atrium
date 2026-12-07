@@ -22,6 +22,8 @@ pub struct Demande {
     /// Le fichier de vision rangé à côté du modèle, s'il y en a un.
     pub vision: Option<PathBuf>,
     pub contexte: u32,
+    /// Les réglages choisis pour ce modèle, déjà en arguments.
+    pub reglages: Vec<String>,
     /// Ce que le moteur écrit, réécrit à chaque chargement.
     pub journal: PathBuf,
 }
@@ -60,6 +62,7 @@ pub fn arguments(demande: &Demande) -> Vec<OsString> {
         "--no-slots".into(),
         "--offline".into(),
     ];
+    arguments.extend(demande.reglages.iter().map(OsString::from));
     if let Some(vision) = &demande.vision {
         arguments.push("--mmproj".into());
         arguments.push(vision.clone().into());
@@ -223,6 +226,7 @@ mod tests {
             modele: PathBuf::from("modele.gguf"),
             vision,
             contexte: 8192,
+            reglages: Vec::new(),
             journal: PathBuf::from("j.log"),
         }
     }

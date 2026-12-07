@@ -35,6 +35,7 @@ use crate::discussion::{self, Morceau};
 use crate::linux;
 use crate::linux::web::{self, Recherche};
 use crate::messages::{self, Message, Role};
+use crate::modeles::chargement_regle::Chargement;
 use crate::modeles::{self, Modele, Source, deplacement};
 use crate::moteurs::publication::{self, LLAMA, MOTEURS, Moteur, PRISM, Publication};
 use crate::moteurs::{self, EtatMoteur};
@@ -392,7 +393,11 @@ pub fn charger_modele(
         contexte
     }
     .clamp(512, 1_048_576);
+    let reglages = modeles::reglages(&etat.dossier)?
+        .chargement(&modele.chemin)
+        .arguments();
     let demande = chargement::Demande {
+        reglages,
         moteur: dossier_moteur,
         vision: chargement::vision_de(modele.chemin.as_ref()),
         modele: modele.chemin.clone().into(),
@@ -616,6 +621,8 @@ struct Reel<'a> {
     avec_linux: bool,
     /// La recherche web est prête et proposée : lu une fois par demande.
     avec_web: bool,
+    /// Les instructions permanentes, lues avec les presets.
+    instructions: String,
 }
 
 impl Reel<'_> {
@@ -696,6 +703,10 @@ impl Monde for Reel<'_> {
         })?;
         journal::consigner(self.dossier, "agent", "une commande exécutée, avec accord");
         Ok(sortie)
+    }
+
+    fn instructions(&self) -> &str {
+        &self.instructions
     }
 
     fn artefacts(&self) -> bool {
@@ -849,6 +860,7 @@ fn repondre_et_garder(
         remplace: envoi == Envoi::Regenerer,
         avec_linux: travail.is_some() && linux::installee(),
         avec_web: choix_linux(dossier).proposer_recherche && web::etat() == Recherche::Prete,
+        instructions: presets::lire(dossier)?.instructions,
     };
     agent::derouler(
         &mut monde,
@@ -1224,4 +1236,60 @@ pub fn supprimer_artefact(
     artefacts::supprimer(&etat.dossier, numero)?;
     journal::consigner(&etat.dossier, "artefact", "un artefact supprimé, copie gardée");
     montres(&app, &etat.dossier)
+}
+
+/// Les réglages de chargement d'un modèle et son contexte retenu.
+#[derive(Debug, Serialize)]
+pub struct ReglageModele {
+    contexte: Option<u32>,
+    chargement: Chargement,
+}
+
+#[tauri::command(async)]
+pub fn lire_reglage_modele(etat: State<'_, Etat>, chemin: String) -> Result<ReglageModele, String> {
+    let reglages = modeles::reglages(&etat.dossier)?;
+    Ok(ReglageModele {
+        contexte: reglages.contexte(&chemin),
+        chargement: reglages.chargement(&chemin),
+    })
+}
+
+/// Retenu pour le prochain chargement de ce modèle.
+#[tauri::command(async)]
+pub fn enregistrer_reglage_modele(
+    etat: State<'_, Etat>,
+    chemin: String,
+    contexte: u32,
+    chargement: Chargement,
+) -> Result<(), String> {
+    let _verrou = verrou();
+    modeles::retenir_contexte(&etat.dossier, &chemin, contexte.clamp(512, 1_048_576))?;
+    modeles::retenir_chargement(&etat.dossier, &chemin, chargement)
+}
+
+#[tauri::command(async)]
+pub fn enregistrer_preset(etat: State<'_, Etat>, preset: Preset) -> Result<presets::Presets, String> {
+    let _verrou = verrou();
+    presets::enregistrer(&etat.dossier, preset)
+}
+
+#[tauri::command(async)]
+pub fn supprimer_preset(etat: State<'_, Etat>, id: String) -> Result<presets::Presets, String> {
+    let _verrou = verrou();
+    presets::supprimer(&etat.dossier, &id)
+}
+
+#[tauri::command(async)]
+pub fn choisir_preset(etat: State<'_, Etat>, id: String) -> Result<presets::Presets, String> {
+    let _verrou = verrou();
+    presets::choisir_defaut(&etat.dossier, &id)
+}
+
+#[tauri::command(async)]
+pub fn enregistrer_instructions(
+    etat: State<'_, Etat>,
+    instructions: String,
+) -> Result<presets::Presets, String> {
+    let _verrou = verrou();
+    presets::ecrire_instructions(&etat.dossier, &instructions)
 }

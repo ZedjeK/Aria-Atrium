@@ -48,6 +48,12 @@ const COMMANDES_APPLI: &[&str] = &[
     "lister_artefacts",
     "source_artefact",
     "supprimer_artefact",
+    "lire_reglage_modele",
+    "enregistrer_reglage_modele",
+    "enregistrer_preset",
+    "supprimer_preset",
+    "choisir_preset",
+    "enregistrer_instructions",
 ];
 
 fn main() {

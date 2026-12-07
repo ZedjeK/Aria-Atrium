@@ -162,6 +162,18 @@ La fenêtre gagne pour cela `frame-src asset:` et le protocole de fichiers de Ta
 fermé : WebRTC, que ces politiques ne gouvernent pas. La page le retire avant de s'exécuter, mais un script décidé peut
 le retrouver.
 
+## Réglages
+
+Page « Réglages » (les « Paramètres » du socle restent à l'appli elle-même).
+
+- **Chargement**, par modèle : contexte, couches sur la carte, experts MoE en mémoire vive, Flash Attention, cache K/V,
+  fils, lot. Un champ vide laisse le moteur décider ; aucun argument libre n'est possible. Gardés dans `modeles.json`.
+- **Réponses** : instructions permanentes (4 000 caractères), données au modèle à chaque conversation ; presets à
+  dupliquer, modifier, supprimer, avec graine et pénalité de répétition. Une copie est faite avant chaque changement.
+
+Mesuré le 2026-12-08 sur Qwen4-35B-A3B IQ3_XXS et une carte de 16 Go : la carte reste occupée à 14 Go environ de 8 192
+à 65 536 tokens de contexte, et la réponse passe d'environ 71 à 64 tokens par seconde.
+
 ## Interface
 
 Habillage et formes du socle. Organisation propre à Pilote :
