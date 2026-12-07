@@ -67,6 +67,10 @@ Les GGUF sont cherchés dans `%USERPROFILE%\.Aria\modeles`, dans l'ancien `model
 LM Studio et dans les dossiers ajoutés (gardés dans `modeles.json`). Lecture seule. Le moteur se lit dans l'en-tête :
 des poids de type 100 et plus ne sont lus que par le fork de PrismML.
 
+Au chargement : `llama-server` sans sa page web, clé passée par l'environnement, répartition carte graphique et
+mémoire laissée au moteur. Il est rattaché à un job de Windows et s'arrête avec l'appli. Ce qu'il écrit est dans
+`cache\moteur.log`.
+
 ## Interface
 
 Habillage et formes du socle. Organisation propre à Pilote :

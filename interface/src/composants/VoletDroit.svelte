@@ -4,6 +4,7 @@
 -->
 <script lang="ts">
   import { Panneau, SousOnglets, type Identite } from 'aria-interface';
+  import { modele } from '../lib/modele.svelte';
   import { moteurs } from '../lib/moteurs.svelte';
 
   interface Props {
@@ -26,7 +27,13 @@
       <Panneau titre="Modèle">
         <dl>
           <dt>Nom</dt>
-          <dd>aucun</dd>
+          <dd>{modele.charge?.nom ?? 'aucun'}</dd>
+          {#if modele.charge}
+            <dt>Lancé avec</dt>
+            <dd>{modele.charge.moteur}</dd>
+            <dt>Contexte</dt>
+            <dd>{modele.charge.contexte.toLocaleString('fr-FR')}</dd>
+          {/if}
           {#each moteurs.etat?.moteurs ?? [] as moteur (moteur.id)}
             <dt>{moteur.nom}</dt>
             <dd>{moteur.enService ?? 'pas encore installé'}</dd>
@@ -67,7 +74,7 @@
 
   dl {
     display: grid;
-    grid-template-columns: auto 1fr;
+    grid-template-columns: auto minmax(0, 1fr);
     gap: 4px 14px;
     margin: 0;
   }
@@ -79,6 +86,7 @@
   dd {
     margin: 0;
     text-align: right;
+    overflow-wrap: anywhere;
   }
 
   p {

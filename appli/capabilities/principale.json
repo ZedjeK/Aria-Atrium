@@ -13,6 +13,9 @@
     "allow-regler-maj-moteurs",
     "allow-lister-modeles",
     "allow-ajouter-dossier-modeles",
-    "allow-retirer-dossier-modeles"
+    "allow-retirer-dossier-modeles",
+    "allow-etat-modele",
+    "allow-charger-modele",
+    "allow-decharger-modele"
   ]
 }

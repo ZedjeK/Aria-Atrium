@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-etat-modele"
+description = "Enables the etat_modele command without any pre-configured scope."
+commands.allow = ["etat_modele"]
+
+[[permission]]
+identifier = "deny-etat-modele"
+description = "Denies the etat_modele command without any pre-configured scope."
+commands.deny = ["etat_modele"]

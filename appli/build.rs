@@ -17,6 +17,9 @@ const COMMANDES_APPLI: &[&str] = &[
     "lister_modeles",
     "ajouter_dossier_modeles",
     "retirer_dossier_modeles",
+    "etat_modele",
+    "charger_modele",
+    "decharger_modele",
 ];
 
 fn main() {

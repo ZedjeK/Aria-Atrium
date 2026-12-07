@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-charger-modele"
+description = "Enables the charger_modele command without any pre-configured scope."
+commands.allow = ["charger_modele"]
+
+[[permission]]
+identifier = "deny-charger-modele"
+description = "Denies the charger_modele command without any pre-configured scope."
+commands.deny = ["charger_modele"]
