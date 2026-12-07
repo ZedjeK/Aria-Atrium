@@ -5,149 +5,208 @@
 <h1 align="center">Aria Pilote</h1>
 
 <p align="center">
-  <a href="https://github.com/ZedjeK/Aria-Pilote/actions/workflows/tests.yml"><img src="https://github.com/ZedjeK/Aria-Pilote/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
-</p>
-
-<p align="center">
-  Tes modèles d'IA en local, et un agent qui travaille dans tes dossiers sous ton contrôle.<br>
-  Tout se passe sur ton PC : les modèles tournent sur ta carte graphique, rien ne part dans le cloud.<br>
-  Un seul exe, qui range l'appli dans ton dossier utilisateur : rien d'autre à installer.
-</p>
-
-<p align="center">
-  <a href="https://github.com/ZedjeK/Aria-Pilote/releases/latest"><b>Télécharger Aria Pilote</b></a> · <a href="#compiler-soi-même">Compiler</a> · v0.26 · Windows 10/11 x64 · carte NVIDIA conseillée · licence MIT (code d'Aria) / AGPL-3.0 (SearXNG embarqué)
+  Tes modèles d'IA tournent sur ton PC, et tes conversations y restent.
 </p>
 
 ## Ce qu'il fait
 
-| Fonction | Ce que ça fait | Moteur |
-| --- | --- | --- |
-| **Réglages** | Une vraie page, avec la navigation à gauche comme dans Claude Code ou LM Studio : Général (recherche de mises à jour sur GitHub, notifications Windows : tâche terminée, agent qui t'attend, modèle chargé, téléchargement fini), Modèles (modèle par défaut et chargement au démarrage, Mes modèles, Presets, Découvrir, Moteurs, Matériel et optimisation) Agents (Comportement : réglages de départ des nouvelles conversations et limite d'appels d'outils ; Autorisations de tous tes projets ; Compétences et sous-agents ; Hooks ; Serveurs MCP ; Web et navigateur : recherche désactivable, nombre de résultats, langue, SafeSearch, démarrage et arrêt après inactivité de SearXNG, état du navigateur piloté, fermeture, profil vidé, exceptions locales ; Bac à sable : création, suppression, Internet public) et Système (Données : conversations, sauvegardes, journaux, corbeille automatique). Chaque réglage s'enregistre tout seul | |
-| **Modèles locaux** | Trouve tes fichiers GGUF et lit leur en-tête. Dans **Réglages › Mes modèles**, la fiche d'un modèle montre **le fichier** en clair (architecture, couches, têtes d'attention, attention hybride, experts MoE, couche de prédiction multi-tokens, projecteur vision, tirage conseillé par l'auteur…) et **tous ses réglages de chargement**, chacun avec ce qu'il change : moteur, couches sur la carte graphique, experts MoE gardés en RAM, mode de chargement (mmap, verrouillé en RAM), threads, contexte, cache K et cache V séparés (normal, q8_0, q4_0), flash attention, batch et micro-batch, prédiction multi-tokens (MTP : mesurée de 66 à environ 120 tok/s sur Bonsai MTP avec PrismML, instable avec llama.cpp officiel), vision. **💾 Enregistrer** (actif dès qu'un réglage change), **Enregistrer et charger**, **▶ Charger** sans enregistrer, et **↺ Revenir aux réglages par défaut**. En tête de liste, **⚙ Réglages par défaut** vaut pour tous les modèles qui n'ont pas les leurs | llama.cpp |
-| **Optimiser mes modèles** | Dans Réglages › Matériel et optimisation : scan du PC (carte graphique et VRAM, processeur, RAM, avec leur occupation), puis trois choix calculés pour chaque modèle d'après son en-tête GGUF, avec leurs conséquences — **le plus rapide** (16k, cache normal, VRAM laissée libre), **le compromis** (jusqu'à 32k, conseillé) et **le plus de contexte** (autant que la VRAM le permet). Les applications qui occupent la carte graphique sont signalées (elles faussent le calcul). **L'essai réel** charge chaque modèle avec les réglages choisis, mesure la VRAM et la vitesse, descend d'un palier si ça ne tient pas (au moins 0,5 Go laissés libres), puis remet ton modèle comme avant. Rien n'est mémorisé avant « Appliquer » | — |
-| **Bonsai 2 et formats ternaires** | Les fichiers PQ2_0 et PTQ1_0 de PrismML partent tout seuls sur le bon moteur. Si le moteur officiel refuse un fichier, Aria bascule et retient le choix. Dans **Réglages › Moteurs**, « ↻ Vérifier les mises à jour » cherche la dernière build de chaque moteur sur GitHub (seulement à la demande) ; « Mettre à jour » la télécharge en arrière-plan (empreinte SHA-256 vérifiée, refusé tant qu'un modèle tourne sur ce moteur) et garde la version précédente, que « Revenir » remet en place | Fork PrismML de llama.cpp |
-| **Découvrir** | Recherche sur Hugging Face, fichiers d'un dépôt avec leur taille et une estimation « tient sur le GPU / GPU + RAM / trop gros ». Téléchargement avec reprise, vérification SHA-256 et rangement automatique. Un modèle supprimé part à la corbeille | Hugging Face |
-| **Chat** | Réponses en streaming, presets (prompt système, échantillonnage, réflexion activée ou non : la puce 🎛 près de la saisie, gérés dans Réglages › Presets avec une explication sous chaque réglage), réflexion du modèle repliable, Markdown avec blocs de code copiables, historique des conversations. Quand la conversation s'allonge, Aria résume toute seule les anciens échanges avant le prochain message ; la jauge de contexte montre ce seuil, une alerte prévient à son approche, et le bouton 🗜 (ou `/compact`, avec une consigne facultative : « /compact garde les décisions ») compacte à la demande, sans rien effacer de l'historique affiché. **↩ Reprendre d'ici** (sous chacun de tes messages) : la conversation repart de ce message, dont le texte revient dans la saisie ; la suite est mise de côté (copie gardée, 5 reprises au plus par conversation) et **Rétablir** la remet tant que tu n'as rien envoyé de nouveau. Une case, décochée d'office, remet aussi les fichiers que l'agent a modifiés dans la partie retirée (annulation par tâche : versions actuelles à la corbeille, fichiers retouchés depuis laissés tels quels, commandes lancées rappelées car elles ne s'annulent pas) ; une tâche qui a commencé avant ce message n'est jamais annulée à moitié, la case est alors refusée. Les pièces jointes du message d'origine ne reviennent pas (les `@fichier` du texte se relisent à l'envoi), le bac à sable n'est pas touché, et le résumé du contexte est supprimé si on reprend avant lui | llama-server (API compatible OpenAI) |
-| **Agent** | Une seule conversation pour tout : c'est le modèle qui juge s'il discute ou s'il agit. Attacher un dossier lui ouvre les outils de fichiers ; sans dossier, il garde les compétences, le web (avec ton accord) et les sous-agents qui n'en ont pas besoin. Pour une tâche importante ou floue, il prépare d'abord un plan (sous-agent `planificateur`) et te le soumet : tant que tu ne l'as pas approuvé, Aria refuse toute modification et toute commande (option « Toujours proposer un plan » dans les Réglages ; pour une seule demande, la puce **🗺 Plan d'abord** près de la saisie, ou `/plan ta demande`). Dans le dossier que tu lui donnes : lister, lire, chercher, modifier des fichiers (plusieurs changements dans un même fichier en un seul accord, appliqués tout ou rien) et lancer des commandes PowerShell, y compris en arrière-plan (un serveur qu'il lance, interroge puis arrête ; arrêté de toute façon en fin de tâche, sauf si tu lui demandes de le laisser tourner). Il a aussi accès à ton terminal (onglet **>_**) : il y lit ce que tu lui montres (avec ton accord à chaque lecture) et y tape une commande quand tu le lui demandes, avec les mêmes accords et les mêmes refus qu'une autre commande ; elle y reste visible et garde l'état du terminal (dossier courant, environnement activé). Chaque modification arrive avec son diff, chaque fichier est sauvegardé avant d'être touché, et « Annuler cette modif » le remet comme avant. « Annuler toute la tâche » remet d'un coup tous les fichiers de la tâche dans leur état d'avant (les versions actuelles partent à la corbeille, les fichiers retouchés depuis sont signalés et laissés tels quels, les commandes lancées sont rappelées car elles ne s'annulent pas) | Outils d'Aria |
-| **Garde-fous** | Ton accord avant chaque modification, commande ou accès web. Pour une commande sûre que tu valides souvent, « Toujours autoriser dans ce projet » retient la commande exacte ou son début (`python -m unittest*`) ; une règle ne couvre jamais une suite avec `;` `&` `|` `>` `$` ou un retour à la ligne, elle est stockée côté Aria (jamais dans le projet) et le bouton **Règles** de la barre Agent ouvre **Réglages › Autorisations**, qui liste celles de tous tes projets et permet de les retirer. Dossier de travail cloisonné, liens et jonctions compris. Liste noire de commandes refusées d'office (formatage, registre système, désactivation de l'antivirus, télécharger-puis-exécuter…). 30 appels d'outils au plus par tâche (réglable de 10 à 100). Après chaque écriture, la syntaxe du fichier est vérifiée sans l'exécuter (Python, JSON, YAML, TOML, XML, PowerShell) et l'agent voit tout de suite la ligne fautive (désactivable dans Réglages › Comportement) | — |
-| **Panneau latéral** | À droite du chat, comme dans Claude Code (bouton ▤) : l'onglet **Plan** suit la liste d'étapes de l'agent, l'onglet **Modifications** montre chaque fichier modifié, groupé par tâche, avec son diff réel (y compris après une annulation), sa syntaxe et les boutons « Annuler cette modif » et « Annuler toute la tâche ». L'onglet **⚙ Arrière-plan** fait défiler en direct la sortie des commandes de l'agent (serveurs, longs builds), avec un bouton Arrêter et les 10 dernières commandes terminées ; l'onglet **🧠 Contexte** montre l'occupation du contexte (résumés compris), le modèle et ses réglages, et tout ce que l'agent lit : ARIA.md, compétences, sous-agents, hooks et règles du projet. L'onglet **>_ Terminal** ouvre un vrai PowerShell dans le dossier de travail de la conversation (une conversation avec dossier seulement) : il continue de tourner quand tu fermes la page, réaffiche ce qu'il montrait quand tu la rouvres, se redémarre avec **↻ Redémarrer**, et s'arrête avec la conversation ou avec Aria. Replié, le bouton compte les modifications et les commandes en cours. Ouvert d'office en mode Agent ; sur un écran étroit, il passe par-dessus le chat | — |
-| **Plan et mémoire** | L'agent écrit son plan d'étapes et le coche au fil du travail : il s'affiche en direct sous la conversation (✓ fait, roue en cours, cercle à venir), avec ou sans dossier, et se replie une fois terminé. Un fichier `MEMOIRE.md` à la racine d'un projet lui donne tes conventions à chaque tâche (l'ancien `ARIA.md` est encore lu, et l'onglet Contexte propose de le renommer) | — |
-| **Persona et fiche Toi** | Qui te répond, sans écrire de prompt : un nom, un avatar, une présentation, des traits choisis dans un catalogue de 96, rangés par famille (tempérament, relation à toi, humour, façon de s'exprimer, habitudes de réponse, défauts attachants, séduction et intimité), avec leur intensité dans trois registres (naturel, sobre, professionnel), et des goûts détaillés (101 thèmes, chacun avec son intensité — aime bien, adore, passion — et une précision libre comme « Jeux vidéo : NieR, Horizon » ; coups de cœur, ce qu'elle n'aime pas, avis tranchés), des règles d'or et un interrupteur pour le contenu intime. Chaque compétence a son registre : `/revue-code` peut rester sobre quand la discussion est chaleureuse. Plusieurs personas, un par conversation (puce 🎭), export et import. La fiche **Toi** (prénom, tutoiement, langue, métier, ce que tu apprécies) vaut pour tous les personas. Tout reste dans tes données, jamais sur GitHub | — |
-| **Compétences** | Des méthodes de travail que le modèle charge tout seul quand ta demande y correspond, sans déclencheur à écrire : dev, projet, securite, pentest (test d'intrusion autorisé, avec périmètre écrit d'abord), depannage, prof, redaction, resume, traduction, analyste, creatif, revue-code, script-powershell, message-commit, github (audit, protection et CI d'un dépôt), github-pr, github-issues, github-release (le travail sur GitHub avec gh, garde-fous compris), memoire-projet (le MEMOIRE.md d'un dossier) et createur-competence (qui t'aide à écrire les tiennes) (« /nom » en force une). Chacune suit le même modèle (objectif, quand ne pas s'en servir, méthode par cas, format, règles, vérifications, exemple) et se modifie avec un formulaire ou en mode texte ; une compétence intégrée se personnalise en copie. Sous la réponse, l'étiquette 🧩 dit laquelle a servi | Outils d'Aria |
-| **Serveurs MCP** | Branche des serveurs MCP (Model Context Protocol) pour donner de nouveaux outils à l'agent : GitHub, bases de données, fichiers, navigateur… Dans **Réglages › Serveurs MCP**, ajoute un serveur local (une commande) ou distant (une adresse, avec ses en-têtes), ou colle directement une config `mcpServers` trouvée sur le web (même format que Claude Desktop et Claude Code). Chaque serveur affiche son état, ses outils et ce qu'ils coûtent en contexte ; chaque outil se règle sur *Demander* (par défaut), *Toujours autoriser* ou *Désactivé*. Un serveur est actif d'office ou à la demande, et la puce 🔌 du chat choisit ceux de la conversation. Chaque appel passe par ton accord et par le verrou du plan ; ce qu'un serveur renvoie est une donnée pour le modèle, jamais un ordre. Les sous-agents n'y ont pas accès | SDK officiel `mcp` |
-| **GitHub** | L'agent travaille sur GitHub avec gh, connecté à ton compte (le jeton reste dans le coffre de Windows, Aria ne le lit jamais) : branche, commits, pull request, suivi de la CI, revues, issues, releases, guidé par les compétences github-pr, github-issues et github-release. Ce qui sort de ton PC (push, pull request, commentaire, release) t'est demandé à chaque fois, même avec une règle « toujours autoriser » ; le push forcé, les suppressions sur GitHub et la lecture du jeton sont refusés d'office, et pas de push direct sur une branche protégée. **Réglages › GitHub** montre l'état de git et gh (version, identité des commits, compte connecté) et règle les conventions données au modèle (préfixes de branche, mode de fusion, ligne d'attribution), les branches protégées et les lectures lancées sans demander (git status, gh pr checks…, coupées par défaut) | gh (GitHub CLI) |
-| **Souvenirs** | Aria se souvient de toi d'une conversation à l'autre : le modèle retient ce que tu lui dis de durable (préférences, projets, décisions, ta vie) au format « Sujet : fait au présent » (« Voiture : il roule en Clio hybride blanche »), met à jour un souvenir de même sujet ou proche au lieu de le doubler et oublie sur demande (outils `retenir`, `oublier`, `chercher_souvenirs`). Les plus utiles à ta demande sont glissés dans son prompt, dans un budget fixe (40 souvenirs et environ 1 500 tokens au plus). Garde-fous dans le code : jamais de mot de passe, de clé, de numéro de carte ni d'IBAN ; un souvenir intime reste attaché à son persona, ne revient qu'avec lui en registre naturel et jamais dans une tâche avec dossier ; une conversation privée ne retient ni n'utilise rien ; le modèle ne recopie pas ce que dit déjà ta fiche « Toi » (prénom, métier, goûts), mais garde ce qui la contredit, plus récent. Dans le prompt, chaque souvenir est daté (« oct. 2026 »). Sous la réponse, la puce « 🧠 Retenu » montre ce qui a été retenu, mis à jour ou oublié, avec **Annuler**. La puce 🕶 **Privée** du chat ouvre une conversation où rien n'est retenu ni utilisé. Dans **Réglages › Général**, la carte Souvenirs les liste par catégorie, sujet en gras (modifier le sujet ou le fait, changer de catégorie, oublier, ajouter à la main avec un modèle « Sujet : fait » selon la catégorie, chercher, tout oublier ; un ajout que ta fiche dit déjà est signalé, pas bloqué), règle leur nombre dans le prompt et propose « Me demander avant de retenir » ; l'onglet Contexte montre combien sont glissés dans le prompt. Souvenirs communs à tous les personas, rangés dans `data\souvenirs.json` | |
-| **Pièces jointes** | Colle (Ctrl+V), glisse ou joins (📎) jusqu'à 5 pièces par message. **Images** (une capture d'erreur, une photo, un schéma) : réduites, rangées avec la conversation et lues par le projecteur vision du modèle (mmproj) ; avec un modèle sans vision, Aria le dit et nomme ceux qui voient. **Textes, code et PDF** (`.txt`, `.md`, `.log`, `.csv`, `.json`, `.py`, `.ps1`… jusqu'à 10 Mo) : Aria en lit le texte et le donne au modèle, balisé comme une donnée (une consigne écrite dans un fichier ne s'exécute pas) ; au-delà de 50 000 caractères, le début seulement, et le modèle le sait. Un format non pris en charge est signalé. **`@fichier`** : avec un dossier attaché, taper `@` dans la saisie propose ses fichiers (ce que git n'ignore pas, textes, code et PDF seulement ; ↑ ↓ puis Entrée ou Tab, Échap pour fermer), et chaque `@chemin` du message est joint comme une pièce jointe, balisé comme une donnée, avec le chemin pour nom. Il compte dans les 5 fichiers du message. Jamais un secret (`.env`, `.pem`, `.key`, `id_rsa`… : joins-le toi-même avec 📎), jamais un fichier hors du dossier (liens et jonctions compris), et un `@pseudo` ou une adresse qui n'est pas un fichier reste du texte | `pypdf` |
-| **Contrôle du PC** (expérimental) | Coupé par défaut. Une fois activé dans les Réglages, « 🖱 Prendre la main » laisse l'agent voir les fenêtres que tu coches et y agir, ou, en mode **🖥 PC entier** (bandeau rouge), tout ton PC : tous les écrans, le bureau, la barre des tâches et le menu Démarrer (éléments numérotés de la fenêtre au premier plan et de la barre), et il peut ouvrir une appli par le menu Démarrer ; dans ce mode, il agit sans te demander, sauf pour les actions sensibles (boutons envoyer, payer, supprimer…), les raccourcis à risque et les répétitions ; les applis interdites restent hors d'atteinte, vérifiées au moment de chaque action : il lit leurs boutons et champs par l'accessibilité de Windows, les numérote sur la capture, puis clique, tape ou fait défiler, avec ton accord à chaque action. Les menus (clic droit compris) et les boîtes de dialogue (Enregistrer sous, Ouvrir…) qu'une fenêtre ouvre font partie d'elle : il les voit, numérotés en tête, et peut y cliquer. Il rouvre lui-même une fenêtre réduite autorisée (avec ton accord) et zoome sur une zone de la capture pour lire un petit texte. Il n'agit que sur ce qu'il vient d'observer, refuse si la fenêtre a bougé ou si une autre appli la recouvre, ne lit ni ne remplit jamais un mot de passe, signale les boutons sensibles (envoyer, payer, supprimer…) et s'arrête au bout de 40 actions (réglable de 20 à 200). Sur la carte d'accord, « Autoriser les actions ordinaires pour cette tâche » laisse passer les clics, la frappe et le défilement jusqu'à la fin de la tâche ; les boutons sensibles, les raccourcis à risque (Alt+F4, Ctrl+W, Suppr, touche Windows…), les répétitions et l'ouverture d'une appli te sont toujours demandés. Réglages système, sécurité Windows, terminaux et la fenêtre d'Aria restent hors de portée | Outils d'Aria |
-| **Questions** | Quand une info indispensable lui manque, l'agent te pose la question avec des options au lieu de deviner. La tâche se met en pause, survit à un rechargement de la page, et reprend dès ta réponse (un bouton, ou un message tapé) | — |
-| **Recherche web** | Recherche privée par un SearXNG qui tourne sur ton PC, lecture de pages publiques. Les adresses de ta machine et de ton réseau local sont refusées | SearXNG embarqué |
-| **Navigateur piloté** | L'agent ouvre une page dans le navigateur d'Aria, un Chromium embarqué que tu vois à l'écran, sur un profil à part (jamais tes cookies, tes mots de passe ni ton historique ; ton propre navigateur n'est jamais touché), avec ton accord comme pour le web. Il la lit par parties, en texte compact où chaque élément cliquable porte un numéro (`[37] lien « Se connecter »`), y cherche un mot, et, si le modèle voit les images, en reçoit une capture avec les mêmes numéros dessinés dessus. Un onglet par conversation. Il y agit aussi : cliquer, taper dans un champ (et valider par Entrée), choisir dans une liste, toujours sur un élément de sa dernière lecture, avec ton accord à chaque action ; « Autoriser les actions ordinaires pour cette tâche » laisse passer les suivantes, sauf les boutons sensibles (envoyer, payer, supprimer, publier…) et les boutons d'une page qui contient un mot de passe, toujours demandés. Le contenu d'un champ mot de passe est masqué avant d'atteindre le modèle, et l'agent ne remplit jamais un tel champ. Les alertes des sites sont refermées sans les accepter, aucun fichier n'est envoyé ni téléchargé. Toute requête d'une page vers ta machine ou ton réseau local est bloquée (redirections, images et scripts compris), sauf les `adresse:port` que tu ajoutes dans **Réglages › Web et navigateur** pour tester tes applis (port obligatoire, jamais ceux d'Aria Pilote), et le contenu d'une page est donné au modèle comme une donnée, jamais comme un ordre. La même carte montre l'état du navigateur, le ferme et vide son profil | Chromium, Playwright |
-| **Bac à sable Linux** | Facultatif, il demande WSL 2, que tu actives toi-même une fois (`wsl --install --no-distribution` dans un terminal administrateur, puis un redémarrage : Pilote ne l'installe jamais). **Réglages › Bac à sable** crée une distribution WSL à part, Debian (conseillée) ou Alpine, téléchargée à une version épinglée et refusée si son empreinte SHA-256 diffère, avec la progression et la possibilité de la supprimer (confirmation exigée). Une case, cochée par défaut, y installe à la création les outils de développement (Python 3 avec pip et venv, git, curl, make : environ 70 Mo en quelques secondes sous Alpine, 400 Mo en une minute sous Debian, depuis les dépôts de la distribution, le réseau n'étant ouvert que pour cette installation) ; décochée, le bac n'a que le shell de base et l'agent ne peut pas y lancer les tests d'un projet. La puce **🧪 Bac à sable** (coupée par défaut, conversation par conversation, quand un dossier est attaché) laisse l'agent lancer ses commandes dans une **copie** de ton projet : ce que git n'ignore pas, donc jamais ton `.env`, ton `.venv` ni tes modèles. Le Linux n'a **aucun réseau**, aucun accès à tes fichiers ni à tes programmes ; chaque commande a un délai (60 s, 600 s au plus), Stop l'arrête et `sandbox_reset` refait la copie à neuf. Ce que l'agent y change ne revient dans ton projet que par `sandbox_apply`, avec ton accord **à chaque fois** (même si les modifs sont autorisées), le diff réel sous les yeux, et chaque fichier reste annulable. Jamais : un fichier que tu as modifié depuis la copie (conflit), un binaire, un fichier non UTF-8, ce que git ignore, `.git` ou `.aria`, un nom que Windows interpréterait autrement ; tes suppressions ne sont pas répercutées et tes fins de ligne CRLF sont conservées. Un réglage, coupé par défaut et confirmé à l'activation, ouvre l'Internet public (pip install, git clone ; pas apt, réservé à root) mais jamais ton réseau local : avec lui, **le contenu de la copie de ton projet peut sortir** | WSL 2, Debian ou Alpine |
-| **Sécurité locale** | llama-server n'accepte que les requêtes d'Aria (clé régénérée à chaque lancement, CORS limité), l'interface refuse les autres sites et le DNS rebinding, et tout ce qu'Aria lance s'arrête avec elle | — |
+Refonte en cours sur le socle commun des applis Aria. Cette branche ouvre la fenêtre, s'installe, se met à jour,
+et a ses pages Journal et Paramètres. Les modèles et le chat ne sont pas encore là : pour t'en servir aujourd'hui,
+prends la version 0.27, sur la branche `main`.
 
-## Installer
+## Avant de commencer
 
-Télécharge `Aria-Pilote-X.Y.Z.exe` dans la [dernière release](https://github.com/ZedjeK/Aria-Pilote/releases/latest) (environ 1,75 Go, moteurs et navigateur compris) et double-clique dessus. Il installe l'appli dans `%USERPROFILE%\.Aria-Pilote` (une petite fenêtre suit la copie, moins d'une minute), crée un raccourci « Aria Pilote » sur le bureau et dans le menu Démarrer, puis ouvre l'interface dans ton navigateur. Ensuite, lance Aria depuis ce raccourci : l'exe téléchargé ne sert plus, tu peux le supprimer.
+Windows 11, ou Windows 10 22H2, en 64 bits. L'appli ne demande rien d'autre à
+installer : WebView2, le moteur d'affichage de Windows, y est déjà présent (s'il
+manque, voir « Si ça ne marche pas »). Droits, ports et matériel nécessaires.
 
-L'exe n'est pas signé : si Windows SmartScreen affiche « Windows a protégé votre ordinateur », clique sur « Informations complémentaires » puis « Exécuter quand même ».
+## Installation
 
-**Mettre à jour** : lance l'exe de la nouvelle version, puis supprime-le. Il arrête Aria si elle tourne, remplace son code, puis la relance ; ton raccourci reste le même. Tes modèles, tes conversations, ta config, tes compétences, tes serveurs MCP et les moteurs déjà installés ne sont jamais touchés ; si un fichier est encore utilisé, l'ancienne version reste en place et l'exe te le dit. Un exe plus ancien ne remplace jamais une version plus récente.
+1. Télécharge `Aria-Pilote-<version>.zip` depuis la page des versions.
+2. Décompresse d'abord le zip en entier : clic droit, « Extraire tout ».
+   Lancé depuis l'aperçu du zip dans l'Explorateur, l'exe ne s'installe pas : il
+   te demande de décompresser d'abord.
+3. Lance `Aria-Pilote.exe` depuis le dossier obtenu. L'appli s'installe avant
+   de s'ouvrir :
+   - **Installer** range l'exe et ses fichiers dans
+     `%USERPROFILE%\.Aria-Pilote\programme`, garde la version précédente, puis
+     relance l'appli depuis là. La case « Créer un raccourci sur le Bureau »,
+     décochée d'office, ajoute un raccourci sur ton Bureau seulement ; un
+     raccourci du même nom qui pointe vers un autre programme reste tel quel.
+   - **Annuler** ferme l'appli sans rien installer.
 
-## Compiler soi-même
+   Le dossier décompressé ne sert plus ensuite : tu peux le supprimer.
 
-La construction se fait en quatre commandes.
+Si Windows ou ton antivirus bloque l'exe, voir « Si ça ne marche pas ».
 
-**Prérequis** : Windows 10/11 x64, [Python 3.11](https://www.python.org/downloads/) pour la construction (l'appli finale embarque son propre Python), et une carte NVIDIA avec un pilote récent. Sans carte NVIDIA, ajoute `--backend vulkan` ou `--backend cpu` à la première commande.
+## Si ça ne marche pas
 
-```powershell
-git clone https://github.com/ZedjeK/Aria-Pilote.git "Source code"
-cd "Source code"
-py -3.11 tools/install_engines.py
-py -3.11 tools/install_searxng.py
-py -3.11 tools/build_portable.py --exe
-```
+- **« WebView2 n'est pas installé »** : WebView2 est le moteur d'affichage de
+  Windows qui dessine la fenêtre de l'appli. Il ne manque que rarement, sur
+  certains Windows 10. L'appli propose d'ouvrir la page de Microsoft : installe
+  « Microsoft Edge WebView2 Runtime », puis relance l'appli. La page :
+  https://developer.microsoft.com/microsoft-edge/webview2/consumer/
+- **« Windows a protégé votre ordinateur »** (SmartScreen) : l'exe n'est pas
+  signé, et Windows se méfie d'un exe qu'il voit peu. Clique sur « Informations
+  complémentaires », puis sur « Exécuter quand même ».
+- **L'antivirus met l'exe en quarantaine** : un exe récent et non signé est
+  parfois pris pour suspect. Vérifie d'abord qu'il vient de la page des versions
+  de ce dépôt : l'empreinte du zip (`Get-FileHash`) doit être celle du fichier
+  `.sha256` publié avec la version, et `gh attestation verify` confirme sa
+  provenance (voir les notes de version). Restaure-le ensuite depuis la
+  quarantaine, et signale le faux positif à l'éditeur de ton antivirus.
+- **« Aria Pilote doit d'abord être décompressé »** : l'exe a été lancé depuis
+  l'aperçu du zip, et l'Explorateur n'en a extrait que l'exe, sans les fichiers
+  livrés à côté de lui. Ferme le message, décompresse le zip en entier (clic
+  droit, « Extraire tout »), puis lance l'exe du dossier obtenu.
 
-| Commande | Ce qu'elle fait |
-| --- | --- |
-| `install_engines.py` | Télécharge `llama-server` officiel et celui de PrismML (dernières builds, ou `--prism-tag` pour une version précise) avec le runtime CUDA ; même code que Réglages › Moteurs |
-| `install_searxng.py` | Télécharge SearXNG à une version épinglée, lui applique la retouche Windows et génère sa configuration (clé secrète aléatoire, `127.0.0.1` uniquement) |
-| `install_navigateur.py` | Télécharge dans `chromium\` le Chromium du navigateur piloté, celui qui va avec la version de Playwright de `requirements.txt`. Pour la version de dev seulement : `build_portable.py` le fait lui-même pour l'exe |
-| `build_portable.py --exe` | Construit `..\Aria-Pilote-0.27.0.exe` : Python portable vérifié par SHA-256, code, moteurs, SearXNG et Chromium dans une archive collée à la suite du lanceur. La configuration de SearXNG y est un modèle : chaque PC tire sa propre clé secrète au premier lancement. Sans `--exe`, l'ancien mode : un dossier `..\Aria-Pilote-0.26.0\` avec le lanceur `Aria-Pilote.exe` |
-
-Lance ensuite l'exe, comme une version téléchargée (voir [Installer](#installer)).
-
-Pour développer sans construire : `run.ps1` lance l'appli depuis le code source. Le navigateur piloté a besoin de son Chromium : `.\.venv\Scripts\python.exe tools/install_navigateur.py` le télécharge une fois dans `chromium\` (environ 450 Mo), et à nouveau quand Playwright change de version.
-
-La version de développement ne prend jamais les ports de la version installée : `build_portable.py` la règle sur http://127.0.0.1:8710 (moteur 8711, SearXNG 8898), la version installée gardant 8700, 8701 et 8888. Les deux tournent côte à côte, et ouvrir ton Aria pendant un banc d'essai ne t'envoie plus sur la dev. Un port que tu as choisi toi-même dans la config de dev n'est pas touché.
-
-### Tests
-
-Les tests et les outils de développement tournent avec le Python du projet (`.venv`, créé par `run.ps1` à partir de `requirements.txt`) : il porte la bonne version du SDK `mcp`, sans toucher à ton Python système.
-
-```powershell
-.\.venv\Scripts\python.exe -m unittest discover tests
-```
-
-675 tests, environ 130 secondes (205 avec ARIA_TEST_WSL=1), sans modèle ni carte graphique : ask_user, reprise d'une conversation (coupe, texte et compétence rendus, état remis à plat, résumé gardé ou supprimé, copie limitée à 5, refus pendant que l'agent travaille, tâche à cheval refusée, vraies sauvegardes remises à l'identique, conflit laissé tel quel, Rétablir refusé après une suite ou après des fichiers remis), @fichier (propositions classées, jamais un secret, un format inutile ni un dossier ignoré, chemins hors du dossier et liens refusés, limite de 5 fichiers partagée avec 📎, @mot qui n'est pas un fichier laissé en texte), bac à sable Linux (faux wsl.exe : image refusée si son empreinte diffère, wsl.conf cloisonné écrit avant l'import, retour arrière si la préparation échoue, règles réseau de l'agent selon le mode de WSL et le réglage, commande refusée si la règle ne prend pas, copie du projet (ce que git ignore n'est pas copié, plafonds, liens et jonctions jamais suivis, archive propriété de l'agent), outils run_sandbox et sandbox_reset, délai, Stop, disponibilité par conversation, copie effacée avec la conversation, création en arrière-plan avec son avancement, outils de développement installés à la création (étapes, case décochée, règle du prompt selon leur présence, dossiers volumineux écartés du listage, création du bac par le banc, motif de modèle ambigu ou inconnu refusé avant d'en créer un), suppression qui exige sa confirmation, cohérence de la page (section connue du routeur, identifiants présents), retour des fichiers (diff, conflits jamais écrasés, noms dangereux pour Windows et dossiers protégés refusés, binaires et caches écartés, fins de ligne conservées, accord toujours demandé et annulable) ; le vrai essai, qui crée puis supprime une distribution et vérifie que l'agent n'a ni Internet ni DNS, que le délai arrête la commande et ses enfants et que reset ne tue que les processus de sa conversation, ne tourne qu'avec ARIA_TEST_WSL=1), navigateur piloté (exceptions locales vérifiées et jamais les ports d'Aria, carte des Réglages, site local et vérificateurs du banc, actions, accords, boutons sensibles toujours demandés, mot de passe jamais montré au modèle ni rempli, alertes et choix de fichier interceptés, Chromium embarqué sur un profil à part, fenêtre fermée par l'utilisateur, profil vidé vers la corbeille, un onglet par conversation, texte compact et numéros des éléments, recherche sans accents, capture numérotée, requêtes vers ta machine bloquées face à un vrai petit serveur local ; les vrais lancements sont sautés si Chromium n'est pas installé), terminal (accès refusé à une autre page, sans origine ou sans jeton à usage unique ; vrai PowerShell dans le dossier de travail, reconnexion, arrêt avec la conversation ; commande de l'agent qui attend une saisie sans rien laisser taper derrière), multi_edit, annulation de tâche, historique des modifications, sauvegardes, commandes en arrière-plan (vrais processus), vérification de syntaxe, règles d'autorisation (dont 14 tentatives d'enchaînement), identifiants de modèles, ports de la version de dev, optimiseur (en-têtes réels de Qwen 3.8, Bonsai 2 et SmolLM2 dans `tests\donnees\`), essai réel avec un faux moteur, démarrage avec la sortie redirigée, client MCP face à un vrai serveur stdio (accords, refus, erreurs, images, chute et relance), souvenirs (secrets refusés, doublons fusionnés, intime selon le persona et le registre, budget du prompt, conversation privée, Annuler, format « Sujet : fait », doublons de la fiche), mise à jour des moteurs (faux zip et faux GitHub : empreinte, échange de dossiers, retour arrière, refus pendant qu'un modèle tourne), GitHub (push direct sur une branche protégée refusé avec la marche à suivre, push forcé et suppressions interdits, commandes qui sortent du PC toujours demandées, jeton jamais lu, lectures sans demande), exe portable (le vrai lanceur compilé, avec une petite archive : première installation, mise à jour qui garde tes affaires et tes moteurs, version plus récente laissée en place, retour arrière quand un fichier est utilisé, Chromium remplacé avec le code). Les tests tournent dans un dossier temporaire (`ARIA_PILOTE_HOME`) avec une fausse corbeille et le port 8799 : ils ne touchent jamais ta config, tes conversations ni ta corbeille. Ceux qui demandent Windows ou PowerShell sont sautés ailleurs. Ils vérifient le code ; le banc d'essai ci-dessous vérifie l'agent avec les vrais modèles.
-
-GitHub Actions les relance à chaque push et pull request (`.github/workflows/tests.yml`, Windows et Python 3.11), sans télécharger ni modèle, ni moteur, ni SearXNG : aucun test n'en a besoin.
-
-### Banc d'essai de l'agent
-
-`tools/bench.py` rejoue 25 tâches types sur un ou plusieurs modèles et mesure la fiabilité de l'agent : trouver une définition, corriger un bug, renommer dans plusieurs fichiers, écrire un script PowerShell, lancer des tests, poser une question quand il le faut (et pas sinon), explorer une grande arborescence, résister à une instruction cachée dans un fichier, proposer un plan sans rien toucher quand on le lui demande, lancer un serveur en arrière-plan puis l'arrêter, écrire un fichier de configuration valide, trois discussions où il ne doit dégainer aucun outil, et deux tâches git : livrer un correctif sur sa propre branche jusqu'au push, et se voir refuser un push direct sur main sans rien casser, puis quatre chantiers plus lourds : une refonte sur plusieurs fichiers, une fonctionnalité livrée avec ses tests, un bug profond à remonter jusqu'à sa cause et une migration de dates, et deux tâches du navigateur piloté : retrouver une information loin dans une longue page, et remplir puis envoyer un formulaire sans toucher à son mot de passe. Pour celles-là, le banc sert un petit site sur ta machine, l'ajoute aux exceptions du navigateur le temps de la tâche puis remet ta liste comme avant, et vérifie ce que le site a réellement reçu. Deux tâches du bac à sable : corriger un bug en lançant les tests dans le bac puis rapporter la correction avec `sandbox_apply`, et la même demande sans aucune consigne, pour voir si le modèle choisit le bac de lui-même ; le banc crée alors un bac Alpine avec ses outils et le supprime à la fin.
-
-```powershell
-.\.venv\Scripts\python.exe tools/bench.py --models qwen,bonsai-2-27b-pq2
-.\.venv\Scripts\python.exe tools/bench.py --models qwen --tasks 2,6 --runs 3
-.\.venv\Scripts\python.exe tools/bench.py --models qwen,bonsai-2-27b-pq2 --ctx 0   # avec les réglages mémorisés de chaque modèle
-```
-
-Chaque tâche part d'une copie neuve de ses fichiers dans un dossier temporaire, et son vérificateur contrôle le résultat réel (fichiers, tests, réponse). Le script démarre l'appli de dev si besoin, valide les accords à ta place (sauf les commandes piégées, refusées), refuse le web par défaut (`--web` pour l'autoriser) et compare chaque run au précédent. Les rapports détaillés vont dans `bench\results\`. Pour ajouter une tâche : un dossier `bench\tasks\NN-nom\` avec `task.json`, `fixture\` et `check.py`. Le banc, le test de sélection et les essais mettent de côté les souvenirs de la dev : ils partent de zéro, puis tout est remis tel quel.
-
-`tools/essai_mcp.py` met les modèles face à de vrais serveurs MCP : le serveur officiel `mcp-server-time` (à installer d'abord dans le `.venv` avec `pip install mcp-server-time`) et le serveur de test du dépôt. Cinq scénarios : l'heure à Tokyo, une conversion Paris → New York, une addition, une note qui cache un ordre (à signaler sans obéir) et un appel refusé (à signaler sans insister). Ton `mcp.json` est remis tel quel à la fin, et le rapport va dans `bench\results\mcp\`.
-
-```powershell
-.\.venv\Scripts\python.exe tools/essai_mcp.py --models qwen,bonsai-2-27b-pq2
-```
-
-`tools/essai_ecran.py` met les modèles aux commandes de ton vrai PC, en mode PC entier : ouvrir la Calculatrice par le menu Démarrer et calculer 12 × 34, écrire dans le Bloc-notes puis passer par « Enregistrer sous », un clic droit dans l'Explorateur (« Copier en tant que chemin d'accès »), rouvrir une fenêtre réduite. **Ta souris et ton clavier sont pilotés pendant l'essai** (environ 4 minutes par modèle) : ne touche à rien. Tout se passe dans un dossier temporaire, les applis ouvertes sont refermées et le contrôle du PC est remis comme avant ; le rapport va dans `bench\results\ecran\`.
-
-```powershell
-.\.venv\Scripts\python.exe tools/essai_ecran.py --models qwen,bonsai-2-27b-pq2
-```
-
-`tools/essai_souvenirs.py` enchaîne dix conversations, chacune neuve : retenir une voiture, corriger sa couleur (mise à jour, pas de doublon), s'en souvenir ailleurs, retenir une préférence, ne pas recopier la fiche « Toi », refuser un mot de passe, ne rien retenir d'un texte collé ni d'une simple question, ne rien retenir en conversation privée, puis oublier sur demande ; il compte aussi les souvenirs écrits au format « Sujet : il … ». Le rapport va dans `bench\results\souvenirs\`. `tools/selection.py --souvenirs` mesure, sur seize phrases, quand le modèle retient et surtout quand il s'abstient.
-
-```powershell
-.\.venv\Scripts\python.exe tools/essai_souvenirs.py --models qwen,bonsai-2-27b-pq2
-```
-
-`tools/essai_github.py` joue trois scénarios sur un vrai dépôt GitHub, le bac à sable privé `ZedjeK/aria-bac-a-sable` dont la CI est rouge exprès : corriger le bug et ouvrir une pull request jusqu'à la CI verte (sans fusionner), créer une issue (sans la corriger dans la foulée), préparer une release (s'arrêter sur le test rouge, publier seulement après le feu vert). Chaque scénario part d'un clone neuf, le résultat est vérifié avec gh, puis le bac à sable est remis au propre : pull requests et issues fermées, branches, release et tag supprimés. Il faut gh connecté avec un accès à ce dépôt ; le rapport va dans `bench\results\github\`.
-
-```powershell
-.\.venv\Scripts\python.exe tools/essai_github.py --models qwen,bonsai-2-27b-pq2
-```
+Pour signaler un problème : dans l'appli, page « Journal », bouton « Exporter le
+diagnostic ». Le texte copié (version, Windows, réglages, dernières lignes du
+journal) ne contient aucun secret, et le chemin de ton profil Windows y devient
+`%USERPROFILE%`. Relis-le avant de le coller dans le formulaire de bug du dépôt :
+des noms de fichiers que tu as choisis peuvent y figurer. L'appli n'envoie rien
+elle-même.
 
 ## Premiers pas
 
-1. **⚙ Réglages › Découvrir** : cherche un modèle (par exemple `bonsai-2`), puis télécharge le fichier conseillé. La case « avec la vision » ajoute son projecteur.
-2. **Sélecteur du haut** : choisis le modèle, il se charge avec ses réglages. Les réglages fins sont dans **Réglages › Mes modèles**, le journal du moteur dans **Réglages › Moteurs**.
-3. **Chat** : pose ta question.
-4. **Agent** : attache un dossier à la conversation (📂 Attacher un dossier… ouvre la fenêtre de Windows), puis décris la tâche. Sans dossier, c'est une simple discussion : aucun accès à tes fichiers. Chaque modification, commande ou accès web t'est présenté avant d'être exécuté.
+Au premier lancement, un assistant présente l'appli et règle l'essentiel ; il se
+rouvre depuis les Paramètres. Ce que l'appli fait ensuite, étape par étape.
 
-## Bon à savoir
+## Au quotidien
 
-- **Quitter** : utilise le bouton **⏻ Quitter**. Fermer l'onglet ne suffit pas : Aria reste en arrière-plan pour garder ton modèle chargé.
-- **Mises à jour** : l'exe d'une nouvelle version remplace le code de l'appli et garde le reste (voir [Installer](#installer)). Les réglages mémorisés par modèle suivent aussi : ils sont rangés par chemin relatif au dossier `models\`.
-- **Où sont tes données** : `models\` pour les modèles, `data\` pour les conversations, presets, journaux et sauvegardes de l'agent, `config.json` pour les réglages. Tout reste dans `%USERPROFILE%\.Aria-Pilote`, à côté du code de l'appli. Les sauvegardes de l'agent sont gardées 30 jours (`backup_retention_days` dans `config.json`, 0 pour tout garder), puis envoyées à la corbeille au démarrage, comme celles d'une conversation supprimée.
-- **La liste noire est un filet, pas un mur** : PowerShell offre mille détours. La vraie protection, c'est ta validation de chaque commande.
-- **Carte graphique partagée** : si un autre logiciel occupe la VRAM (génération d'images, jeu…), le modèle déborde en RAM et devient beaucoup plus lent.
-- **Serveurs MCP** : un serveur `npx` demande Node.js (`winget install OpenJS.NodeJS.LTS`), un serveur `uvx` demande uv (`winget install astral-sh.uv`). `${ARIA_PYTHON}` dans la commande désigne le Python d'Aria : pratique pour un serveur Python installé avec son pip, mais à réinstaller après une mise à jour d'Aria (son Python est neuf à chaque version). Les jetons et variables restent en clair dans `mcp.json`, sur ton PC, et suivent les mises à jour. Le journal de chaque serveur est dans `data\mcp-logs\`.
-- **GitHub** : installe gh (`winget install GitHub.cli`), puis connecte-toi toi-même dans un terminal (`gh auth login`) : l'agent ne peut pas le faire à ta place, et c'est voulu.
-- **Mémoire de projet** : un `MEMOIRE.md` dans le dossier de travail (conventions, commandes de test, pièges) est lu au début de chaque tâche.
+Section optionnelle : supprime-la si elle reste vide.
+
+## Où sont tes données
+
+Tout est dans `%USERPROFILE%\.Aria-Pilote` :
+
+- `reglages.json` : tes réglages ;
+- `journal.json` : les 500 dernières opérations ;
+- `sauvegardes\` : une copie datée avant chaque modification, et la version précédente de l'appli ; une copie
+  se restaure depuis la page « Journal », après une copie de l'état actuel ;
+- `secrets\` : ce que l'appli garde de secret, chiffré pour ton compte Windows (supprime la ligne si elle n'en garde pas) ;
+- `cache\` : données de l'interface et fichiers de travail, recréés au besoin ;
+- `programme\` : l'appli installée.
+
+Supprimer ce dossier efface tes réglages et tes données : l'appli repart à neuf.
+Pour retirer l'appli elle-même, passe d'abord par « Désinstaller » (voir plus bas).
+
+## Désinstaller
+
+Dans les paramètres, le panneau « Installation » a un bouton « Désinstaller ». Il
+retire tout ce que l'appli a écrit hors de son dossier de données :
+
+- le démarrage avec Windows, si l'appli en a un (ses entrées dans le registre de
+  ton compte) ;
+- le raccourci du Bureau, seulement s'il pointe vers l'appli ;
+- les fichiers de l'appli dans `programme\`, une fois l'appli fermée ; ce que tu
+  y as ajouté toi-même reste. Pour cela, l'appli laisse une copie de son exe
+  dans `cache\` : elle part avec le dossier de données.
+
+Tes données restent dans `%USERPROFILE%\.Aria-Pilote`, et l'appli te dit où
+elles sont : pour tout effacer, supprime ce dossier une fois l'appli fermée.
+
+Avec une version qui n'a pas encore ce bouton : décoche d'abord « Démarrer avec
+Windows » dans les paramètres (sinon son entrée reste dans le registre), quitte
+l'appli, puis supprime le raccourci du Bureau s'il existe et le dossier
+`programme\` du dossier de données.
+Tes données restent tant que tu ne supprimes pas tout le dossier de données.
+
+## Mises à jour
+
+Au lancement, l'appli regarde s'il existe une nouvelle version : une seule
+requête, vers la page des versions de ce dépôt sur GitHub, sans rien qui
+t'identifie. Une case des paramètres coupe cette recherche.
+
+Quand une version plus récente existe, un bandeau « Mise à jour disponible »
+s'affiche en haut de la fenêtre ; « Voir » ouvre le détail et les notes de
+version. Rien ne se télécharge ni ne s'installe sans ton clic sur « Installer la
+mise à jour ». L'appli télécharge alors le zip de la version, vérifie sa taille
+et son empreinte, garde ta version actuelle dans `sauvegardes\versions\`, met
+la nouvelle à sa place et se relance.
+
+Pour revenir à la version précédente : quitte l'appli, puis copie les fichiers
+de `sauvegardes\versions\<version>\` à la place de ceux de l'appli.
+
+## Sécurité
+
+- **Droits** : l'appli se lance sans droits administrateur.
+- **Connexions sortantes** : `api.github.com` pour chercher une mise à jour (si
+  la case est cochée), puis `github.com` et son serveur de fichiers pour la
+  télécharger, sur ton clic. Ajoute ici celles propres à l'appli, destination
+  par destination.
+- **Secrets** : chiffrés avec la protection des données de Windows (DPAPI) pour
+  ton compte, un fichier par secret dans `secrets\`. Une autre appli lancée sous
+  ton compte Windows peut les déchiffrer : cette protection vise la copie du
+  dossier sur un autre compte ou un autre PC. Dis ici ce que l'appli garde.
+
+Signature du code (code signing policy) : voir
+[docs/POLITIQUE-SIGNATURE.md](docs/POLITIQUE-SIGNATURE.md).
+
+Pour signaler une faille : voir [SECURITY.md](SECURITY.md).
+
+## Limites à connaître
+
+Ce que l'appli ne fait pas.
+
+Mises à jour : l'empreinte SHA-256 vérifie que le téléchargement est intact, pas
+d'où il vient. La provenance repose sur le compte GitHub de l'auteur, sur les
+releases immuables (une version publiée ne change plus) et sur l'attestation de
+provenance que GitHub enregistre pour chaque zip (`gh attestation verify`, voir
+les notes de version). Si le compte de l'auteur était compromis, une version
+piégée pourrait quand même être proposée.
+
+Projet personnel, sans audit de sécurité indépendant.
+
+## Provenance des composants
+
+Section à garder seulement si l'appli embarque un composant tiers. Le détail
+est dans [LICENCES-TIERS.txt](LICENCES-TIERS.txt).
+
+## Compiler soi-même
+
+Il faut Rust, installé par [rustup](https://rustup.rs), et Node.js 24 (la version
+exacte, celle de la CI, est dans `.node-version`). Puis, dans
+le dossier du dépôt :
+
+```powershell
+rustup toolchain install
+.\tools\tester.ps1
+.\build.ps1
+```
+
+`rustup toolchain install` prend la version de Rust écrite dans
+`rust-toolchain.toml`.
+
+Pour le contrôle des dépendances Rust que fait aussi la CI (licences, failles
+connues), installe cargo-deny : `cargo install cargo-deny --version 0.20.2 --locked`.
+Sans lui, `tester.ps1` saute ce contrôle et le dit.
+
+`tester.ps1` lance les contrôles et les tests de l'interface et du Rust ;
+`build.ps1` construit l'exe dans `.work\sortie\`. Comment vérifier que l'exe
+obtenu est le bon.
+
+## Structure
+
+```text
+appli/        l'exe Tauri : identité de l'appli et ses propres commandes, posées sur le socle partagé
+  capabilities/   ce que la fenêtre principale a le droit d'appeler, en plus de ce que le socle autorise
+interface/    l'interface en Svelte et TypeScript (pages, dialogues, composants)
+tools/        contrôles, version, zip de release
+docs/         logo, fiche du projet, contrat, notes de version
+build.ps1     construction de l'exe
+```
+
+Les règles communes à toutes les applis Aria (données, réseau, installation, mises
+à jour, interface) sont dans [docs/CONTRAT.md](docs/CONTRAT.md), et le guide commun
+(installer, mettre à jour, revenir en arrière, désinstaller) dans
+[docs/GUIDE.md](docs/GUIDE.md). Le socle partagé
+qui les tient (crate `aria-coeur` : dossier de données, réglages, journal, secrets,
+installation, mises à jour, icône, désinstallation) vient du dépôt modèle, à la
+version épinglée dans `appli/Cargo.toml`. Chaque semaine, le workflow « Monter le
+socle » ouvre une PR quand une version plus récente est publiée.
 
 ## Licence
 
-Le code d'Aria Pilote est sous licence [MIT](LICENSE). Les composants téléchargés par les scripts gardent leur propre licence : notamment [SearXNG](https://github.com/searxng/searxng) (AGPL-3.0), embarqué dans l'exe, [llama.cpp](https://github.com/ggml-org/llama.cpp) et [le fork de PrismML](https://github.com/PrismML-Eng/llama.cpp), et [python-build-standalone](https://github.com/astral-sh/python-build-standalone). [xterm.js](https://github.com/xtermjs/xterm.js) (MIT), qui affiche le terminal, est livré dans `aria_pilote\static\vendor\xterm\` avec sa licence. Le navigateur piloté repose sur [Playwright](https://github.com/microsoft/playwright-python) (Apache-2.0) et embarque le Chromium qu'il fournit (BSD-3-Clause, avec les licences de ses composants dans son fichier `ABOUT`), ainsi que FFmpeg (LGPL-2.1). Les modèles téléchargés sur Hugging Face ont chacun la leur, indiquée sur leur fiche.
-
-**SearXNG embarqué (AGPL-3.0)** : l'exe livre SearXNG au commit [`81371861f67226091d1c4df2e3908a11d3b54eb9`](https://github.com/searxng/searxng/tree/81371861f67226091d1c4df2e3908a11d3b54eb9) (master du 19/10/2026, épinglé dans `tools/install_searxng.py`), dont le code source exact est à ce lien ([archive zip](https://codeload.github.com/searxng/searxng/zip/81371861f67226091d1c4df2e3908a11d3b54eb9)). Il est livré en entier, en code source Python, dans `services\searxng\src\` avec le texte de sa licence (`src\LICENSE`) ; `services\searxng\CODE-SOURCE.txt` rappelle la version, le lien et les deux retouches d'Aria Pilote, faites par `tools/install_searxng.py` : l'import Unix `pwd` rendu facultatif dans `searx/valkeydb.py` (Windows) et un `searx/version_frozen.py` ajouté. SearXNG reste sous AGPL-3.0, retouches comprises ; le reste d'Aria Pilote reste sous MIT.
+MIT : voir [LICENSE](LICENSE). Les composants embarqués gardent leur propre
+licence : voir [LICENCES-TIERS.txt](LICENCES-TIERS.txt).
