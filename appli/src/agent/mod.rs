@@ -49,6 +49,10 @@ pub trait Monde {
     fn linux_deposer(&mut self, nom: &str, contenu: &[u8]) -> Result<(), String>;
     /// Lit un fichier du Linux.
     fn linux_lire(&mut self, nom: &str) -> Result<String, String>;
+    /// Les instructions permanentes de l'utilisateur.
+    fn instructions(&self) -> &str {
+        ""
+    }
     /// Les artefacts sont-ils proposés ?
     fn artefacts(&self) -> bool;
     /// Écrit une page et la montre ; rend son numéro.
@@ -307,13 +311,22 @@ pub fn derouler(
     let actives: Vec<&Competence> = competences.iter().filter(|c| c.active).collect();
     let artefacts = monde.artefacts();
     let outille = travail.is_some() || web || !actives.is_empty() || artefacts;
-    let agent = outille.then(|| {
-        let mut dite = consigne(travail, linux, web, &actives);
+    let instructions = monde.instructions().to_owned();
+    let agent = (outille || !instructions.is_empty()).then(|| {
+        let mut dite = if outille {
+            consigne(travail, linux, web, &actives)
+        } else {
+            String::new()
+        };
         if artefacts {
             dite.push_str(ARTEFACT);
         }
+        if !instructions.is_empty() {
+            dite.push_str("\n\nInstructions de l'utilisateur :\n");
+            dite.push_str(&instructions);
+        }
         let definitions = outils::definitions(travail.is_some(), linux, web, !actives.is_empty(), artefacts);
-        (dite, definitions)
+        (dite.trim().to_owned(), definitions)
     });
     for _ in 0..TOURS_MAX {
         let agent = agent
@@ -382,6 +395,7 @@ mod tests {
         sans_linux: bool,
         avec_web: bool,
         avec_artefacts: bool,
+        instructions: String,
     }
 
     impl Monde for Faux {
@@ -408,6 +422,9 @@ mod tests {
             fs::write(fichier, contenu).map_err(|e| e.to_string())?;
             self.ecrits.push((fichier.to_path_buf(), contenu.to_owned()));
             Ok(1)
+        }
+        fn instructions(&self) -> &str {
+            &self.instructions
         }
         fn artefacts(&self) -> bool {
             self.avec_artefacts
@@ -667,6 +684,25 @@ mod tests {
         assert_eq!(monde.lancees, ["artefact Calcul None"]);
         assert_eq!(fil[0].appels[0].resultat, "Artefact n° 1 affiché.");
         assert!(monde.demandes[0]["tools"].to_string().contains("creer_artefact"));
+    }
+
+    #[test]
+    fn les_instructions_partent_meme_sans_outil() {
+        let mut monde = Faux {
+            instructions: "Tutoie-moi.".into(),
+            tours: vec![vec![Morceau::Texte { texte: "ok".into() }]],
+            ..Faux::default()
+        };
+        let preset = Presets::default().presets.remove(0);
+        derouler(&mut monde, Vec::new(), &preset, None, &[]).unwrap();
+        let envoi = &monde.demandes[0];
+        assert!(
+            envoi["messages"][0]["content"]
+                .as_str()
+                .unwrap()
+                .ends_with("Tutoie-moi.")
+        );
+        assert!(envoi.get("tools").is_none());
     }
 
     #[test]

@@ -49,6 +49,12 @@ export async function chargerPresets(): Promise<void> {
   }
 }
 
+/** Après un changement dans « Réglages » : la saisie propose les nouveaux, sans perdre le choix en cours. */
+export function appliquerPresets(lus: Presets): void {
+  chat.presets = lus.presets;
+  if (!lus.presets.some((p) => p.id === chat.preset)) chat.preset = lus.defaut;
+}
+
 export async function ouvrir(id: number | null): Promise<void> {
   if (chat.id === id) return;
   chat.id = id;

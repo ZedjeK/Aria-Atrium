@@ -22,7 +22,8 @@ une à une avec ton accord. La page « Linux isolé » lui donne une Debian à p
 toucher à Windows : sans accord tant qu'il n'a pas besoin d'Internet. Elle y installe aussi, si tu veux, la
 recherche web (SearXNG) : le modèle cherche et lit des pages, et tu vois chaque requête avant qu'elle parte. La page
 « Compétences » garde tes méthodes au format SKILL.md : le modèle charge la bonne, ou « /nom » l'impose. Il peut aussi
-fabriquer des pages (maquettes, schémas, petits outils), montrées à côté de la conversation. La version publiée reste la 0.27, sur la branche
+fabriquer des pages (maquettes, schémas, petits outils), montrées à côté de la conversation. La page « Réglages »
+ajuste le chargement de chaque modèle, tes presets et tes instructions permanentes. La version publiée reste la 0.27, sur la branche
 `main`.
 
 ## Avant de commencer

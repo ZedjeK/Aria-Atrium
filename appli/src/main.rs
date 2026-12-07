@@ -84,7 +84,13 @@ fn main() {
             commandes::importer_competence,
             commandes::lister_artefacts,
             commandes::source_artefact,
-            commandes::supprimer_artefact
+            commandes::supprimer_artefact,
+            commandes::lire_reglage_modele,
+            commandes::enregistrer_reglage_modele,
+            commandes::enregistrer_preset,
+            commandes::supprimer_preset,
+            commandes::choisir_preset,
+            commandes::enregistrer_instructions
         ],
     );
     // La 0.27 range ses données dans le `data\` du même dossier : le socle le copie avant la reprise, une seule fois.

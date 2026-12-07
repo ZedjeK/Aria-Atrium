@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-enregistrer-instructions"
+description = "Enables the enregistrer_instructions command without any pre-configured scope."
+commands.allow = ["enregistrer_instructions"]
+
+[[permission]]
+identifier = "deny-enregistrer-instructions"
+description = "Denies the enregistrer_instructions command without any pre-configured scope."
+commands.deny = ["enregistrer_instructions"]

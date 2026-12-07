@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-enregistrer-reglage-modele"
+description = "Enables the enregistrer_reglage_modele command without any pre-configured scope."
+commands.allow = ["enregistrer_reglage_modele"]
+
+[[permission]]
+identifier = "deny-enregistrer-reglage-modele"
+description = "Denies the enregistrer_reglage_modele command without any pre-configured scope."
+commands.deny = ["enregistrer_reglage_modele"]

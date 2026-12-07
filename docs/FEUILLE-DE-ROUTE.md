@@ -23,7 +23,7 @@ on en est ; il se met à jour à chaque lot.
 | 4. Recherche web | SearXNG installé à la demande dans la distribution (non embarqué : licence AGPL), lecture d'une page, accord par requête avec « Toujours ici » | fait, à essayer | des essais |
 | 5. Compétences et artefacts | `SKILL.md` (créer, importer, appliquer avec « / »), mémoire de projet, artefacts isolés du réseau et des fichiers | fait, à essayer | des essais |
 | 6. Extensions MCP | Serveurs déclarés, accord par outil, jetons chiffrés par DPAPI | à faire | tes serveurs à brancher |
-| 7. Réglages complets | Modèle (contexte, couches, échantillonnage, presets modifiables), agent (accords, limite d'étapes, instructions), recherche, voix, serveur local compatible OpenAI | à faire | ce que tu veux voir en premier |
+| 7. Réglages complets | Chargement par modèle, presets, instructions : fait. Restent l'agent (autonomie, outils, limites), la recherche, et le serveur local compatible OpenAI | en partie | des essais |
 | 8. Voix | Dictée (whisper.cpp) et lecture en français ; licences à vérifier avant d'embarquer quoi que ce soit | à faire | accord pour les modèles téléchargés |
 | 9. Sous-agents et tâches longues | Plusieurs fils de travail, notifications | à faire | des essais |
 | 10. PowerShell administrateur | Sur plan validé : une décision dans Aria-Modele d'abord (fiche, « Écarts au contrat ») | à faire | ta décision |

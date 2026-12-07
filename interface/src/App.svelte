@@ -19,6 +19,7 @@
   import Conversations from './pages/Conversations.svelte';
   import Linux from './pages/Linux.svelte';
   import Modeles from './pages/Modeles.svelte';
+  import Reglages from './pages/Reglages.svelte';
 
   const familles: Famille[] = [
     {
@@ -29,6 +30,7 @@
         { id: 'competences', titre: 'Compétences' },
         { id: 'artefacts', titre: 'Artefacts' },
         { id: 'linux', titre: 'Linux isolé' },
+        { id: 'reglages', titre: 'Réglages' },
       ],
     },
   ];
@@ -60,6 +62,8 @@
       <Competences signaler={outils.signaler} />
     {:else if page === 'artefacts'}
       <Artefacts signaler={outils.signaler} />
+    {:else if page === 'reglages'}
+      <Reglages signaler={outils.signaler} />
     {:else if page === 'linux'}
       <Linux signaler={outils.signaler} />
     {/if}

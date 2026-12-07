@@ -96,7 +96,7 @@
     <label class="contexte">
       Contexte au chargement
       <select bind:value={etat.contexte}>
-        <option value={0}>Celui du modèle (8 192 d'office)</option>
+        <option value={0}>Celui du modèle (65 536 d'office)</option>
         {#each contextes as taille (taille)}
           <option value={taille}>{taille.toLocaleString('fr-FR')}</option>
         {/each}

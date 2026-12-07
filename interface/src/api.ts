@@ -178,10 +178,29 @@ export function envoyerMessage(
 
 export const arreterReponse = (): Promise<void> => invoke<void>('arreter_reponse');
 
+/** Une façon de répondre (appli\src\presets.rs). */
+export interface Preset {
+  id: string;
+  nom: string;
+  temperature: number;
+  topP: number;
+  topK: number;
+  minP: number;
+  presencePenalty: number;
+  repeatPenalty: number;
+  maxTokens: number;
+  /** null : une graine tirée à chaque réponse. */
+  graine: number | null;
+  /** null : le modèle décide de réfléchir ou non. */
+  reflexion: boolean | null;
+}
+
 export interface Presets {
   /** Le preset choisi d'office. */
   defaut: string;
-  presets: { id: string; nom: string }[];
+  presets: Preset[];
+  /** Données au modèle au début de chaque conversation. */
+  instructions: string;
 }
 
 export const lirePresets = (): Promise<Presets> => invoke<Presets>('lire_presets');
@@ -306,3 +325,29 @@ export const sourceArtefact = (numero: number): Promise<string> => invoke<string
 
 export const supprimerArtefact = (numero: number): Promise<Artefact[]> =>
   invoke<Artefact[]>('supprimer_artefact', { numero });
+
+/** Les réglages de chargement d'un modèle ; null : le moteur décide (appli\src\modeles\chargement_regle.rs). */
+export interface Chargement {
+  couchesGpu: number | null;
+  expertsEnMemoire: number | null;
+  flashAttention: boolean | null;
+  cache: 'f16' | 'q8_0' | 'q4_0' | null;
+  fils: number | null;
+  lot: number | null;
+}
+
+export const lireReglageModele = (chemin: string): Promise<{ contexte: number; chargement: Chargement }> =>
+  invoke('lire_reglage_modele', { chemin });
+
+export const enregistrerReglageModele = (chemin: string, contexte: number, chargement: Chargement): Promise<void> =>
+  invoke<void>('enregistrer_reglage_modele', { chemin, contexte, chargement });
+
+/** Un identifiant vide ajoute un preset. */
+export const enregistrerPreset = (preset: Preset): Promise<Presets> => invoke<Presets>('enregistrer_preset', { preset });
+
+export const supprimerPreset = (id: string): Promise<Presets> => invoke<Presets>('supprimer_preset', { id });
+
+export const choisirPreset = (id: string): Promise<Presets> => invoke<Presets>('choisir_preset', { id });
+
+export const enregistrerInstructions = (instructions: string): Promise<Presets> =>
+  invoke<Presets>('enregistrer_instructions', { instructions });

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-lire-reglage-modele"
+description = "Enables the lire_reglage_modele command without any pre-configured scope."
+commands.allow = ["lire_reglage_modele"]
+
+[[permission]]
+identifier = "deny-lire-reglage-modele"
+description = "Denies the lire_reglage_modele command without any pre-configured scope."
+commands.deny = ["lire_reglage_modele"]

@@ -51,6 +51,7 @@ pub fn demande(fil: &[Message], preset: &Preset, agent: Option<(&str, &Value)>) 
         "top_k": preset.top_k,
         "min_p": preset.min_p,
         "presence_penalty": preset.presence_penalty,
+        "repeat_penalty": preset.repeat_penalty,
         "max_tokens": preset.max_tokens,
     });
     if let Some(objet) = corps.as_object_mut() {
@@ -60,8 +61,13 @@ pub fn demande(fil: &[Message], preset: &Preset, agent: Option<(&str, &Value)>) 
                 json!({ "enable_thinking": reflexion }),
             );
         }
-        if let Some((_, outils)) = agent {
+        if let Some((_, outils)) = agent
+            && outils.as_array().is_some_and(|o| !o.is_empty())
+        {
             objet.insert("tools".to_owned(), outils.clone());
+        }
+        if let Some(graine) = preset.graine {
+            objet.insert("seed".to_owned(), json!(graine));
         }
     }
     corps

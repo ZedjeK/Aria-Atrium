@@ -1,9 +1,11 @@
 //! Les modèles GGUF présents sur le PC, lus là où ils sont : dossier commun des applis Aria, ancien dossier de la
 //! 0.27, LM Studio, et les dossiers que l'utilisateur ajoute. Rien n'y est écrit, déplacé ni supprimé.
 
+pub mod chargement_regle;
 pub mod deplacement;
 pub mod gguf;
 
+use self::chargement_regle::Chargement;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io::ErrorKind;
@@ -46,6 +48,16 @@ pub struct Modele {
     pub defaut: bool,
 }
 
+/// Le contexte d'un modèle jamais réglé : choisi le 2026-12-08, borné à ce que le modèle accepte.
+const CONTEXTE_D_OFFICE: u32 = 65_536;
+
+/// `maximum` est le contexte que le fichier du modèle annonce.
+pub fn contexte_d_office(maximum: Option<u64>) -> u32 {
+    maximum
+        .and_then(|m| u32::try_from(m).ok())
+        .map_or(CONTEXTE_D_OFFICE, |m| CONTEXTE_D_OFFICE.min(m.max(512)))
+}
+
 /// Les choix de l'utilisateur sur ses modèles, dans `modeles.json`.
 #[derive(Debug, Default, Serialize, Deserialize)]
 pub struct Reglages {
@@ -56,6 +68,9 @@ pub struct Reglages {
     contextes: BTreeMap<String, u32>,
     #[serde(default)]
     defaut: Option<String>,
+    /// Les réglages de chargement d'un modèle, par son chemin ; absent : tout automatique.
+    #[serde(default)]
+    chargements: BTreeMap<String, Chargement>,
 }
 
 impl Reglages {
@@ -65,6 +80,10 @@ impl Reglages {
 
     pub fn contexte(&self, chemin: &str) -> Option<u32> {
         self.contextes.get(chemin).copied()
+    }
+
+    pub fn chargement(&self, chemin: &str) -> Chargement {
+        self.chargements.get(chemin).copied().unwrap_or_default()
     }
 
     pub fn defaut(&self) -> Option<&str> {
@@ -123,17 +142,30 @@ pub fn retenir_contexte(dossier: &Dossier, chemin: &str, contexte: u32) -> Resul
     })
 }
 
+pub fn retenir_chargement(dossier: &Dossier, chemin: &str, reglage: Chargement) -> Result<(), String> {
+    modifier(dossier, |r| {
+        if reglage.automatique() {
+            r.chargements.remove(chemin);
+        } else {
+            r.chargements.insert(chemin.to_owned(), reglage.borne());
+        }
+    })
+}
+
 pub fn definir_defaut(dossier: &Dossier, chemin: &str) -> Result<(), String> {
     modifier(dossier, |r| r.defaut = Some(chemin.to_owned()))
 }
 
-/// Les réglages suivent les fichiers déplacés : contexte retenu et modèle par défaut.
+/// Les réglages suivent les fichiers déplacés : contexte, réglages de chargement et modèle par défaut.
 pub fn suivre(dossier: &Dossier, deplaces: &[(PathBuf, PathBuf)]) -> Result<(), String> {
     modifier(dossier, |r| {
         for (de, vers) in deplaces {
             let (de, vers) = (de.display().to_string(), vers.display().to_string());
             if let Some(contexte) = r.contextes.remove(&de) {
                 r.contextes.insert(vers.clone(), contexte);
+            }
+            if let Some(reglage) = r.chargements.remove(&de) {
+                r.chargements.insert(vers.clone(), reglage);
             }
             if r.defaut.as_deref() == Some(de.as_str()) {
                 r.defaut = Some(vers);
@@ -288,6 +320,13 @@ mod tests {
             ajoutee: true,
             presente: true,
         }
+    }
+
+    #[test]
+    fn le_contexte_d_office_ne_depasse_pas_celui_du_modele() {
+        assert_eq!(contexte_d_office(None), 65_536);
+        assert_eq!(contexte_d_office(Some(8192)), 8192);
+        assert_eq!(contexte_d_office(Some(1_000_000)), 65_536);
     }
 
     #[test]
