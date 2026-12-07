@@ -54,6 +54,9 @@ const COMMANDES_APPLI: &[&str] = &[
     "supprimer_preset",
     "choisir_preset",
     "enregistrer_instructions",
+    "chercher_modeles",
+    "fiche_modele",
+    "telecharger_modele",
 ];
 
 fn main() {

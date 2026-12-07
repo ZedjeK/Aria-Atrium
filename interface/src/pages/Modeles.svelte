@@ -3,6 +3,7 @@
 -->
 <script lang="ts">
   import { SousOnglets } from 'aria-interface';
+  import Decouvrir from '../composants/Decouvrir.svelte';
   import MesModeles from '../composants/MesModeles.svelte';
   import Moteurs from '../composants/Moteurs.svelte';
 
@@ -14,6 +15,7 @@
 
   const onglets = [
     { id: 'modeles', titre: 'Mes modèles' },
+    { id: 'decouvrir', titre: 'Découvrir' },
     { id: 'moteurs', titre: 'Moteurs' },
   ];
   let onglet = $state('modeles');
@@ -25,6 +27,8 @@
 
 {#if onglet === 'modeles'}
   <MesModeles {signaler} />
+{:else if onglet === 'decouvrir'}
+  <Decouvrir {signaler} />
 {:else}
   <Moteurs {signaler} />
 {/if}

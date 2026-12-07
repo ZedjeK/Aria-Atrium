@@ -11,6 +11,7 @@ mod chargement;
 mod commandes;
 mod competences;
 mod conversations;
+mod decouvrir;
 mod discussion;
 mod linux;
 mod messages;
@@ -90,7 +91,10 @@ fn main() {
             commandes::enregistrer_preset,
             commandes::supprimer_preset,
             commandes::choisir_preset,
-            commandes::enregistrer_instructions
+            commandes::enregistrer_instructions,
+            commandes::chercher_modeles,
+            commandes::fiche_modele,
+            commandes::telecharger_modele
         ],
     );
     // La 0.27 range ses données dans le `data\` du même dossier : le socle le copie avant la reprise, une seule fois.

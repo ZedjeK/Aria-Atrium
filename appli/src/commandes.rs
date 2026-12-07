@@ -31,6 +31,7 @@ use crate::artefacts::{self, Artefact};
 use crate::chargement;
 use crate::competences::{self, Competence};
 use crate::conversations::{self, Changement, Conversation};
+use crate::decouvrir::{self, Depot, Fiche};
 use crate::discussion::{self, Morceau};
 use crate::linux;
 use crate::linux::web::{self, Recherche};
@@ -1302,4 +1303,62 @@ pub fn enregistrer_instructions(
 ) -> Result<presets::Presets, String> {
     let _verrou = verrou();
     presets::ecrire_instructions(&etat.dossier, &instructions)
+}
+
+#[tauri::command(async)]
+pub fn chercher_modeles(texte: String) -> Result<Vec<Depot>, String> {
+    decouvrir::chercher(&texte)
+}
+
+/// La fiche d'un dépôt, avec la mémoire de la carte pour dire ce qui y tient.
+#[derive(Debug, Serialize)]
+pub struct FicheMontree {
+    #[serde(flatten)]
+    fiche: Fiche,
+    carte: Option<u64>,
+}
+
+#[tauri::command(async)]
+pub fn fiche_modele(depot: String) -> Result<FicheMontree, String> {
+    Ok(FicheMontree {
+        fiche: decouvrir::fiche(&depot, None)?,
+        carte: decouvrir::memoire_carte(),
+    })
+}
+
+/// Un seul téléchargement de modèle à la fois.
+static TELECHARGEMENT: Mutex<()> = Mutex::new(());
+
+/// Les tailles et empreintes sont relues chez Hugging Face au même commit : l'interface ne choisit qu'une version.
+#[tauri::command(async)]
+pub fn telecharger_modele(
+    app: AppHandle,
+    etat: State<'_, Etat>,
+    depot: String,
+    commit: String,
+    version: String,
+    vision: bool,
+) -> Result<String, String> {
+    let _seul = TELECHARGEMENT
+        .try_lock()
+        .map_err(|_| "un modèle est déjà en cours de téléchargement".to_owned())?;
+    let fiche = decouvrir::fiche(&depot, Some(&commit))?;
+    let modeles = Commun::du_profil()?.modeles();
+    let tache = taches::commencer(&app, "Téléchargement du modèle");
+    let resultat = decouvrir::telecharger_version(
+        &modeles,
+        &fiche,
+        &version,
+        vision,
+        |part, quoi| tache.avancer(Some(part), quoi),
+        || tache.annulee(),
+    )
+    .map(|dossier| format!("{version} téléchargé dans {}", dossier.display()));
+    let bilan = match &resultat {
+        Ok(texte) => texte.clone(),
+        Err(e) => format!("téléchargement de {depot} raté : {e}"),
+    };
+    journal::consigner(&etat.dossier, "modele", &bilan);
+    tache.finir(resultat.clone());
+    resultat
 }
