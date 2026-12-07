@@ -90,6 +90,10 @@ pub enum Morceau {
     },
     /// Un message de plus est enregistré : l'écran relit le fil.
     Etape,
+    /// Une page vient d'être fabriquée ou refaite : à montrer.
+    Artefact {
+        numero: u64,
+    },
     /// Un accord est attendu : l'écran va le lire.
     Accord,
 }

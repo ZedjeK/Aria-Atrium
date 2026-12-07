@@ -142,6 +142,26 @@ Une demande qui commence par « /nom » reçoit ses instructions, sans que le me
 Avec un dossier de travail, les 4 000 premiers octets de son `MEMOIRE.md` sont donnés au modèle comme notes du projet,
 pas comme des ordres : chaque action reste soumise aux mêmes accords.
 
+## Artefacts
+
+Outil `creer_artefact` : le modèle fabrique une page (500 Ko au plus), sans accord puisqu'elle n'écrit que dans
+`artefacts\`. Elle est montrée dans l'onglet « Artefact » et la page « Artefacts » ; la remplacer ou la supprimer garde
+une copie.
+
+Les scripts tournent d'office (choix du 2026-12-07). L'isolation :
+
+- cadre `sandbox="allow-scripts"` sans `allow-same-origin` : ni l'appli, ni ses commandes ;
+- en tête de chaque fichier, `default-src 'none'` : aucune requête réseau, aucun cadre, aucun envoi de formulaire ;
+- la fenêtre n'autorise un cadre qu'à charger le protocole de fichiers, ouvert sur le seul dossier `artefacts\`.
+
+Vérifié le 2026-12-08 avec `docs/sonde-artefact.html` : le cadre voit l'API de Tauri, mais WebView2 ne remet à l'appli
+que les messages du document principal, et aucune commande ne s'exécute. À revérifier à chaque montée de Tauri ou du
+socle.
+
+La fenêtre gagne pour cela `frame-src asset:` et le protocole de fichiers de Tauri (`protocol-asset`). Ce qui n'est pas
+fermé : WebRTC, que ces politiques ne gouvernent pas. La page le retire avant de s'exécuter, mais un script décidé peut
+le retrouver.
+
 ## Interface
 
 Habillage et formes du socle. Organisation propre à Pilote :

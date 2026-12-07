@@ -16,4 +16,7 @@ export const vue = $state({
   /** Le panneau droit, ouvert ou non, selon la largeur : il est replié d'office quand la place manque. */
   voletLarge: true,
   voletEtroit: false,
+  /** L'onglet du panneau droit, et l'artefact qu'il montre. */
+  onglet: 'environnement',
+  artefact: null as number | null,
 });

@@ -14,6 +14,7 @@ import {
 } from '../api';
 import { derniereDemande } from './fil';
 import { relire } from './modele.svelte';
+import { vue } from './vue.svelte';
 
 export const chat = $state({
   /** La conversation dont le fil est affiché. */
@@ -95,6 +96,7 @@ export async function envoyer(id: number, demande: string, envoi: Envoi = 'nouve
       else if (morceau.genre === 'reflexion') chat.enCours.reflexion += morceau.texte;
       else if (morceau.genre === 'contexte') chat.occupe = morceau.occupe;
       else if (morceau.genre === 'accord') void lireAccord().then((a) => (chat.accord = a));
+      else if (morceau.genre === 'artefact') montrer(morceau.numero);
       else void etape(id);
     });
     if (chat.id === id) chat.messages = fil;
@@ -117,6 +119,15 @@ export async function envoyer(id: number, demande: string, envoi: Envoi = 'nouve
     chat.accord = null;
     chat.etapes++;
   }
+}
+
+/** Une page vient d'être fabriquée : le panneau droit s'ouvre dessus. */
+function montrer(numero: number): void {
+  vue.artefact = numero;
+  vue.onglet = 'artefact';
+  vue.voletLarge = true;
+  vue.voletEtroit = true;
+  chat.etapes++;
 }
 
 /** Un message de plus est sur le disque : le fil le montre, et la bulle en cours repart de zéro. */

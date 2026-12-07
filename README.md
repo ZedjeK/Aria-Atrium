@@ -21,7 +21,8 @@ d'écrire, n'écrit qu'après ton accord, et chaque écriture s'annule. Il peut 
 une à une avec ton accord. La page « Linux isolé » lui donne une Debian à part, dans WSL, où il essaie du code sans
 toucher à Windows : sans accord tant qu'il n'a pas besoin d'Internet. Elle y installe aussi, si tu veux, la
 recherche web (SearXNG) : le modèle cherche et lit des pages, et tu vois chaque requête avant qu'elle parte. La page
-« Compétences » garde tes méthodes au format SKILL.md : le modèle charge la bonne, ou « /nom » l'impose. La version publiée reste la 0.27, sur la branche
+« Compétences » garde tes méthodes au format SKILL.md : le modèle charge la bonne, ou « /nom » l'impose. Il peut aussi
+fabriquer des pages (maquettes, schémas, petits outils), montrées à côté de la conversation. La version publiée reste la 0.27, sur la branche
 `main`.
 
 ## Avant de commencer
@@ -172,6 +173,10 @@ noyau avec WSL : ce n'est pas une machine virtuelle étanche. Une commande avec 
 scripts que l'agent a préparés là, et envoyer sur Internet ce qui s'y trouve ; elle atteint aussi ton réseau local.
 
 Compétences : le modèle suit ce qu'elles disent. Relis une compétence venue d'ailleurs avant de l'enregistrer.
+
+Artefacts : leurs scripts tournent dès l'affichage, dans un cadre sans accès à tes fichiers, à l'appli ni au réseau.
+Ce cadre ne ferme pas WebRTC : une page piégée pourrait par là faire sortir ce qu'elle contient. Méfie-toi d'une page
+née d'un fichier ou d'un site douteux.
 
 Recherche web : les requêtes partent de ton PC vers des moteurs de recherche, avec ton adresse IP. Après « Toujours
 ici », les suivantes de la conversation partent sans être montrées : un fichier ou une page piégée pourrait alors y

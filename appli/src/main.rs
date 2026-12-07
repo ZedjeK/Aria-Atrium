@@ -6,6 +6,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod agent;
+mod artefacts;
 mod chargement;
 mod commandes;
 mod competences;
@@ -80,7 +81,10 @@ fn main() {
             commandes::activer_competence,
             commandes::enregistrer_competence,
             commandes::supprimer_competence,
-            commandes::importer_competence
+            commandes::importer_competence,
+            commandes::lister_artefacts,
+            commandes::source_artefact,
+            commandes::supprimer_artefact
         ],
     );
     // La 0.27 range ses données dans le `data\` du même dossier : le socle le copie avant la reprise, une seule fois.
