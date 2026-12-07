@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-verifier-moteurs"
+description = "Enables the verifier_moteurs command without any pre-configured scope."
+commands.allow = ["verifier_moteurs"]
+
+[[permission]]
+identifier = "deny-verifier-moteurs"
+description = "Denies the verifier_moteurs command without any pre-configured scope."
+commands.deny = ["verifier_moteurs"]

@@ -43,7 +43,9 @@ Publication : des versions d'essai `1.0.0-essai.N` tant que l'agent n'est pas li
 
 ## Mise à jour des moteurs
 
-À chaque lancement, Pilote vérifie la dernière version stable des deux moteurs et l'installe.
+À chaque lancement, Pilote vérifie la dernière version stable des deux moteurs. La première installation attend un
+clic (environ 1,5 Go pour les deux) ; ensuite, les mises à jour s'installent d'elles-mêmes. Il faut une carte NVIDIA
+(binaires CUDA 12.4).
 
 | | llama.cpp | Fork de PrismML |
 | --- | --- | --- |

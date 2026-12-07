@@ -5,14 +5,21 @@
 //!
 //! Aucun titre de conversation ne va au journal : le diagnostic à coller dans un signalement de bug le reprend.
 
+use std::collections::BTreeMap;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use aria_coeur::fenetre::Etat;
+use aria_coeur::Dossier;
+use aria_coeur::commun::Commun;
+use aria_coeur::fenetre::{Etat, taches};
 use aria_coeur::journal;
-use tauri::State;
+use aria_coeur::moteurs as socle;
+use serde::Serialize;
+use tauri::{AppHandle, State};
 
 use crate::conversations::{self, Changement, Conversation};
+use crate::moteurs::publication::{self, LLAMA, MOTEURS, Moteur, PRISM, Publication};
+use crate::moteurs::{self, EtatMoteur};
 
 /// Une seule lecture-écriture de l'index à la fois : deux gestes rapprochés ne s'écrasent pas.
 static VERROU: Mutex<()> = Mutex::new(());
@@ -54,4 +61,162 @@ pub fn classer_conversation(
         journal::consigner(&etat.dossier, "conversation", bilan);
     }
     Ok(liste)
+}
+
+/// Les publications trouvées par la dernière vérification. L'interface ne donne jamais d'adresse ni de version à
+/// installer : seul ce qui est ici peut l'être.
+static TROUVEES: Mutex<BTreeMap<&'static str, Publication>> = Mutex::new(BTreeMap::new());
+
+fn trouvees() -> MutexGuard<'static, BTreeMap<&'static str, Publication>> {
+    TROUVEES.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EtatMoteurs {
+    maj_au_lancement: bool,
+    moteurs: Vec<EtatMoteur>,
+    /// Pourquoi une vérification n'a pas abouti.
+    erreurs: Vec<String>,
+}
+
+fn etat_des_moteurs(dossier: &Dossier, erreurs: Vec<String>) -> Result<EtatMoteurs, String> {
+    let commun = Commun::du_profil()?;
+    let choix = moteurs::lire_choix(dossier)?;
+    let publiees = trouvees();
+    let etats = MOTEURS
+        .iter()
+        .map(|&m| {
+            moteurs::etat(
+                m,
+                &socle::versions(&commun, m.id),
+                &choix.ecartees(m),
+                publiees.get(m.id),
+            )
+        })
+        .collect();
+    Ok(EtatMoteurs {
+        maj_au_lancement: choix.maj_au_lancement,
+        moteurs: etats,
+        erreurs,
+    })
+}
+
+fn moteur_nomme(id: &str) -> Result<Moteur, String> {
+    MOTEURS
+        .into_iter()
+        .find(|m| m.id == id)
+        .ok_or_else(|| "moteur inconnu".to_owned())
+}
+
+/// Ce qui est sur le PC, sans rien demander au réseau.
+#[tauri::command(async)]
+pub fn etat_moteurs(etat: State<'_, Etat>) -> Result<EtatMoteurs, String> {
+    etat_des_moteurs(&etat.dossier, Vec::new())
+}
+
+/// Demande à GitHub la dernière version stable des deux moteurs. Rien n'est téléchargé.
+#[tauri::command(async)]
+pub fn verifier_moteurs(etat: State<'_, Etat>) -> Result<EtatMoteurs, String> {
+    let llama = publication::chercher_llama();
+    let prism = match &llama {
+        Ok(p) => publication::chercher_prism(p.version.0),
+        Err(_) => Err("fork PrismML non vérifié, faute de réponse pour llama.cpp".to_owned()),
+    };
+    let mut erreurs = Vec::new();
+    for (moteur, resultat) in [(LLAMA, llama), (PRISM, prism)] {
+        match resultat {
+            Ok(publiee) => {
+                if publiee.fichiers.is_empty() {
+                    let version = publication::afficher(moteur, publiee.version);
+                    let bilan = format!("{} {version} : version majeure non validée, ignorée", moteur.nom);
+                    journal::consigner(&etat.dossier, "moteur", &bilan);
+                }
+                trouvees().insert(moteur.id, publiee);
+            }
+            Err(e) => erreurs.push(e),
+        }
+    }
+    etat_des_moteurs(&etat.dossier, erreurs)
+}
+
+/// Installe la version trouvée par la dernière vérification, avec progression et annulation.
+#[tauri::command(async)]
+pub fn installer_moteur(app: AppHandle, etat: State<'_, Etat>, moteur: String) -> Result<String, String> {
+    let moteur = moteur_nomme(&moteur)?;
+    let publiee = trouvees()
+        .get(moteur.id)
+        .cloned()
+        .ok_or_else(|| "vérifie d'abord la dernière version".to_owned())?;
+    let commun = Commun::du_profil()?;
+    let telechargements = etat.dossier.cache().join("telechargements");
+    let tache = taches::commencer(&app, &format!("Moteur {}", moteur.nom));
+    // Un envoi par centième suffit à la barre de progression.
+    let dernier = Mutex::new((u64::MAX, String::new()));
+    let resultat = moteurs::installer(
+        &commun,
+        &telechargements,
+        moteur,
+        &publiee,
+        |part, quoi| {
+            let point = ((part * 100.0) as u64, quoi.to_owned());
+            let mut dernier = dernier.lock().unwrap_or_else(PoisonError::into_inner);
+            if *dernier != point {
+                tache.avancer(Some(part), quoi);
+                *dernier = point;
+            }
+        },
+        || tache.annulee(),
+    );
+    let bilan = match &resultat {
+        Ok(texte) | Err(texte) => texte.clone(),
+    };
+    journal::consigner(&etat.dossier, "moteur", &bilan);
+    tache.finir(resultat.clone());
+    resultat
+}
+
+/// « Revenir » écarte la version en service ; « Remettre » reprend les versions écartées.
+#[tauri::command(async)]
+pub fn basculer_moteur(etat: State<'_, Etat>, moteur: String, revenir: bool) -> Result<EtatMoteurs, String> {
+    let moteur = moteur_nomme(&moteur)?;
+    {
+        let _verrou = verrou();
+        let mut choix = moteurs::lire_choix(&etat.dossier)?;
+        if revenir {
+            let installees = socle::versions(&Commun::du_profil()?, moteur.id);
+            let actuelle = moteurs::en_service(&installees, &choix.ecartees(moteur))
+                .ok_or_else(|| "aucune version en service".to_owned())?;
+            choix.ecarter(moteur, actuelle);
+            if moteurs::en_service(&installees, &choix.ecartees(moteur)).is_none() {
+                return Err("aucune version précédente à reprendre".to_owned());
+            }
+            let version = publication::afficher(moteur, actuelle);
+            journal::consigner(
+                &etat.dossier,
+                "moteur",
+                &format!("{} {version} écarté", moteur.nom),
+            );
+        } else {
+            choix.reprendre(moteur);
+            journal::consigner(
+                &etat.dossier,
+                "moteur",
+                &format!("{} : dernière version remise", moteur.nom),
+            );
+        }
+        moteurs::ecrire_choix(&etat.dossier, &choix)?;
+    }
+    etat_des_moteurs(&etat.dossier, Vec::new())
+}
+
+#[tauri::command(async)]
+pub fn regler_maj_moteurs(etat: State<'_, Etat>, valeur: bool) -> Result<EtatMoteurs, String> {
+    {
+        let _verrou = verrou();
+        let mut choix = moteurs::lire_choix(&etat.dossier)?;
+        choix.maj_au_lancement = valeur;
+        moteurs::ecrire_choix(&etat.dossier, &choix)?;
+    }
+    etat_des_moteurs(&etat.dossier, Vec::new())
 }

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-basculer-moteur"
+description = "Enables the basculer_moteur command without any pre-configured scope."
+commands.allow = ["basculer_moteur"]
+
+[[permission]]
+identifier = "deny-basculer-moteur"
+description = "Denies the basculer_moteur command without any pre-configured scope."
+commands.deny = ["basculer_moteur"]

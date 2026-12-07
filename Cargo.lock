@@ -57,6 +57,8 @@ dependencies = [
  "tauri",
  "tauri-build",
  "tempfile",
+ "ureq",
+ "zip",
 ]
 
 [[package]]

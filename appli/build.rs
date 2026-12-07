@@ -9,6 +9,11 @@ const COMMANDES_APPLI: &[&str] = &[
     "lister_conversations",
     "creer_conversation",
     "classer_conversation",
+    "etat_moteurs",
+    "verifier_moteurs",
+    "installer_moteur",
+    "basculer_moteur",
+    "regler_maj_moteurs",
 ];
 
 fn main() {

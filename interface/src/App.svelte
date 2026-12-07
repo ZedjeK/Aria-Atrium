@@ -4,22 +4,39 @@
   de son fond animé.
 -->
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { Fenetre, type Famille, type Pastille } from 'aria-interface';
   import logo from './logo.svg';
   import { motifCaps } from './lib/caps';
+  import { auLancement, moteurs } from './lib/moteurs.svelte';
+  import { resume } from './lib/resume';
   import Conversations from './pages/Conversations.svelte';
+  import Modeles from './pages/Modeles.svelte';
 
   const familles: Famille[] = [
-    { titre: 'Travail', pages: [{ id: 'conversations', titre: 'Conversations', large: true }] },
+    {
+      titre: 'Travail',
+      pages: [
+        { id: 'conversations', titre: 'Conversations', large: true },
+        { id: 'modeles', titre: 'Modèles' },
+      ],
+    },
   ];
 
-  const pastilles: Pastille[] = [{ nom: 'Modèle', detail: 'aucun', ton: 'repos' }];
+  const pastilles: Pastille[] = $derived([
+    { nom: 'Modèle', detail: 'aucun', ton: 'repos' },
+    { nom: 'Moteurs', ...resume(moteurs.etat, moteurs.installation !== null) },
+  ]);
+
+  onMount(() => void auLancement());
 </script>
 
 <Fenetre {logo} {familles} {pastilles} motif={motifCaps}>
   {#snippet contenu(page, outils)}
     {#if page === 'conversations'}
       <Conversations identite={outils.identite} signaler={outils.signaler} />
+    {:else if page === 'modeles'}
+      <Modeles signaler={outils.signaler} />
     {/if}
   {/snippet}
 </Fenetre>
