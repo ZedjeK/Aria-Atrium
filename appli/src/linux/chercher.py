@@ -1,13 +1,13 @@
 """Une recherche web avec SearXNG, sans serveur ni port ouvert : l'appli SearXNG est interrogée dans ce processus.
 
-Lancé par Aria Pilote dans le Linux isolé : `python -I -c <ce script> <requête>`.
+Lancé par Aria Pilote dans le Linux isolé : `python -I -c <ce script> <requête> <langue> <nombre>`.
 """
 
 import logging
 import os
 import sys
 
-RESULTATS = 8
+RESULTATS = int(sys.argv[3])
 EXTRAIT = 300
 
 logging.disable(logging.CRITICAL)
@@ -18,7 +18,7 @@ import searx.webapp  # noqa: E402
 
 searx.webapp.init()
 reponse = searx.webapp.app.test_client().post(
-    "/search", data={"q": sys.argv[1], "format": "json", "language": "fr-FR"}
+    "/search", data={"q": sys.argv[1], "format": "json", "language": sys.argv[2]}
 )
 if reponse.status_code != 200:
     sys.exit(f"recherche refusée par SearXNG : {reponse.status_code}")

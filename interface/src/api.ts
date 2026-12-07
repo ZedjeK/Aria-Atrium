@@ -14,6 +14,8 @@ export interface Conversation {
   creee: number;
   /** Le dossier de travail de l'agent. */
   dossier: string | null;
+  /** La carte d'agent choisie ; null : celle d'office. */
+  agent: string | null;
 }
 
 /** Un geste de classement. */
@@ -21,7 +23,8 @@ export type Changement =
   | { action: 'epingler'; valeur: boolean }
   | { action: 'archiver'; valeur: boolean }
   | { action: 'renommer'; titre: string }
-  | { action: 'ranger'; section: string | null };
+  | { action: 'ranger'; section: string | null }
+  | { action: 'agent'; nom: string | null };
 
 export const listerConversations = (): Promise<Conversation[]> => invoke<Conversation[]>('lister_conversations');
 
@@ -169,11 +172,13 @@ export function envoyerMessage(
   texte: string,
   preset: string,
   envoi: Envoi,
+  /** « Plan d'abord » : l'agent ne change rien. */
+  plan: boolean,
   recevoir: (morceau: Morceau) => void,
 ): Promise<Message[]> {
   const canal = new Channel<Morceau>();
   canal.onmessage = recevoir;
-  return invoke<Message[]>('envoyer_message', { id, texte, preset, envoi, canal });
+  return invoke<Message[]>('envoyer_message', { id, texte, preset, envoi, plan, canal });
 }
 
 export const arreterReponse = (): Promise<void> => invoke<void>('arreter_reponse');
@@ -382,3 +387,37 @@ export const ficheModele = (depot: string): Promise<FicheModele> => invoke<Fiche
 /** Rend le bilan : ce qui a été téléchargé, et où. */
 export const telechargerModele = (depot: string, commit: string, version: string, vision: boolean): Promise<string> =>
   invoke<string>('telecharger_modele', { depot, commit, version, vision });
+
+/** Une carte d'agent (appli\src\cartes) : l'appli impose ses droits, le modèle suit son texte. */
+export type Autonomie = 'lecture' | 'demander' | 'ecriture';
+export type Famille = 'fichiers' | 'powershell' | 'linux' | 'web' | 'artefacts' | 'competences' | 'memoire';
+
+export interface Carte {
+  nom: string;
+  description: string;
+  autonomie: Autonomie;
+  outils: Famille[];
+  etapes: number;
+  corps: string;
+  livree: boolean;
+}
+
+export const listerCartes = (): Promise<Carte[]> => invoke<Carte[]>('lister_cartes');
+
+export const enregistrerCarte = (carte: Carte, neuve: boolean): Promise<Carte[]> =>
+  invoke<Carte[]>('enregistrer_carte', { carte, neuve });
+
+export const supprimerCarte = (nom: string): Promise<Carte[]> => invoke<Carte[]>('supprimer_carte', { nom });
+
+export interface ReglagesAgent {
+  delaiMinutes: number;
+  langue: string;
+  resultats: number;
+}
+
+export const lireReglagesAgent = (): Promise<ReglagesAgent> => invoke<ReglagesAgent>('lire_reglages_agent');
+
+export const enregistrerReglagesAgent = (reglages: ReglagesAgent): Promise<ReglagesAgent> =>
+  invoke<ReglagesAgent>('enregistrer_reglages_agent', { reglages });
+
+export const oublierAccords = (): Promise<void> => invoke<void>('oublier_accords');

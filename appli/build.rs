@@ -57,6 +57,12 @@ const COMMANDES_APPLI: &[&str] = &[
     "chercher_modeles",
     "fiche_modele",
     "telecharger_modele",
+    "lister_cartes",
+    "enregistrer_carte",
+    "supprimer_carte",
+    "lire_reglages_agent",
+    "enregistrer_reglages_agent",
+    "oublier_accords",
 ];
 
 fn main() {

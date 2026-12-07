@@ -29,6 +29,13 @@ sont dans `docs/releases/`.
 - Réglages : chargement par modèle, presets modifiables, instructions permanentes.
 - Contexte d'office à 65 536 (au plus celui du modèle), au lieu de 8 192.
 - « Découvrir » : chercher des modèles GGUF sur Hugging Face et les télécharger, vérifiés.
+- Cartes d'agent (autonomie, outils, étapes imposés ; instructions suivies) et « Plan d'abord ».
+- Durée des commandes, langue et nombre de résultats de la recherche réglables.
+
+### Corrigé avant publication
+
+- Une compétence importée de plus de 12 000 caractères n'est plus coupée : la limite passe à 24 000, et
+  l'enregistrement refuse au-delà en le disant.
 - Reprise de la 0.27 au premier lancement : conversations, presets, modèle par défaut, contexte par modèle.
 - La page « Conversations » prend toute la fenêtre ; liste et panneau droit redimensionnables.
 - Copier une réponse ou un bloc de code, régénérer, corriger la dernière question, changer de modèle sous la saisie.

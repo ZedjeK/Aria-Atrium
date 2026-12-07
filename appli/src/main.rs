@@ -7,6 +7,7 @@
 
 mod agent;
 mod artefacts;
+mod cartes;
 mod chargement;
 mod commandes;
 mod competences;
@@ -18,6 +19,7 @@ mod messages;
 mod modeles;
 mod moteurs;
 mod presets;
+mod reglages_agent;
 mod reprise;
 
 use std::path::PathBuf;
@@ -94,7 +96,13 @@ fn main() {
             commandes::enregistrer_instructions,
             commandes::chercher_modeles,
             commandes::fiche_modele,
-            commandes::telecharger_modele
+            commandes::telecharger_modele,
+            commandes::lister_cartes,
+            commandes::enregistrer_carte,
+            commandes::supprimer_carte,
+            commandes::lire_reglages_agent,
+            commandes::enregistrer_reglages_agent,
+            commandes::oublier_accords
         ],
     );
     // La 0.27 range ses données dans le `data\` du même dossier : le socle le copie avant la reprise, une seule fois.

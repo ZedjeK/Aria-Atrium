@@ -28,6 +28,7 @@ use crate::agent::modifications::{self, Modification};
 use crate::agent::outils::DemandeWeb;
 use crate::agent::{self, Monde, differences, powershell};
 use crate::artefacts::{self, Artefact};
+use crate::cartes::{self, Carte};
 use crate::chargement;
 use crate::competences::{self, Competence};
 use crate::conversations::{self, Changement, Conversation};
@@ -41,6 +42,7 @@ use crate::modeles::{self, Modele, Source, deplacement};
 use crate::moteurs::publication::{self, LLAMA, MOTEURS, Moteur, PRISM, Publication};
 use crate::moteurs::{self, EtatMoteur};
 use crate::presets::{self, Preset};
+use crate::reglages_agent::{self, ReglagesAgent};
 
 /// Une seule lecture-écriture de l'index à la fois : deux gestes rapprochés ne s'écrasent pas.
 static VERROU: Mutex<()> = Mutex::new(());
@@ -506,6 +508,7 @@ pub fn envoyer_message(
     texte: String,
     preset: String,
     envoi: Envoi,
+    plan: bool,
     canal: Channel<Morceau>,
 ) -> Result<Vec<Message>, String> {
     let preset = presets::lire(&etat.dossier)?
@@ -530,7 +533,7 @@ pub fn envoyer_message(
         return Err("une réponse est déjà en cours".to_owned());
     }
     ARRET.store(false, Ordering::SeqCst);
-    let resultat = repondre_et_garder(&etat.dossier, id, texte, envoi, &preset, &cle, &canal);
+    let resultat = repondre_et_garder(&etat.dossier, id, texte, (envoi, plan), &preset, &cle, &canal);
     REPOND.store(false, Ordering::SeqCst);
     resultat
 }
@@ -626,6 +629,7 @@ struct Reel<'a> {
     avec_web: bool,
     /// Les instructions permanentes, lues avec les presets.
     instructions: String,
+    reglages: ReglagesAgent,
 }
 
 impl Reel<'_> {
@@ -701,7 +705,7 @@ impl Monde for Reel<'_> {
 
     fn executer(&mut self, commande: &str, dossier: &Path) -> Result<String, String> {
         let _ = self.canal.send(Morceau::Etape);
-        let sortie = powershell::executer(commande, dossier, powershell::DELAI, || {
+        let sortie = powershell::executer(commande, dossier, self.reglages.delai(), || {
             ARRET.load(Ordering::SeqCst)
         })?;
         journal::consigner(self.dossier, "agent", "une commande exécutée, avec accord");
@@ -753,7 +757,13 @@ impl Monde for Reel<'_> {
         let _ = self.canal.send(Morceau::Etape);
         let arreter = || ARRET.load(Ordering::SeqCst);
         match demande {
-            DemandeWeb::Chercher(requete) => web::chercher(self.conversation, requete, arreter),
+            DemandeWeb::Chercher(requete) => web::chercher(
+                self.conversation,
+                requete,
+                &self.reglages.langue,
+                self.reglages.resultats,
+                arreter,
+            ),
             DemandeWeb::Lire { adresse, debut } => {
                 web::lire_page(self.conversation, adresse, *debut, arreter)
             }
@@ -771,7 +781,7 @@ impl Monde for Reel<'_> {
 
     fn linux_executer(&mut self, commande: &str, reseau: bool) -> Result<String, String> {
         let _ = self.canal.send(Morceau::Etape);
-        let sortie = linux::executer(self.conversation, commande, reseau, powershell::DELAI, || {
+        let sortie = linux::executer(self.conversation, commande, reseau, self.reglages.delai(), || {
             ARRET.load(Ordering::SeqCst)
         })?;
         if reseau {
@@ -795,7 +805,7 @@ impl Monde for Reel<'_> {
     fn ecrire(&mut self, fichier: &Path, nom: &str, contenu: &str) -> Result<u32, String> {
         let _verrou = verrou();
         let numero = modifications::ecrire(self.dossier, self.conversation, fichier, nom, contenu)?;
-        journal::consigner(self.dossier, "agent", "un fichier écrit, avec accord");
+        journal::consigner(self.dossier, "agent", "un fichier écrit");
         Ok(numero)
     }
 
@@ -848,7 +858,7 @@ fn repondre_et_garder(
     dossier: &Dossier,
     id: u64,
     texte: String,
-    envoi: Envoi,
+    (envoi, plan): (Envoi, bool),
     preset: &Preset,
     cle: &str,
     canal: &Channel<Morceau>,
@@ -864,13 +874,20 @@ fn repondre_et_garder(
         avec_linux: travail.is_some() && linux::installee(),
         avec_web: choix_linux(dossier).proposer_recherche && web::etat() == Recherche::Prete,
         instructions: presets::lire(dossier)?.instructions,
+        reglages: reglages_agent::lire(dossier),
     };
+    let nom_carte = conversations::lister(dossier)?
+        .into_iter()
+        .find(|c| c.id == id)
+        .and_then(|c| c.agent);
     agent::derouler(
         &mut monde,
         fil,
         preset,
         travail.as_ref(),
         &competences::lister(dossier),
+        &cartes::choisie(dossier, nom_carte.as_deref()),
+        plan,
     )?;
     // Le disque fait foi : une réponse vide en régénérant laisse l'ancienne.
     let _verrou = verrou();
@@ -1361,4 +1378,54 @@ pub fn telecharger_modele(
     journal::consigner(&etat.dossier, "modele", &bilan);
     tache.finir(resultat.clone());
     resultat
+}
+
+#[tauri::command(async)]
+pub fn lister_cartes(etat: State<'_, Etat>) -> Vec<Carte> {
+    cartes::lister(&etat.dossier)
+}
+
+#[tauri::command(async)]
+pub fn enregistrer_carte(etat: State<'_, Etat>, carte: Carte, neuve: bool) -> Result<Vec<Carte>, String> {
+    cartes::enregistrer(&etat.dossier, &carte, neuve)?;
+    journal::consigner(
+        &etat.dossier,
+        "agent",
+        &format!("carte {} enregistrée", carte.nom),
+    );
+    Ok(cartes::lister(&etat.dossier))
+}
+
+#[tauri::command(async)]
+pub fn supprimer_carte(etat: State<'_, Etat>, nom: String) -> Result<Vec<Carte>, String> {
+    cartes::supprimer(&etat.dossier, &nom)?;
+    journal::consigner(
+        &etat.dossier,
+        "agent",
+        &format!("carte {nom} supprimée, copie gardée"),
+    );
+    Ok(cartes::lister(&etat.dossier))
+}
+
+#[tauri::command(async)]
+pub fn lire_reglages_agent(etat: State<'_, Etat>) -> ReglagesAgent {
+    reglages_agent::lire(&etat.dossier)
+}
+
+#[tauri::command(async)]
+pub fn enregistrer_reglages_agent(
+    etat: State<'_, Etat>,
+    reglages: ReglagesAgent,
+) -> Result<ReglagesAgent, String> {
+    reglages_agent::ecrire(&etat.dossier, reglages)
+}
+
+/// Retire les « Toujours ici » donnés depuis le lancement.
+#[tauri::command]
+pub fn oublier_accords() {
+    toujours().clear();
+    TOUJOURS_WEB
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .clear();
 }

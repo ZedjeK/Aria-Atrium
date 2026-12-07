@@ -30,6 +30,9 @@ pub struct Conversation {
     /// Le dossier de travail de l'agent.
     #[serde(default)]
     pub dossier: Option<String>,
+    /// La carte d'agent choisie ; absente : celle d'office.
+    #[serde(default)]
+    pub agent: Option<String>,
 }
 
 /// Un geste de classement.
@@ -40,6 +43,7 @@ pub enum Changement {
     Archiver { valeur: bool },
     Renommer { titre: String },
     Ranger { section: Option<String> },
+    Agent { nom: Option<String> },
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -106,6 +110,7 @@ pub fn creer(dossier: &Dossier, maintenant: u64) -> Result<Conversation, String>
         archivee: false,
         creee: maintenant,
         dossier: None,
+        agent: None,
     };
     index.prochain += 1;
     index.conversations.push(conversation.clone());
@@ -194,6 +199,7 @@ pub fn classer(dossier: &Dossier, id: u64, changement: Changement) -> Result<Vec
         Changement::Epingler { valeur } => conversation.epinglee = valeur,
         Changement::Archiver { valeur } => conversation.archivee = valeur,
         Changement::Ranger { section } => conversation.section = section,
+        Changement::Agent { nom } => conversation.agent = nom,
         Changement::Renommer { titre } => {
             let titre = nettoyer(&titre, TITRE_MAX);
             if titre.is_empty() {

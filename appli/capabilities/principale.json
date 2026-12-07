@@ -54,6 +54,12 @@
     "allow-chercher-modeles",
     "allow-fiche-modele",
     "allow-telecharger-modele",
+    "allow-lister-cartes",
+    "allow-enregistrer-carte",
+    "allow-supprimer-carte",
+    "allow-lire-reglages-agent",
+    "allow-enregistrer-reglages-agent",
+    "allow-oublier-accords",
     "core:window:allow-is-minimized"
   ]
 }

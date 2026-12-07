@@ -4,6 +4,7 @@
 -->
 <script lang="ts">
   import { SousOnglets } from 'aria-interface';
+  import ReglagesAgent from '../composants/ReglagesAgent.svelte';
   import ReglagesChargement from '../composants/ReglagesChargement.svelte';
   import ReglagesReponses from '../composants/ReglagesReponses.svelte';
 
@@ -16,6 +17,7 @@
   const onglets = [
     { id: 'chargement', titre: 'Chargement' },
     { id: 'reponses', titre: 'Réponses' },
+    { id: 'agent', titre: 'Agent' },
   ];
   let onglet = $state('chargement');
 </script>
@@ -26,6 +28,8 @@
 
 {#if onglet === 'chargement'}
   <ReglagesChargement {signaler} />
-{:else}
+{:else if onglet === 'reponses'}
   <ReglagesReponses {signaler} />
+{:else}
+  <ReglagesAgent {signaler} />
 {/if}

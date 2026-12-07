@@ -9,9 +9,11 @@
     listerModifications,
     sourceArtefact,
     type Artefact,
+    type Carte,
     type Modification,
   } from '../api';
   import { dernierPlan } from '../lib/agent';
+  import { AUTONOMIES } from '../lib/cartes.svelte';
   import { chat } from '../lib/chat.svelte';
   import { linux } from '../lib/linux.svelte';
   import { modele } from '../lib/modele.svelte';
@@ -23,10 +25,12 @@
     identite: Identite | null;
     /** Le dossier de travail de la conversation affichée. */
     travail: string | null;
+    /** La carte d'agent de la conversation affichée. */
+    carte: Carte | null;
     signaler: (texte: string, erreur?: boolean) => void;
   }
 
-  let { identite, travail, signaler }: Props = $props();
+  let { identite, travail, carte, signaler }: Props = $props();
 
   const onglets = [
     { id: 'environnement', titre: 'Environnement' },
@@ -110,10 +114,16 @@
           {/each}
         </dl>
       </Panneau>
+      {#if carte}
+        <Panneau titre="Agent">
+          <p>{carte.nom} : {AUTONOMIES[carte.autonomie].toLowerCase()}.</p>
+          <p>{carte.description}</p>
+        </Panneau>
+      {/if}
       <Panneau titre="Dossier de travail">
         {#if travail}
           <p class="code">{travail}</p>
-          <p>L'agent lit ce dossier librement ; chaque écriture et chaque commande Windows attendent ton accord.</p>
+          <p>L'agent lit ce dossier librement ; ce qu'il peut y changer dépend de sa carte.</p>
           <p>Un <span class="code">MEMOIRE.md</span> à sa racine, s'il existe, est donné au modèle comme notes du projet.</p>
         {:else}
           <p>Aucun : le modèle discute, sans toucher à tes fichiers.</p>

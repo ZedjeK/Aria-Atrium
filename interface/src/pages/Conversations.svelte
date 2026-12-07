@@ -18,6 +18,7 @@
   import Poignee from '../composants/Poignee.svelte';
   import VoletDroit from '../composants/VoletDroit.svelte';
   import { abreger } from '../lib/abreger';
+  import { carteDe, cartes, chargerCartes } from '../lib/cartes.svelte';
   import { nomDossier } from '../lib/agent';
   import { annulerCorrection, arreter, chargerPresets, chat, envoyer, ouvrir } from '../lib/chat.svelte';
   import { aMontrer } from '../lib/classement';
@@ -41,6 +42,7 @@
   let largeur = $state(0);
 
   const courante = $derived(aMontrer(conversations, vue.choisie));
+  const carte = $derived(carteDe(courante?.agent));
   const etroit = $derived(largeur > 0 && largeur < LARGEUR_ETROITE);
   const volet = $derived(etroit ? vue.voletEtroit : vue.voletLarge);
 
@@ -104,6 +106,11 @@
     }
   }
 
+  async function choisirAgent(nom: string) {
+    if (!courante) await nouvelle();
+    if (courante) await classer(courante.id, { action: 'agent', nom });
+  }
+
   async function retirerTravail() {
     if (!courante) return;
     try {
@@ -134,6 +141,7 @@
 
   onMount(() => {
     void chargerPresets();
+    chargerCartes().catch((e: unknown) => signaler(messageErreur(e), true));
     chargerCompetences().catch((e: unknown) => signaler(messageErreur(e), true));
     void relire();
     if (modele.liste.length === 0) void lireListe();
@@ -221,6 +229,33 @@
           </button>
         {/if}
       </div>
+      <div class="agent">
+        <label>
+          Agent
+          <select
+            value={carte?.nom ?? ''}
+            disabled={chat.enCours !== null}
+            title={carte?.description}
+            onchange={(e) => void choisirAgent(e.currentTarget.value)}
+          >
+            {#each cartes.liste as c (c.nom)}
+              <option value={c.nom}>{c.nom}</option>
+            {/each}
+          </select>
+        </label>
+        <button
+          type="button"
+          class="bascule"
+          aria-pressed={chat.plan}
+          disabled={chat.enCours !== null}
+          onclick={() => (chat.plan = !chat.plan)}
+        >
+          Plan d'abord
+        </button>
+        {#if chat.plan}
+          <span>Il lit et propose son plan, sans rien changer.</span>
+        {/if}
+      </div>
       <div class="actions">
         <label class="modele">
           Modèle
@@ -275,7 +310,7 @@
         remettre={() => regler('volet', VOLET.defaut)}
       />
     {/if}
-    <div class="a-droite"><VoletDroit {identite} {signaler} travail={courante?.dossier ?? null} /></div>
+    <div class="a-droite"><VoletDroit {identite} {signaler} {carte} travail={courante?.dossier ?? null} /></div>
   {/if}
 </div>
 
@@ -375,6 +410,16 @@
   .competences .code {
     color: var(--cyan);
     white-space: nowrap;
+  }
+
+  .agent {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 6px;
+    color: var(--texte-2);
+    font-size: 12.5px;
   }
 
   .travail-de {

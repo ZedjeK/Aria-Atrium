@@ -124,8 +124,19 @@ fn lire_sortie(sortie: &str) -> Result<String, String> {
     }
 }
 
-pub fn chercher(conversation: u64, requete: &str, interrompre: impl Fn() -> bool) -> Result<String, String> {
-    lancer_script(conversation, CHERCHER, &[requete], interrompre)
+pub fn chercher(
+    conversation: u64,
+    requete: &str,
+    langue: &str,
+    resultats: u32,
+    interrompre: impl Fn() -> bool,
+) -> Result<String, String> {
+    lancer_script(
+        conversation,
+        CHERCHER,
+        &[requete, langue, &resultats.to_string()],
+        interrompre,
+    )
 }
 
 /// Le texte d'une page d'Internet, à partir du caractère `debut`.
@@ -182,7 +193,7 @@ mod tests {
     #[ignore = "demande la distribution WSL « Aria-Pilote » avec SearXNG, et Internet"]
     fn la_recherche_repond_et_la_page_locale_est_refusee() {
         assert_eq!(etat(), Recherche::Prete);
-        let trouve = chercher(997, "Debian trixie « notes » de version", || false).unwrap();
+        let trouve = chercher(997, "Debian trixie « notes » de version", "fr-FR", 5, || false).unwrap();
         assert!(trouve.contains("1. ") && trouve.contains("http"), "{trouve}");
         let page = lire_page(997, "https://www.debian.org/releases/trixie/", 0, || false).unwrap();
         assert!(page.contains("trixie"), "{page}");
