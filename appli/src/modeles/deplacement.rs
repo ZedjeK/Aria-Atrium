@@ -68,6 +68,13 @@ fn retirer_vides(dossier: &Path, profondeur: usize) {
 /// Déplace le contenu de `ancien` vers `commun`, sans jamais remplacer un fichier déjà là.
 pub fn deplacer(ancien: &Path, commun: &Path) -> Bilan {
     let mut bilan = Bilan::default();
+    // Un dossier qui n'est qu'un renvoi ailleurs : le vider déplacerait des fichiers rangés exprès hors de la 0.27.
+    if fs::symlink_metadata(ancien).is_ok_and(|m| m.file_type().is_symlink()) {
+        bilan
+            .restes
+            .push("le dossier des modèles est un lien ou une jonction : rien n'a été déplacé".to_owned());
+        return bilan;
+    }
     let mut fichiers = Vec::new();
     fichiers_de(ancien, 0, &mut fichiers);
     fichiers.sort();
@@ -154,6 +161,25 @@ mod tests {
             fs::read_to_string(ancien.join("a").join("deja.gguf")).unwrap(),
             "ancien"
         );
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn un_dossier_de_modeles_en_jonction_n_est_pas_vide() {
+        let temp = tempfile::tempdir().unwrap();
+        let ailleurs = temp.path().join("ailleurs");
+        poser(&ailleurs.join("m.gguf"), "x");
+        let jonction = temp.path().join("models");
+        let creee = std::process::Command::new("cmd")
+            .args(["/c", "mklink", "/J"])
+            .arg(&jonction)
+            .arg(&ailleurs)
+            .output()
+            .unwrap();
+        assert!(creee.status.success());
+        let bilan = deplacer(&jonction, &temp.path().join("commun"));
+        assert!(bilan.deplaces.is_empty() && bilan.restes.len() == 1);
+        assert!(ailleurs.join("m.gguf").is_file());
     }
 
     #[test]

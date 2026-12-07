@@ -25,7 +25,7 @@ Ce que cette appli a de propre. À relire avant toute modification, et à tenir 
 | Prochaine version : objectif | 1.0.0 : le chat local sur le socle, avec l'ossature des deux panneaux et la reprise de la 0.27 |
 | Non-objectifs | Navigateur piloté, bac à sable Linux, contrôle du PC, SearXNG embarqué, modèles dans le cloud |
 | Plateformes | Windows 11 et Windows 10 22H2, x64 |
-| Budget | Exe de 25 Mo au plus ; 300 Mo de mémoire au repos sans modèle, WebView2 compris ; ouverture en 2 s au plus. Pas encore mesuré : à tester |
+| Budget | Exe de 25 Mo au plus ; 300 Mo de mémoire au repos sans modèle, WebView2 compris ; ouverture en 2 s au plus. Mesuré le 2026-12-07 : exe 6 Mo, 102 Mo au repos, ouverture 0,6 s au plus. Fond animé affiché : environ 25 % d'un cœur ; fenêtre réduite : 0 % |
 
 ## Périmètre
 

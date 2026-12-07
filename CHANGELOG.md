@@ -22,3 +22,9 @@ sont dans `docs/releases/`.
 - Copier une réponse ou un bloc de code, régénérer, corriger la dernière question, changer de modèle sous la saisie.
 - Ranger les modèles de la 0.27 dans le dossier commun, sur accord ; la 0.27 les retrouve.
 - Retirer les anciennes versions des moteurs, sur accord.
+
+### Corrigé
+
+- Fenêtre réduite, le fond animé ne consomme plus de processeur.
+- Plus aucune demande n'est envoyée à un moteur qui s'est arrêté.
+- Un dossier de modèles qui n'est qu'un renvoi ailleurs n'est plus vidé par le rangement.

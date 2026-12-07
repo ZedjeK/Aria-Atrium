@@ -23,6 +23,7 @@
     "allow-lire-presets",
     "allow-definir-modele-defaut",
     "allow-nettoyer-moteur",
-    "allow-ranger-modeles"
+    "allow-ranger-modeles",
+    "core:window:allow-is-minimized"
   ]
 }

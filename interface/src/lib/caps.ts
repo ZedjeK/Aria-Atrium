@@ -36,16 +36,16 @@ export const motifCaps: MotifFond = ({ contexte, avance, couleur, hasard, largeu
   contexte.arc(0, 0, c.rayon, c.depart, c.angle, hasard.sens < 0);
   contexte.stroke();
 
-  // Les graduations, une longue tous les quarts de tour.
+  // Les graduations, une longue tous les quarts de tour, tracées d'un seul trait : un tracé par graduation coûte cher.
+  contexte.beginPath();
   for (let i = 0; i < 24; i++) {
     const a = (i * Math.PI) / 12;
     const dedans = c.rayon + 5 * ratio;
     const dehors = c.rayon + (i % 6 === 0 ? 14 : 9) * ratio;
-    contexte.beginPath();
     contexte.moveTo(Math.cos(a) * dedans, Math.sin(a) * dedans);
     contexte.lineTo(Math.cos(a) * dehors, Math.sin(a) * dehors);
-    contexte.stroke();
   }
+  contexte.stroke();
 
   // L'aiguille : pointe pleine vers le cap, queue en contour.
   contexte.rotate(c.angle);
