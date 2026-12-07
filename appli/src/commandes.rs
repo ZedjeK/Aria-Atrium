@@ -25,7 +25,7 @@ use tauri::{AppHandle, State};
 
 use crate::agent::chemins::Travail;
 use crate::agent::modifications::{self, Modification};
-use crate::agent::{self, Monde, differences};
+use crate::agent::{self, Monde, differences, powershell};
 use crate::chargement;
 use crate::conversations::{self, Changement, Conversation};
 use crate::discussion::{self, Morceau};
@@ -559,6 +559,8 @@ pub struct Accord {
     nom: String,
     nouveau: bool,
     lignes: Vec<differences::Ligne>,
+    /// La commande à exécuter, quand ce n'est pas une écriture.
+    commande: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -592,6 +594,38 @@ struct Reel<'a> {
     remplace: bool,
 }
 
+impl Reel<'_> {
+    /// Montre une demande d'accord et attend la réponse ; « Arrêter » vaut un refus.
+    fn attendre_accord(
+        &self,
+        nom: &str,
+        nouveau: bool,
+        lignes: Vec<differences::Ligne>,
+        commande: Option<String>,
+    ) -> Choix {
+        let (envoyer, recevoir) = channel();
+        let demande = Accord {
+            numero: NUMERO_ACCORD.fetch_add(1, Ordering::SeqCst),
+            conversation: self.conversation,
+            nom: nom.to_owned(),
+            nouveau,
+            lignes,
+            commande,
+        };
+        *accord() = Some((demande, envoyer));
+        let _ = self.canal.send(Morceau::Accord);
+        let choix = loop {
+            match recevoir.recv_timeout(Duration::from_millis(200)) {
+                Ok(choix) => break choix,
+                Err(RecvTimeoutError::Timeout) if !ARRET.load(Ordering::SeqCst) => {}
+                Err(_) => break Choix::Non,
+            }
+        };
+        *accord() = None;
+        choix
+    }
+}
+
 impl Monde for Reel<'_> {
     fn produire(&mut self, corps: &Value, recevoir: &mut dyn FnMut(Morceau)) -> Result<(), String> {
         discussion::repondre(self.cle, corps, |morceau| {
@@ -610,28 +644,31 @@ impl Monde for Reel<'_> {
         if toujours().contains(&self.conversation) {
             return true;
         }
-        let (envoyer, recevoir) = channel();
-        let demande = Accord {
-            numero: NUMERO_ACCORD.fetch_add(1, Ordering::SeqCst),
-            conversation: self.conversation,
-            nom: nom.to_owned(),
-            nouveau: avant.is_none(),
-            lignes: differences::lignes(avant.unwrap_or_default(), apres),
-        };
-        *accord() = Some((demande, envoyer));
-        let _ = self.canal.send(Morceau::Accord);
-        let choix = loop {
-            match recevoir.recv_timeout(Duration::from_millis(200)) {
-                Ok(choix) => break choix,
-                Err(RecvTimeoutError::Timeout) if !ARRET.load(Ordering::SeqCst) => {}
-                Err(_) => break Choix::Non,
-            }
-        };
-        *accord() = None;
+        let choix = self.attendre_accord(
+            nom,
+            avant.is_none(),
+            differences::lignes(avant.unwrap_or_default(), apres),
+            None,
+        );
         if choix == Choix::Toujours {
             toujours().insert(self.conversation);
         }
         choix != Choix::Non
+    }
+
+    fn accepter_commande(&mut self, commande: &str) -> bool {
+        // « Toujours ici » ne vaut que pour les écritures : chaque commande se lit et s'accepte.
+        let commande = Some(commande.to_owned());
+        self.attendre_accord("PowerShell", false, Vec::new(), commande) == Choix::Oui
+    }
+
+    fn executer(&mut self, commande: &str, dossier: &Path) -> Result<String, String> {
+        let _ = self.canal.send(Morceau::Etape);
+        let sortie = powershell::executer(commande, dossier, powershell::DELAI, || {
+            ARRET.load(Ordering::SeqCst)
+        })?;
+        journal::consigner(self.dossier, "agent", "une commande exécutée, avec accord");
+        Ok(sortie)
     }
 
     fn ecrire(&mut self, fichier: &Path, nom: &str, contenu: &str) -> Result<u32, String> {

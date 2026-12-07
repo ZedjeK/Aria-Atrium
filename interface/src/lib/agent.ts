@@ -28,6 +28,7 @@ export function resumeAppel(appel: Appel): string {
     ecrire_fichier: `${appel.refuse ? 'Voulait écrire' : 'A écrit'} ${chemin}`,
     modifier_fichier: `${appel.refuse ? 'Voulait modifier' : 'A modifié'} ${chemin}`,
     noter_plan: 'A mis à jour le plan',
+    executer_commande: `${appel.refuse ? 'Voulait lancer' : 'A lancé'} ${texte(a['commande']).split('\n')[0]?.slice(0, 80)}`,
   };
   const geste = gestes[appel.nom] ?? `Outil inconnu : ${appel.nom}`;
   if (appel.refuse) return `${geste} (refusé)`;

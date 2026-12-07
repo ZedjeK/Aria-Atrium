@@ -17,7 +17,7 @@ PrismML), liste tes modèles GGUF là où ils sont et te laisse ajouter un dossi
 avec lui : réponse au fil de l'eau, réflexion repliée, trois presets. Au premier lancement, elle reprend de la 0.27 tes
 conversations, tes presets, ton modèle par défaut et le contexte réglé par modèle, depuis une copie ; la 0.27 n'est pas
 modifiée. Donne à une conversation un dossier de travail : le modèle y lit et y cherche, montre les différences avant
-d'écrire, n'écrit qu'après ton accord, et chaque écriture s'annule. La version publiée reste la 0.27, sur la branche `main`.
+d'écrire, n'écrit qu'après ton accord, et chaque écriture s'annule. Il peut aussi proposer des commandes PowerShell, exécutées une à une avec ton accord. La version publiée reste la 0.27, sur la branche `main`.
 
 ## Avant de commencer
 
@@ -153,6 +153,9 @@ Pour signaler une faille : voir [SECURITY.md](SECURITY.md).
 ## Limites à connaître
 
 Ce que l'appli ne fait pas.
+
+Agent : une commande PowerShell acceptée n'est pas enfermée dans le dossier de travail et ne s'annule pas : lis-la
+avant. Elle tourne avec tes droits, cinq minutes au plus.
 
 Moteurs : il faut une carte graphique NVIDIA. Ils viennent des releases GitHub de llama.cpp et de PrismML ;
 l'empreinte vérifiée est celle que GitHub annonce : elle prouve que le téléchargement est intact, pas que la release

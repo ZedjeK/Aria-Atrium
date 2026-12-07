@@ -17,6 +17,7 @@ describe('resumeAppel', () => {
     expect(resumeAppel(appel('ecrire_fichier', { chemin: 'a' }, { refuse: true }))).toBe('Voulait écrire a (refusé)');
     expect(resumeAppel(appel('lister_dossier', {}, { resultat: 'Erreur : x' }))).toBe('A listé le dossier (échec)');
     expect(resumeAppel({ ...appel('lire_fichier', {}), arguments: '{coupé' })).toBe('A lu le dossier');
+    expect(resumeAppel(appel('executer_commande', { commande: 'Get-Date\nGet-Host' }))).toBe('A lancé Get-Date');
   });
 });
 
