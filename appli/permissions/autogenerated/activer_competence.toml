@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-activer-competence"
+description = "Enables the activer_competence command without any pre-configured scope."
+commands.allow = ["activer_competence"]
+
+[[permission]]
+identifier = "deny-activer-competence"
+description = "Denies the activer_competence command without any pre-configured scope."
+commands.deny = ["activer_competence"]

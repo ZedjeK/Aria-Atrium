@@ -84,6 +84,7 @@
         {#if travail}
           <p class="code">{travail}</p>
           <p>L'agent lit ce dossier librement ; chaque écriture et chaque commande Windows attendent ton accord.</p>
+          <p>Un <span class="code">MEMOIRE.md</span> à sa racine, s'il existe, est donné au modèle comme notes du projet.</p>
         {:else}
           <p>Aucun : le modèle discute, sans toucher à tes fichiers.</p>
         {/if}

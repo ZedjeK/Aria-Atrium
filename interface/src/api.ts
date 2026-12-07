@@ -257,3 +257,32 @@ export const installerRecherche = (): Promise<EtatLinux> => invoke<EtatLinux>('i
 
 export const reglerRecherche = (valeur: boolean): Promise<EtatLinux> =>
   invoke<EtatLinux>('regler_recherche', { valeur });
+
+/** Une compétence au format SKILL.md (appli\src\competences). */
+export interface Competence {
+  nom: string;
+  description: string;
+  corps: string;
+  /** Livrée avec l'appli : la modifier en crée une à toi. */
+  livree: boolean;
+  active: boolean;
+}
+
+export const listerCompetences = (): Promise<Competence[]> => invoke<Competence[]>('lister_competences');
+
+export const activerCompetence = (nom: string, active: boolean): Promise<Competence[]> =>
+  invoke<Competence[]>('activer_competence', { nom, active });
+
+export const enregistrerCompetence = (
+  nom: string,
+  description: string,
+  corps: string,
+  neuve: boolean,
+): Promise<Competence[]> => invoke<Competence[]>('enregistrer_competence', { nom, description, corps, neuve });
+
+export const supprimerCompetence = (nom: string): Promise<Competence[]> =>
+  invoke<Competence[]>('supprimer_competence', { nom });
+
+/** Le fichier doit avoir été désigné dans la fenêtre « Ouvrir » (choisirFichiers du socle). Rien n'est enregistré. */
+export const importerCompetence = (chemin: string): Promise<Competence> =>
+  invoke<Competence>('importer_competence', { chemin });

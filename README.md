@@ -20,7 +20,8 @@ modifiée. Donne à une conversation un dossier de travail : le modèle y lit et
 d'écrire, n'écrit qu'après ton accord, et chaque écriture s'annule. Il peut aussi proposer des commandes PowerShell, exécutées
 une à une avec ton accord. La page « Linux isolé » lui donne une Debian à part, dans WSL, où il essaie du code sans
 toucher à Windows : sans accord tant qu'il n'a pas besoin d'Internet. Elle y installe aussi, si tu veux, la
-recherche web (SearXNG) : le modèle cherche et lit des pages, et tu vois chaque requête avant qu'elle parte. La version publiée reste la 0.27, sur la branche
+recherche web (SearXNG) : le modèle cherche et lit des pages, et tu vois chaque requête avant qu'elle parte. La page
+« Compétences » garde tes méthodes au format SKILL.md : le modèle charge la bonne, ou « /nom » l'impose. La version publiée reste la 0.27, sur la branche
 `main`.
 
 ## Avant de commencer
@@ -169,6 +170,8 @@ avant. Elle tourne avec tes droits, cinq minutes au plus.
 Linux isolé : tes disques n'y sont pas montés et les programmes de Windows ne s'y lancent pas, mais il partage son
 noyau avec WSL : ce n'est pas une machine virtuelle étanche. Une commande avec réseau, une fois acceptée, peut lancer des
 scripts que l'agent a préparés là, et envoyer sur Internet ce qui s'y trouve ; elle atteint aussi ton réseau local.
+
+Compétences : le modèle suit ce qu'elles disent. Relis une compétence venue d'ailleurs avant de l'enregistrer.
 
 Recherche web : les requêtes partent de ton PC vers des moteurs de recherche, avec ton adresse IP. Après « Toujours
 ici », les suivantes de la conversation partent sans être montrées : un fichier ou une page piégée pourrait alors y

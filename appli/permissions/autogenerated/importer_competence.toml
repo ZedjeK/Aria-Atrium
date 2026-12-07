@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-importer-competence"
+description = "Enables the importer_competence command without any pre-configured scope."
+commands.allow = ["importer_competence"]
+
+[[permission]]
+identifier = "deny-importer-competence"
+description = "Denies the importer_competence command without any pre-configured scope."
+commands.deny = ["importer_competence"]

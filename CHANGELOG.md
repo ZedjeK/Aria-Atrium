@@ -23,6 +23,8 @@ sont dans `docs/releases/`.
   retour d'un fichier vers Windows attendent un accord. Paquets mis à jour à chaque ouverture.
 - Recherche web (SearXNG dans le Linux isolé) : chercher et lire des pages, chaque requête acceptée, avec
   « Toujours ici » pour la conversation.
+- Compétences au format SKILL.md : créer, importer, activer ; le modèle les charge, « /nom » les impose.
+- Le MEMOIRE.md du dossier de travail est donné au modèle comme notes du projet.
 - Reprise de la 0.27 au premier lancement : conversations, presets, modèle par défaut, contexte par modèle.
 - La page « Conversations » prend toute la fenêtre ; liste et panneau droit redimensionnables.
 - Copier une réponse ou un bloc de code, régénérer, corriger la dernière question, changer de modèle sous la saisie.

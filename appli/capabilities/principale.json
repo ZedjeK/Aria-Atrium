@@ -37,6 +37,11 @@
     "allow-retirer-linux",
     "allow-regler-recherche",
     "allow-installer-recherche",
+    "allow-lister-competences",
+    "allow-activer-competence",
+    "allow-enregistrer-competence",
+    "allow-supprimer-competence",
+    "allow-importer-competence",
     "core:window:allow-is-minimized"
   ]
 }
