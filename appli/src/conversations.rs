@@ -109,6 +109,21 @@ pub fn creer(dossier: &Dossier, maintenant: u64) -> Result<Conversation, String>
     Ok(conversation)
 }
 
+/// Ajoute une conversation reprise d'une ancienne version et rend son identifiant.
+pub fn importer(dossier: &Dossier, titre: &str, creee: u64) -> Result<u64, String> {
+    let id = creer(dossier, creee)?.id;
+    if !nettoyer(titre, TITRE_MAX).is_empty() {
+        classer(
+            dossier,
+            id,
+            Changement::Renommer {
+                titre: titre.to_owned(),
+            },
+        )?;
+    }
+    Ok(id)
+}
+
 /// Une conversation neuve prend pour titre le début de sa première demande. Rend vrai si le titre a changé ; une
 /// conversation inconnue est une erreur.
 pub fn titrer_si_neuve(dossier: &Dossier, id: u64, demande: &str) -> Result<bool, String> {

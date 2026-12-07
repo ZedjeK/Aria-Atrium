@@ -12,6 +12,10 @@ mod discussion;
 mod messages;
 mod modeles;
 mod moteurs;
+mod presets;
+mod reprise;
+
+use std::path::PathBuf;
 
 use aria_coeur::fenetre::{self, Appli};
 use aria_coeur::identite::Identite;
@@ -32,29 +36,36 @@ const IDENTITE: Identite = Identite {
 };
 
 fn main() {
-    fenetre::lancer(
-        IDENTITE,
-        Appli::new(
-            tauri::generate_context!(),
-            tauri::generate_handler![
-                commandes::lister_conversations,
-                commandes::creer_conversation,
-                commandes::classer_conversation,
-                commandes::etat_moteurs,
-                commandes::verifier_moteurs,
-                commandes::installer_moteur,
-                commandes::basculer_moteur,
-                commandes::regler_maj_moteurs,
-                commandes::lister_modeles,
-                commandes::ajouter_dossier_modeles,
-                commandes::retirer_dossier_modeles,
-                commandes::etat_modele,
-                commandes::charger_modele,
-                commandes::decharger_modele,
-                commandes::lire_messages,
-                commandes::envoyer_message,
-                commandes::arreter_reponse
-            ],
-        ),
+    let mut appli = Appli::new(
+        tauri::generate_context!(),
+        tauri::generate_handler![
+            commandes::lister_conversations,
+            commandes::creer_conversation,
+            commandes::classer_conversation,
+            commandes::etat_moteurs,
+            commandes::verifier_moteurs,
+            commandes::installer_moteur,
+            commandes::basculer_moteur,
+            commandes::regler_maj_moteurs,
+            commandes::lister_modeles,
+            commandes::ajouter_dossier_modeles,
+            commandes::retirer_dossier_modeles,
+            commandes::etat_modele,
+            commandes::charger_modele,
+            commandes::decharger_modele,
+            commandes::lire_messages,
+            commandes::envoyer_message,
+            commandes::arreter_reponse,
+            commandes::lire_presets,
+            commandes::definir_modele_defaut
+        ],
     );
+    // La 0.27 range ses données dans le `data\` du même dossier : le socle le copie avant la reprise, une seule fois.
+    if let Some(profil) = std::env::var_os("USERPROFILE").map(PathBuf::from) {
+        let ancien = profil.join(".Aria-Pilote").join("data");
+        appli = appli.reprendre(ancien, move |copie, dossier, bilan| {
+            reprise::reprendre(copie, dossier, &profil, bilan);
+        });
+    }
+    fenetre::lancer(IDENTITE, appli);
 }

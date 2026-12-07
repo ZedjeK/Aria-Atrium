@@ -19,6 +19,8 @@
     "allow-decharger-modele",
     "allow-lire-messages",
     "allow-envoyer-message",
-    "allow-arreter-reponse"
+    "allow-arreter-reponse",
+    "allow-lire-presets",
+    "allow-definir-modele-defaut"
   ]
 }

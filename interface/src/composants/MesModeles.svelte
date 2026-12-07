@@ -13,7 +13,14 @@
     octetsLisibles,
     taches,
   } from 'aria-interface';
-  import { ajouterDossierModeles, listerModeles, retirerDossierModeles, type Inventaire } from '../api';
+  import {
+    ajouterDossierModeles,
+    definirModeleDefaut,
+    listerModeles,
+    retirerDossierModeles,
+    type Inventaire,
+    type Modele,
+  } from '../api';
   import { charger, decharger, modele as etat, relire } from '../lib/modele.svelte';
 
   interface Props {
@@ -47,6 +54,11 @@
 
   const contextes = [4096, 8192, 16384, 32768, 50176, 65536, 131072];
 
+  async function mettreParDefaut(choisi: Modele) {
+    await faire(() => definirModeleDefaut(choisi.chemin));
+    etat.defaut = inventaire?.modeles.find((m) => m.defaut) ?? null;
+  }
+
   onMount(() => {
     void relire();
     void faire(listerModeles);
@@ -64,6 +76,7 @@
     <label class="contexte">
       Contexte au chargement
       <select bind:value={etat.contexte}>
+        <option value={0}>Celui du modèle (8 192 d'office)</option>
         {#each contextes as taille (taille)}
           <option value={taille}>{taille.toLocaleString('fr-FR')}</option>
         {/each}
@@ -82,10 +95,19 @@
           <span class="detail">
             {octetsLisibles(modele.taille)} · {modele.fork ? 'fork PrismML' : 'llama.cpp'}{modele.vision
               ? ' · vision'
-              : ''}{modele.contexte ? ` · contexte ${modele.contexte.toLocaleString('fr-FR')}` : ''} · {modele.source}
+              : ''}{modele.contexte ? ` · contexte ${modele.contexte.toLocaleString('fr-FR')}` : ''} · {modele.source}{modele.contexteChoisi
+              ? ` · chargé avec ${modele.contexteChoisi.toLocaleString('fr-FR')}`
+              : ''}
           </span>
           {#if modele.probleme}<span class="probleme">{modele.probleme}</span>{/if}
           </div>
+          {#if modele.defaut}
+            <span class="charge">par défaut</span>
+          {:else}
+            <Bouton genre="discret" petit desactive={occupe} onclick={() => void mettreParDefaut(modele)}>
+              Par défaut
+            </Bouton>
+          {/if}
           {#if charge && etat.charge?.pret}
             <span class="charge">chargé</span>
             <Bouton petit onclick={() => void decharger()}>Décharger</Bouton>

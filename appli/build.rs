@@ -23,6 +23,8 @@ const COMMANDES_APPLI: &[&str] = &[
     "lire_messages",
     "envoyer_message",
     "arreter_reponse",
+    "lire_presets",
+    "definir_modele_defaut",
 ];
 
 fn main() {

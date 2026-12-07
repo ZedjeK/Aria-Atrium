@@ -94,7 +94,8 @@ pose par-dessus quand la page fait moins de 920 px de large. Les conversations s
 
 La 0.27 range tout dans le même dossier, `%USERPROFILE%\.Aria-Pilote`, code compris.
 
-- **Repris** : réglages des modèles, dossiers de modèles, modèle par défaut (`config.json`), conversations (`data\conversations\`), presets (`data\presets.json`). Copie avant reprise.
+- **Repris** : contexte réglé par modèle, dossiers de modèles, modèle par défaut (`config.json`), conversations (`data\conversations\`, texte et réflexion), presets (`data\presets.json`) et celui choisi d'office. Copie avant reprise : le socle copie `data\`, l'appli y ajoute `config.json`.
+- **Désinstallation** : effacer les données effacerait aussi la 0.27 et ses modèles, qui sont dans le même dossier. Le README le dit.
 - **Laissés intacts jusqu'à leur version** : personas, fiche « Toi », souvenirs, sauvegardes de l'agent, `mcp.json`, compétences et sous-agents.
 - **Modèles** : lus là où ils sont. La 1.0 propose de les déplacer dans le dossier commun ; rien ne bouge sans accord, et la 0.27 retrouve ensuite ses modèles en ajoutant ce dossier à ses réglages.
 
