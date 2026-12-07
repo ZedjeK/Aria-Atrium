@@ -25,7 +25,9 @@ recherche web (SearXNG) : le modèle cherche et lit des pages, et tu vois chaque
 fabriquer des pages (maquettes, schémas, petits outils), montrées à côté de la conversation. La page « Réglages »
 ajuste le chargement de chaque modèle, tes presets et tes instructions permanentes. « Découvrir » cherche des modèles
 sur Hugging Face et les télécharge. Des cartes d'agent règlent qui travaille et avec quels droits (lecture seule,
-demande avant d'agir, écritures libres), et « Plan d'abord » le fait proposer avant de changer quoi que ce soit. La version publiée reste la 0.27, sur la branche
+demande avant d'agir, écritures libres), et « Plan d'abord » le fait proposer avant de changer quoi que ce soit.
+Il peut te poser une question à boutons, relancer ta commande de test après ses écritures, et résume la conversation
+quand le contexte se remplit. La version publiée reste la 0.27, sur la branche
 `main`.
 
 ## Avant de commencer
@@ -174,6 +176,9 @@ avant. Elle tourne avec tes droits, cinq minutes au plus.
 Linux isolé : tes disques n'y sont pas montés et les programmes de Windows ne s'y lancent pas, mais il partage son
 noyau avec WSL : ce n'est pas une machine virtuelle étanche. Une commande avec réseau, une fois acceptée, peut lancer des
 scripts que l'agent a préparés là, et envoyer sur Internet ce qui s'y trouve ; elle atteint aussi ton réseau local.
+
+Vérification : ta commande exécute le code du dossier avec tes droits. Après des écritures que tu as vues, elle part
+seule ; après des écritures non relues, elle te demande d'abord.
 
 Cartes d'agent : en « Écritures libres », l'agent écrit dans le dossier sans te demander ; chaque écriture se défait
 dans l'onglet « Modifs ». Les commandes PowerShell demandent toujours.

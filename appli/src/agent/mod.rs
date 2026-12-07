@@ -5,6 +5,7 @@ pub mod chemins;
 pub mod differences;
 pub mod droits;
 pub mod modifications;
+pub mod non_relus;
 pub mod outils;
 pub mod powershell;
 
@@ -34,6 +35,20 @@ const REFUS: &str = "L'utilisateur a refusé cette écriture. Ne la retente pas 
 const SANS_LINUX: &str = "le Linux isolé n'est pas installé";
 const REFUS_WEB: &str = "L'utilisateur a refusé. Ne retente pas sans lui demander.";
 
+/// Le résultat d'une vérification lancée par l'appli.
+pub struct Verification {
+    pub commande: String,
+    pub reussie: bool,
+    pub sortie: String,
+}
+
+/// Au-delà de cette part du contexte, la conversation est résumée.
+const SEUIL_RESUME: (u64, u64) = (3, 4);
+/// Après un échec de la vérification, l'agent a droit à autant de corrections avant de rendre la main.
+const CORRECTIONS_MAX: u32 = 2;
+const RESUMER: &str = "Résume la conversation ci-dessus pour pouvoir la poursuivre sans elle : la demande en cours, mot \
+    pour mot ; ce qui a été fait et décidé ; les fichiers touchés ; ce qui reste à faire. Pas de politesses.";
+
 /// Ce que la boucle attend du reste de l'appli.
 pub trait Monde {
     /// Envoie la demande au modèle, montre la réponse au fil de l'eau et la passe à `recevoir`.
@@ -54,6 +69,24 @@ pub trait Monde {
     fn linux_deposer(&mut self, nom: &str, contenu: &[u8]) -> Result<(), String>;
     /// Lit un fichier du Linux.
     fn linux_lire(&mut self, nom: &str) -> Result<String, String>;
+    /// Pose une question et attend la réponse ; `None` si l'utilisateur ne répond pas.
+    fn demander(&mut self, _question: &str, _choix: &[String]) -> Option<String> {
+        None
+    }
+    /// La taille du contexte du modèle chargé ; 0 : pas de résumé automatique.
+    fn contexte_max(&self) -> u64 {
+        0
+    }
+    /// Demande un résumé au modèle, sans le montrer comme une réponse.
+    fn resumer(&mut self, _corps: &Value) -> Result<String, String> {
+        Err("pas de résumé ici".to_owned())
+    }
+    /// Une écriture vient de partir sans que l'utilisateur la voie.
+    fn ecrit_sans_regard(&mut self) {}
+    /// Lance la vérification que l'utilisateur a donnée pour ce dossier ; `None` s'il n'y en a pas, ou s'il refuse.
+    fn verifier(&mut self) -> Option<Verification> {
+        None
+    }
     /// Les instructions permanentes de l'utilisateur.
     fn instructions(&self) -> &str {
         ""
@@ -157,6 +190,8 @@ struct Reponse {
     contenu: String,
     reflexion: String,
     appels: Vec<Appel>,
+    /// Les tokens du contexte occupés après cette réponse.
+    occupe: u64,
 }
 
 impl Reponse {
@@ -181,7 +216,8 @@ impl Reponse {
                     appel.arguments.push_str(&arguments);
                 }
             }
-            Morceau::Contexte { .. } | Morceau::Etape | Morceau::Accord | Morceau::Artefact { .. } => {}
+            Morceau::Contexte { occupe } => self.occupe = occupe,
+            Morceau::Etape | Morceau::Accord | Morceau::Artefact { .. } => {}
         }
     }
 
@@ -209,6 +245,9 @@ fn appliquer(
     } else {
         match monde.ecrire(fichier, nom, apres) {
             Ok(numero) => {
+                if sans_accord {
+                    monde.ecrit_sans_regard();
+                }
                 appel.modification = Some(numero);
                 format!("{nom} écrit.")
             }
@@ -229,6 +268,15 @@ fn executer(
     // La liste donnée au modèle ne suffit pas : un appel qu'il inventerait est refusé ici aussi.
     if !droits.permet(&appel.nom) {
         appel.resultat = SANS_DROIT.to_owned();
+        return;
+    }
+    if appel.nom == "poser_question" {
+        appel.resultat = outils::question_demandee(&appel.arguments)
+            .map(|(question, choix)| match monde.demander(&question, &choix) {
+                Some(reponse) => format!("Réponse de l'utilisateur : {reponse}"),
+                None => "L'utilisateur n'a pas répondu.".to_owned(),
+            })
+            .unwrap_or_else(erreur);
         return;
     }
     if appel.nom == "creer_artefact" {
@@ -326,6 +374,47 @@ fn avec_competences(fil: &[Message], competences: &[Competence]) -> Vec<Message>
     envoye
 }
 
+/// Un message ajouté par l'appli elle-même.
+fn de_l_appli(role: Role, contenu: String, date: u64) -> Message {
+    Message {
+        role,
+        contenu,
+        reflexion: None,
+        date,
+        appels: Vec::new(),
+    }
+}
+
+/// Résume le fil quand il occupe presque tout le contexte. Un échec n'arrête rien : le fil reste entier.
+fn resumer_si_plein(
+    monde: &mut impl Monde,
+    fil: &mut Vec<Message>,
+    competences: &[Competence],
+    preset: &Preset,
+    occupe: u64,
+) -> Result<(), String> {
+    let max = monde.contexte_max();
+    if max == 0
+        || occupe.saturating_mul(SEUIL_RESUME.1) < max.saturating_mul(SEUIL_RESUME.0)
+        || monde.arrete()
+    {
+        return Ok(());
+    }
+    let mut a_resumer = avec_competences(fil, competences);
+    a_resumer.push(de_l_appli(Role::User, RESUMER.to_owned(), 0));
+    let mut sobre = preset.clone();
+    sobre.reflexion = Some(false);
+    sobre.max_tokens = 1_500;
+    if let Ok(texte) = monde.resumer(&discussion::demande(&a_resumer, &sobre, None))
+        && !texte.trim().is_empty()
+    {
+        let date = monde.maintenant();
+        fil.push(de_l_appli(Role::Resume, texte.trim().to_owned(), date));
+        monde.garder(fil)?;
+    }
+    Ok(())
+}
+
 /// Déroule la conversation à partir de `fil` jusqu'à la réponse du modèle, outils compris quand il en a. Rend le fil
 /// complet.
 pub fn derouler(
@@ -376,6 +465,8 @@ pub fn derouler(
         (dite.trim().to_owned(), outils::definitions(&droits))
     });
     let etapes = carte.etapes.max(1) as usize;
+    let mut a_verifier = false;
+    let mut corrections = 0;
     for _ in 0..etapes {
         let agent = agent
             .as_ref()
@@ -399,6 +490,7 @@ pub fn derouler(
             }
         }
         let continuer = !appels.is_empty() && outille && !monde.arrete() && resultat.is_ok();
+        a_verifier |= appels.iter().any(|a| a.modification.is_some());
         fil.push(Message {
             role: Role::Assistant,
             contenu: reponse.contenu,
@@ -408,9 +500,35 @@ pub fn derouler(
         });
         monde.garder(&fil)?;
         resultat?;
-        if !continuer {
+        resumer_si_plein(monde, &mut fil, competences, preset, reponse.occupe)?;
+        if continuer {
+            continue;
+        }
+        // La réponse est finie : si des fichiers ont changé, la vérification de l'utilisateur passe avant de conclure.
+        let verification = if a_verifier && !monde.arrete() {
+            a_verifier = false;
+            monde.verifier()
+        } else {
+            None
+        };
+        let Some(v) = verification else {
+            return Ok(fil);
+        };
+        let bilan = if v.reussie {
+            format!("Vérification « {} » : réussie.", v.commande)
+        } else {
+            format!(
+                "Vérification « {} » : échec.\n{}\nCorrige, ou explique pourquoi tu ne peux pas.",
+                v.commande, v.sortie
+            )
+        };
+        let date = monde.maintenant();
+        fil.push(de_l_appli(Role::Verification, bilan, date));
+        monde.garder(&fil)?;
+        if v.reussie || corrections == CORRECTIONS_MAX {
             return Ok(fil);
         }
+        corrections += 1;
     }
     fil.push(Message {
         role: Role::Assistant,
@@ -446,6 +564,9 @@ mod tests {
         avec_web: bool,
         avec_artefacts: bool,
         instructions: String,
+        contexte: u64,
+        verifications: Vec<bool>,
+        non_relues: u32,
     }
 
     impl Monde for Faux {
@@ -475,6 +596,29 @@ mod tests {
         }
         fn instructions(&self) -> &str {
             &self.instructions
+        }
+        fn demander(&mut self, question: &str, choix: &[String]) -> Option<String> {
+            self.lancees.push(format!("question {question} {choix:?}"));
+            choix.first().cloned()
+        }
+        fn contexte_max(&self) -> u64 {
+            self.contexte
+        }
+        fn resumer(&mut self, corps: &Value) -> Result<String, String> {
+            assert!(corps.get("tools").is_none());
+            Ok("RESUME".to_owned())
+        }
+        fn ecrit_sans_regard(&mut self) {
+            self.non_relues += 1;
+        }
+        fn verifier(&mut self) -> Option<Verification> {
+            let reussie = *self.verifications.first()?;
+            self.verifications.remove(0);
+            Some(Verification {
+                commande: "tests".into(),
+                reussie,
+                sortie: "1 échec".into(),
+            })
         }
         fn artefacts(&self) -> bool {
             self.avec_artefacts
@@ -870,12 +1014,14 @@ mod tests {
     fn en_ecritures_libres_le_fichier_s_ecrit_sans_accord_mais_pas_la_commande() {
         let mut libre = cartes::polyvalent();
         libre.autonomie = Autonomie::Ecriture;
-        let (_m, fil, temp) = avec_la_carte(
+        let (monde, fil, temp) = avec_la_carte(
             &libre,
             false,
             appel("ecrire_fichier", r#"{"chemin":"a.txt","contenu":"x"}"#),
         );
         assert!(temp.path().join("a.txt").exists() && !fil[0].appels[0].refuse);
+        // Écrit sans accord : la vérification devra le savoir.
+        assert_eq!(monde.non_relues, 1);
         let (monde, fil, _t) = avec_la_carte(
             &libre,
             false,
@@ -899,6 +1045,105 @@ mod tests {
                 .unwrap()
                 .contains("Sois bref.")
         );
+    }
+
+    #[test]
+    fn une_question_attend_la_reponse_de_l_utilisateur() {
+        let mut monde = Faux {
+            avec_artefacts: true,
+            tours: vec![vec![appel(
+                "poser_question",
+                r#"{"question":"Lequel ?","choix":["A","B"]}"#,
+            )]],
+            ..Faux::default()
+        };
+        let preset = Presets::default().presets.remove(0);
+        let fil = derouler(
+            &mut monde,
+            Vec::new(),
+            &preset,
+            None,
+            &[],
+            &cartes::polyvalent(),
+            false,
+        )
+        .unwrap();
+        assert_eq!(fil[0].appels[0].resultat, "Réponse de l'utilisateur : A");
+        assert_eq!(monde.lancees, [r#"question Lequel ? ["A", "B"]"#]);
+    }
+
+    #[test]
+    fn un_contexte_presque_plein_est_resume_sans_perdre_le_fil() {
+        let mut monde = Faux {
+            contexte: 100,
+            tours: vec![vec![
+                Morceau::Texte { texte: "long".into() },
+                Morceau::Contexte { occupe: 80 },
+            ]],
+            ..Faux::default()
+        };
+        let preset = Presets::default().presets.remove(0);
+        let fil = derouler(
+            &mut monde,
+            demande_de("fais"),
+            &preset,
+            None,
+            &[],
+            &cartes::polyvalent(),
+            false,
+        )
+        .unwrap();
+        let roles: Vec<Role> = fil.iter().map(|m| m.role).collect();
+        assert_eq!(roles, [Role::User, Role::Assistant, Role::Resume]);
+        assert_eq!(fil[2].contenu, "RESUME");
+    }
+
+    /// Écrit un fichier, puis répond ; la vérification suit avec les résultats donnés.
+    fn avec_verification(resultats: Vec<bool>) -> Vec<Message> {
+        let temp = tempfile::tempdir().unwrap();
+        let travail = Travail::ouvrir(temp.path(), &[]).unwrap();
+        let fini = || {
+            vec![Morceau::Texte {
+                texte: "Fait.".into(),
+            }]
+        };
+        let mut monde = Faux {
+            accepte: true,
+            verifications: resultats,
+            tours: vec![
+                vec![appel("ecrire_fichier", r#"{"chemin":"a.txt","contenu":"x"}"#)],
+                fini(),
+                fini(),
+                fini(),
+                fini(),
+            ],
+            ..Faux::default()
+        };
+        let preset = Presets::default().presets.remove(0);
+        derouler(
+            &mut monde,
+            Vec::new(),
+            &preset,
+            Some(&travail),
+            &[],
+            &cartes::polyvalent(),
+            false,
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn apres_une_ecriture_la_verification_passe_avant_de_conclure() {
+        let fil = avec_verification(vec![true]);
+        assert_eq!(fil.last().map(|m| m.role), Some(Role::Verification));
+        assert!(fil.last().unwrap().contenu.contains("réussie"));
+        // Un échec rend la main au modèle, qui ne réécrit rien ici : une seule vérification.
+        let fil = avec_verification(vec![false]);
+        assert!(
+            fil.iter()
+                .any(|m| m.role == Role::Verification && m.contenu.contains("échec"))
+        );
+        assert_eq!(fil.last().map(|m| m.role), Some(Role::Assistant));
     }
 
     #[test]

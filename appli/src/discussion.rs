@@ -15,12 +15,25 @@ use crate::presets::Preset;
 /// outils.
 pub fn demande(fil: &[Message], preset: &Preset, agent: Option<(&str, &Value)>) -> Value {
     let mut messages: Vec<Value> = Vec::new();
-    if let Some((consigne, _)) = agent {
-        messages.push(json!({ "role": "system", "content": consigne }));
+    // Après un résumé, le modèle ne reçoit que lui et la suite : le fil complet reste à l'écran et sur le disque.
+    let coupe = fil.iter().rposition(|m| m.role == Role::Resume);
+    let mut systeme = agent.map_or_else(String::new, |(consigne, _)| consigne.to_owned());
+    if let Some(resume) = coupe.and_then(|i| fil.get(i)) {
+        systeme.push_str("\n\nRésumé de la conversation jusqu'ici, à la place des messages précédents :\n");
+        systeme.push_str(&resume.contenu);
+    }
+    if !systeme.is_empty() {
+        messages.push(json!({ "role": "system", "content": systeme.trim() }));
+    }
+    let fil = fil.get(coupe.map_or(0, |i| i + 1)..).unwrap_or_default();
+    // Une conversation commence par l'utilisateur : après un résumé en pleine tâche, il faut le dire.
+    if coupe.is_some() && !fil.first().is_some_and(|m| m.role == Role::User) {
+        messages.push(json!({ "role": "user", "content": "Continue la demande en cours." }));
     }
     for m in fil {
         match m.role {
-            Role::User => messages.push(json!({ "role": "user", "content": m.contenu })),
+            Role::User | Role::Verification => messages.push(json!({ "role": "user", "content": m.contenu })),
+            Role::Resume => {}
             Role::Assistant if m.appels.is_empty() => {
                 if !m.contenu.is_empty() {
                     messages.push(json!({ "role": "assistant", "content": m.contenu }));
@@ -269,6 +282,24 @@ mod tests {
         let corps = demande(&[m], preset, Some(("consigne", &json!([]))));
         assert_eq!(corps["messages"][1]["tool_calls"][0]["id"], "c1");
         assert_eq!(corps["messages"][2]["content"], "contenu");
+    }
+
+    #[test]
+    fn apres_un_resume_seuls_lui_et_la_suite_partent() {
+        let fil = [
+            message(Role::User, "très long", None),
+            message(Role::Assistant, "réponse longue", None),
+            message(Role::Resume, "on parlait de Debian", None),
+            message(Role::User, "continue", None),
+        ];
+        let preset = &crate::presets::Presets::default().presets[0];
+        let corps = demande(&fil, preset, None);
+        let texte = corps["messages"].to_string();
+        assert!(!texte.contains("très long") && texte.contains("on parlait de Debian"));
+        assert_eq!(corps["messages"].as_array().map(Vec::len), Some(2));
+        // En pleine tâche, rien ne suit le résumé : une demande est ajoutée.
+        let corps = demande(&fil[..3], preset, None);
+        assert_eq!(corps["messages"][1]["role"], "user");
     }
 
     #[test]

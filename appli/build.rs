@@ -63,6 +63,7 @@ const COMMANDES_APPLI: &[&str] = &[
     "lire_reglages_agent",
     "enregistrer_reglages_agent",
     "oublier_accords",
+    "repondre_question",
 ];
 
 fn main() {

@@ -60,6 +60,7 @@
     "allow-lire-reglages-agent",
     "allow-enregistrer-reglages-agent",
     "allow-oublier-accords",
+    "allow-repondre-question",
     "core:window:allow-is-minimized"
   ]
 }

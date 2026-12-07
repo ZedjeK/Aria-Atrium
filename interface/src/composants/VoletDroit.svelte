@@ -27,10 +27,13 @@
     travail: string | null;
     /** La carte d'agent de la conversation affichée. */
     carte: Carte | null;
+    /** La commande de vérification de la conversation, et comment la changer. */
+    verification: string | null;
+    verifierAvec: (commande: string | null) => void;
     signaler: (texte: string, erreur?: boolean) => void;
   }
 
-  let { identite, travail, carte, signaler }: Props = $props();
+  let { identite, travail, carte, verification, verifierAvec, signaler }: Props = $props();
 
   const onglets = [
     { id: 'environnement', titre: 'Environnement' },
@@ -125,6 +128,15 @@
           <p class="code">{travail}</p>
           <p>L'agent lit ce dossier librement ; ce qu'il peut y changer dépend de sa carte.</p>
           <p>Un <span class="code">MEMOIRE.md</span> à sa racine, s'il existe, est donné au modèle comme notes du projet.</p>
+          <label class="verification">
+            Vérification après écriture (commande PowerShell)
+            <input
+              value={verification ?? ''}
+              placeholder="python -m unittest"
+              spellcheck="false"
+              onchange={(e) => verifierAvec(e.currentTarget.value.trim() || null)}
+            />
+          </label>
         {:else}
           <p>Aucun : le modèle discute, sans toucher à tes fichiers.</p>
         {/if}
@@ -223,6 +235,23 @@
 
   .volet :global(.onglet span) {
     padding: 8px 9px 9px 7px;
+  }
+
+  .verification {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    color: var(--texte-2);
+    font-size: 12px;
+  }
+
+  .verification input {
+    width: 100%;
+    border: 1px solid var(--ligne);
+    padding: 6px 8px;
+    background: var(--fond);
+    color: var(--texte);
+    font-family: var(--mono, monospace);
   }
 
   .sous-cadre {

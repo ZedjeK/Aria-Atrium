@@ -199,6 +199,16 @@ Qui travaille, avec quels droits : `agents\<nom>\AGENT.md`, ou les trois livrée
 
 Réglages communs (`agent.json`) : durée d'une commande, langue et nombre de résultats de la recherche.
 
+## Question, vérification, résumé
+
+- **`poser_question`** : l'agent propose 2 à 4 réponses ; l'utilisateur clique ou tape la sienne.
+- **Vérification** : une commande PowerShell par conversation, tapée par l'utilisateur (jamais par le modèle ni lue
+  dans le dossier), lancée par l'appli quand une réponse a écrit des fichiers. En échec, la sortie revient au modèle,
+  qui a deux corrections. Si une écriture est partie sans que les différences soient vues (écritures libres, « Toujours
+  ici »), le dossier est marqué (`non_relus.json`) et la commande demande l'accord, jusqu'à ce qu'il soit donné.
+- **Résumé** : au-delà des trois quarts du contexte, le modèle résume ; il ne reçoit plus que ce résumé et la suite. Le
+  fil entier reste à l'écran et sur le disque.
+
 ## Interface
 
 Habillage et formes du socle. Organisation propre à Pilote :

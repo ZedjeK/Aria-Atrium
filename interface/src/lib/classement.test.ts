@@ -11,6 +11,7 @@ const conversation = (id: number, extra: Partial<Conversation> = {}): Conversati
   creee: id,
   dossier: null,
   agent: null,
+  verification: null,
   ...extra,
 });
 

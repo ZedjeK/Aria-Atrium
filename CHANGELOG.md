@@ -31,6 +31,8 @@ sont dans `docs/releases/`.
 - « Découvrir » : chercher des modèles GGUF sur Hugging Face et les télécharger, vérifiés.
 - Cartes d'agent (autonomie, outils, étapes imposés ; instructions suivies) et « Plan d'abord ».
 - Durée des commandes, langue et nombre de résultats de la recherche réglables.
+- L'agent pose des questions à boutons ; ta commande de vérification passe après ses écritures ; la conversation
+  est résumée quand le contexte se remplit.
 
 ### Corrigé avant publication
 

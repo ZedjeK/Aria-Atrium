@@ -16,6 +16,8 @@ export interface Conversation {
   dossier: string | null;
   /** La carte d'agent choisie ; null : celle d'office. */
   agent: string | null;
+  /** La commande PowerShell lancée après des écritures. */
+  verification: string | null;
 }
 
 /** Un geste de classement. */
@@ -24,7 +26,8 @@ export type Changement =
   | { action: 'archiver'; valeur: boolean }
   | { action: 'renommer'; titre: string }
   | { action: 'ranger'; section: string | null }
-  | { action: 'agent'; nom: string | null };
+  | { action: 'agent'; nom: string | null }
+  | { action: 'verification'; commande: string | null };
 
 export const listerConversations = (): Promise<Conversation[]> => invoke<Conversation[]>('lister_conversations');
 
@@ -142,7 +145,8 @@ export interface Appel {
 }
 
 export interface Message {
-  role: 'user' | 'assistant';
+  /** « verification » et « resume » sont ajoutés par l'appli. */
+  role: 'user' | 'assistant' | 'verification' | 'resume';
   contenu: string;
   reflexion?: string;
   date: number;
@@ -235,7 +239,9 @@ export interface Accord {
   /** La commande à exécuter, quand ce n'est pas une écriture. */
   commande: string | null;
   /** « linux » : commande avec réseau ; « web » : ce qui sort du PC. */
-  genre: 'ecriture' | 'powershell' | 'linux' | 'web';
+  genre: 'ecriture' | 'powershell' | 'linux' | 'web' | 'question' | 'verification';
+  /** Les réponses proposées d'une question. */
+  choix: string[];
 }
 
 export const lireAccord = (): Promise<Accord | null> => invoke<Accord | null>('lire_accord');
@@ -421,3 +427,6 @@ export const enregistrerReglagesAgent = (reglages: ReglagesAgent): Promise<Regla
   invoke<ReglagesAgent>('enregistrer_reglages_agent', { reglages });
 
 export const oublierAccords = (): Promise<void> => invoke<void>('oublier_accords');
+
+export const repondreQuestion = (numero: number, reponse: string): Promise<void> =>
+  invoke<void>('repondre_question', { numero, reponse });

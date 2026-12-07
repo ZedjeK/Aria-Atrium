@@ -3,7 +3,7 @@ import type { Envoi, Message } from '../api';
 
 export function sansDerniereReponse(messages: readonly Message[]): Message[] {
   let fin = messages.length;
-  while (fin > 0 && messages[fin - 1]?.role === 'assistant') fin--;
+  while (fin > 0 && messages[fin - 1]?.role !== 'user') fin--;
   return messages.slice(0, fin);
 }
 

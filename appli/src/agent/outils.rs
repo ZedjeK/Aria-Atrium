@@ -115,6 +115,15 @@ pub fn definitions(droits: &Droits) -> Value {
             &["adresse"],
         ));
     }
+    liste.push(fonction(
+        "poser_question",
+        "Pose une question à l'utilisateur quand la réponse change ce que tu vas faire. Propose de 2 à 4 réponses courtes.",
+        json!({
+            "question": { "type": "string", "description": "La question, en une phrase" },
+            "choix": { "type": "array", "items": { "type": "string" }, "description": "De 2 à 4 réponses proposées" },
+        }),
+        &["question", "choix"],
+    ));
     liste.retain(|o| {
         o.pointer("/function/name")
             .and_then(Value::as_str)
@@ -141,6 +150,27 @@ pub fn artefact_demande(arguments: &str) -> Result<(String, String, Option<u64>)
         argument(&arguments, "contenu")?.to_owned(),
         arguments.get("numero").and_then(Value::as_u64),
     ))
+}
+
+/// La question et ses réponses proposées d'un appel à `poser_question`.
+pub fn question_demandee(arguments: &str) -> Result<(String, Vec<String>), String> {
+    let arguments: Value =
+        serde_json::from_str(arguments).map_err(|e| format!("arguments illisibles : {e}"))?;
+    let question = argument(&arguments, "question")?.trim().to_owned();
+    let choix: Vec<String> = arguments
+        .get("choix")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(|c| c.trim().chars().take(120).collect::<String>())
+        .filter(|c| !c.is_empty())
+        .take(4)
+        .collect();
+    if question.is_empty() || choix.len() < 2 {
+        return Err("il faut une question et au moins deux réponses".to_owned());
+    }
+    Ok((question.chars().take(400).collect(), choix))
 }
 
 /// Le nom de la compétence demandée par l'appel.

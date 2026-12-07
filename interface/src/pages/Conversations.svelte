@@ -310,7 +310,18 @@
         remettre={() => regler('volet', VOLET.defaut)}
       />
     {/if}
-    <div class="a-droite"><VoletDroit {identite} {signaler} {carte} travail={courante?.dossier ?? null} /></div>
+    <div class="a-droite">
+      <VoletDroit
+        {identite}
+        {signaler}
+        {carte}
+        travail={courante?.dossier ?? null}
+        verification={courante?.verification ?? null}
+        verifierAvec={(commande) => {
+          if (courante) void classer(courante.id, { action: 'verification', commande });
+        }}
+      />
+    </div>
   {/if}
 </div>
 
