@@ -100,3 +100,21 @@ export const ajouterDossierModeles = (chemin: string): Promise<Inventaire> =>
 /** Retire le dossier de la liste, sans toucher à son contenu. */
 export const retirerDossierModeles = (chemin: string): Promise<Inventaire> =>
   invoke<Inventaire>('retirer_dossier_modeles', { chemin });
+
+/** Le modèle chargé ou en train de l'être (appli\src\commandes.rs). */
+export interface ModeleCharge {
+  chemin: string;
+  nom: string;
+  /** Le moteur et sa version. */
+  moteur: string;
+  contexte: number;
+  pret: boolean;
+}
+
+export const etatModele = (): Promise<ModeleCharge | null> => invoke<ModeleCharge | null>('etat_modele');
+
+/** Rend la main quand le modèle répond ; cela peut prendre des minutes. */
+export const chargerModele = (chemin: string, contexte: number): Promise<ModeleCharge> =>
+  invoke<ModeleCharge>('charger_modele', { chemin, contexte });
+
+export const dechargerModele = (): Promise<void> => invoke<void>('decharger_modele');

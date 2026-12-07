@@ -7,7 +7,9 @@
   import { onMount } from 'svelte';
   import { Fenetre, type Famille, type Pastille } from 'aria-interface';
   import logo from './logo.svg';
+  import { abreger } from './lib/abreger';
   import { motifCaps } from './lib/caps';
+  import { modele } from './lib/modele.svelte';
   import { auLancement, moteurs } from './lib/moteurs.svelte';
   import { resume } from './lib/resume';
   import Conversations from './pages/Conversations.svelte';
@@ -24,7 +26,11 @@
   ];
 
   const pastilles: Pastille[] = $derived([
-    { nom: 'Modèle', detail: 'aucun', ton: 'repos' },
+    {
+      nom: 'Modèle',
+      detail: modele.enCours !== null ? 'chargement' : (modele.charge ? abreger(modele.charge.nom) : 'aucun'),
+      ton: modele.enCours !== null || modele.charge ? 'actif' : 'repos',
+    },
     { nom: 'Moteurs', ...resume(moteurs.etat, moteurs.installation !== null) },
   ]);
 

@@ -9,6 +9,7 @@
   import ListeConversations from '../composants/ListeConversations.svelte';
   import VoletDroit from '../composants/VoletDroit.svelte';
   import { aMontrer } from '../lib/classement';
+  import { modele } from '../lib/modele.svelte';
   import { vue } from '../lib/vue.svelte';
 
   interface Props {
@@ -80,9 +81,9 @@
     </div>
 
     <Panneau titre="Ta demande" accentue>
-      <textarea aria-label="Ta demande" rows="2" disabled placeholder="Le chat arrive avec les modèles."></textarea>
+      <textarea aria-label="Ta demande" rows="2" disabled placeholder="Le chat arrive à la prochaine étape."></textarea>
       <div class="actions">
-        <span>Pas encore de modèle : rien ne peut répondre.</span>
+        <span>{modele.charge ? 'Modèle chargé ; le chat arrive ensuite.' : 'Aucun modèle chargé (page « Modèles »).'}</span>
         <Bouton genre="principal" desactive>Envoyer</Bouton>
       </div>
     </Panneau>

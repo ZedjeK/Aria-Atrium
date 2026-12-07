@@ -5,6 +5,7 @@
 // Pas de console derrière la fenêtre, sauf en débogage.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod chargement;
 mod commandes;
 mod conversations;
 mod modeles;
@@ -44,7 +45,10 @@ fn main() {
                 commandes::regler_maj_moteurs,
                 commandes::lister_modeles,
                 commandes::ajouter_dossier_modeles,
-                commandes::retirer_dossier_modeles
+                commandes::retirer_dossier_modeles,
+                commandes::etat_modele,
+                commandes::charger_modele,
+                commandes::decharger_modele
             ],
         ),
     );

@@ -3,8 +3,18 @@
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { ASavoir, Bouton, Panneau, choisirDossier, messageErreur, octetsLisibles } from 'aria-interface';
+  import {
+    ASavoir,
+    Bouton,
+    Panneau,
+    TacheEnCours,
+    choisirDossier,
+    messageErreur,
+    octetsLisibles,
+    taches,
+  } from 'aria-interface';
   import { ajouterDossierModeles, listerModeles, retirerDossierModeles, type Inventaire } from '../api';
+  import { charger, decharger, modele as etat, relire } from '../lib/modele.svelte';
 
   interface Props {
     signaler: (texte: string, erreur?: boolean) => void;
@@ -35,7 +45,12 @@
     }
   }
 
-  onMount(() => void faire(listerModeles));
+  const contextes = [4096, 8192, 16384, 32768, 50176, 65536, 131072];
+
+  onMount(() => {
+    void relire();
+    void faire(listerModeles);
+  });
 </script>
 
 <ASavoir>Tes modèles sont lus là où ils sont : rien n'est copié, déplacé ni supprimé.</ASavoir>
@@ -46,9 +61,23 @@
   {:else if inventaire.modeles.length === 0}
     <p class="discret">Aucun modèle trouvé. Ajoute le dossier qui contient tes fichiers GGUF.</p>
   {:else}
+    <label class="contexte">
+      Contexte au chargement
+      <select bind:value={etat.contexte}>
+        {#each contextes as taille (taille)}
+          <option value={taille}>{taille.toLocaleString('fr-FR')}</option>
+        {/each}
+      </select>
+    </label>
+    {#each Object.values(taches).filter((t) => t.libelle === 'Chargement du modèle') as tache (tache.id)}
+      <TacheEnCours {tache} {signaler} />
+    {/each}
+    {#if etat.erreur}<p class="erreur" role="alert">{etat.erreur}</p>{/if}
     <ul class="modeles">
       {#each inventaire.modeles as modele (modele.chemin)}
+        {@const charge = etat.charge?.chemin === modele.chemin}
         <li title={modele.chemin}>
+          <div class="texte">
           <span class="nom">{modele.nom}</span>
           <span class="detail">
             {octetsLisibles(modele.taille)} · {modele.fork ? 'fork PrismML' : 'llama.cpp'}{modele.vision
@@ -56,6 +85,19 @@
               : ''}{modele.contexte ? ` · contexte ${modele.contexte.toLocaleString('fr-FR')}` : ''} · {modele.source}
           </span>
           {#if modele.probleme}<span class="probleme">{modele.probleme}</span>{/if}
+          </div>
+          {#if charge && etat.charge?.pret}
+            <span class="charge">chargé</span>
+            <Bouton petit onclick={() => void decharger()}>Décharger</Bouton>
+          {:else}
+            <Bouton
+              petit
+              desactive={etat.enCours !== null || modele.probleme !== null}
+              onclick={() => void charger(modele.chemin)}
+            >
+              {etat.enCours === modele.chemin ? 'Chargement…' : 'Charger'}
+            </Bouton>
+          {/if}
         </li>
       {/each}
     </ul>
@@ -97,9 +139,34 @@
 
   .modeles li {
     display: flex;
-    flex-direction: column;
+    align-items: center;
+    gap: 12px;
     padding: 8px 0;
     border-bottom: 1px solid var(--ligne);
+  }
+
+  .texte {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .contexte {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--texte-2);
+  }
+
+  .charge {
+    color: var(--cyan);
+    font-size: 12.5px;
+  }
+
+  .erreur {
+    color: var(--rouge);
+    overflow-wrap: anywhere;
   }
 
   .dossiers li {

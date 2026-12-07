@@ -6,8 +6,9 @@
 //! Aucun titre de conversation ne va au journal : le diagnostic à coller dans un signalement de bug le reprend.
 
 use std::collections::BTreeMap;
+use std::process::Child;
 use std::sync::{Mutex, MutexGuard, PoisonError};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use aria_coeur::Dossier;
 use aria_coeur::commun::Commun;
@@ -17,6 +18,7 @@ use aria_coeur::moteurs as socle;
 use serde::Serialize;
 use tauri::{AppHandle, State};
 
+use crate::chargement;
 use crate::conversations::{self, Changement, Conversation};
 use crate::modeles::{self, Modele, Source};
 use crate::moteurs::publication::{self, LLAMA, MOTEURS, Moteur, PRISM, Publication};
@@ -270,4 +272,157 @@ pub fn retirer_dossier_modeles(etat: State<'_, Etat>, chemin: String) -> Result<
         modeles::retirer_dossier(&etat.dossier, &chemin)?;
     }
     inventaire(&etat.dossier)
+}
+
+/// Le modèle chargé ou en train de l'être.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ModeleCharge {
+    chemin: String,
+    nom: String,
+    moteur: String,
+    contexte: u32,
+    pret: bool,
+}
+
+struct Actif {
+    /// Change à chaque chargement : une attente reconnaît ainsi qu'on l'a remplacée.
+    numero: u64,
+    enfant: Child,
+    modele: ModeleCharge,
+}
+
+/// Le moteur qui tourne. Le verrou n'est jamais gardé pendant l'attente : « Décharger » reste possible.
+static ACTIF: Mutex<(u64, Option<Actif>)> = Mutex::new((0, None));
+
+fn actif() -> MutexGuard<'static, (u64, Option<Actif>)> {
+    ACTIF.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+fn vider(place: &mut Option<Actif>) {
+    if let Some(mut ancien) = place.take() {
+        chargement::arreter(&mut ancien.enfant);
+    }
+}
+
+/// Ce qui tourne ; un moteur arrêté de lui-même est oublié.
+#[tauri::command(async)]
+pub fn etat_modele() -> Option<ModeleCharge> {
+    let mut garde = actif();
+    if let Some(a) = garde.1.as_mut()
+        && !matches!(a.enfant.try_wait(), Ok(None))
+    {
+        garde.1 = None;
+    }
+    garde.1.as_ref().map(|a| a.modele.clone())
+}
+
+#[tauri::command(async)]
+pub fn decharger_modele(etat: State<'_, Etat>) {
+    let mut garde = actif();
+    if garde.1.is_some() {
+        vider(&mut garde.1);
+        journal::consigner(&etat.dossier, "modele", "modèle déchargé");
+    }
+}
+
+/// Charge un modèle de l'inventaire avec le moteur qu'il lui faut, et attend qu'il réponde.
+#[tauri::command(async)]
+pub fn charger_modele(
+    app: AppHandle,
+    etat: State<'_, Etat>,
+    chemin: String,
+    contexte: u32,
+) -> Result<ModeleCharge, String> {
+    // Seul un fichier trouvé par l'inventaire se lance : l'interface ne choisit pas un chemin libre.
+    let modele = inventaire(&etat.dossier)?
+        .modeles
+        .into_iter()
+        .find(|m| m.chemin == chemin)
+        .ok_or_else(|| "ce modèle n'est plus là : actualise la liste".to_owned())?;
+    if let Some(probleme) = &modele.probleme {
+        return Err(probleme.clone());
+    }
+    let moteur = if modele.fork { PRISM } else { LLAMA };
+    let installees = socle::versions(&Commun::du_profil()?, moteur.id);
+    let choix = moteurs::lire_choix(&etat.dossier)?;
+    let version = moteurs::en_service(&installees, &choix.ecartees(moteur))
+        .ok_or_else(|| format!("installe d'abord le moteur {} (onglet « Moteurs »)", moteur.nom))?;
+    let (_, dossier_moteur) = socle::choisir(
+        &Commun::du_profil()?,
+        moteur.id,
+        aria_coeur::moteurs::Plage {
+            minimum: version,
+            maximum: (version.0, version.1, version.2 + 1),
+        },
+    )
+    .ok_or_else(|| "le moteur installé est introuvable".to_owned())?;
+    let contexte = contexte.clamp(512, 1_048_576);
+    let demande = chargement::Demande {
+        moteur: dossier_moteur,
+        vision: chargement::vision_de(modele.chemin.as_ref()),
+        modele: modele.chemin.clone().into(),
+        contexte,
+        journal: etat.dossier.cache().join("moteur.log"),
+    };
+    let en_cours = ModeleCharge {
+        chemin: modele.chemin,
+        nom: modele.nom,
+        moteur: format!("{} {}", moteur.nom, publication::afficher(moteur, version)),
+        contexte,
+        pret: false,
+    };
+    let cle = chargement::nouvelle_cle()?;
+    let numero = {
+        let mut garde = actif();
+        vider(&mut garde.1);
+        let enfant = chargement::lancer(&demande, &cle)?;
+        garde.0 += 1;
+        let numero = garde.0;
+        garde.1 = Some(Actif {
+            numero,
+            enfant,
+            modele: en_cours.clone(),
+        });
+        numero
+    };
+    let tache = taches::commencer(&app, "Chargement du modèle");
+    tache.avancer(None, &en_cours.nom);
+    let resultat = attendre(numero, &demande, || tache.annulee());
+    let bilan = match &resultat {
+        Ok(charge) => format!("modèle chargé avec {}", charge.moteur),
+        Err(e) => format!("chargement raté : {e}"),
+    };
+    journal::consigner(&etat.dossier, "modele", &bilan);
+    tache.finir(resultat.as_ref().map(|_| bilan.clone()).map_err(Clone::clone));
+    resultat
+}
+
+/// Attend que le moteur réponde, sans limite de temps : un gros modèle sur un disque lent prend des minutes.
+/// L'utilisateur peut annuler à tout moment.
+fn attendre(
+    numero: u64,
+    demande: &chargement::Demande,
+    annulee: impl Fn() -> bool,
+) -> Result<ModeleCharge, String> {
+    loop {
+        std::thread::sleep(Duration::from_millis(300));
+        let repond = chargement::pret();
+        let mut garde = actif();
+        let Some(a) = garde.1.as_mut().filter(|a| a.numero == numero) else {
+            return Err("chargement interrompu".to_owned());
+        };
+        if annulee() {
+            vider(&mut garde.1);
+            return Err("chargement annulé".to_owned());
+        }
+        if !matches!(a.enfant.try_wait(), Ok(None)) {
+            garde.1 = None;
+            return Err(chargement::raison(&demande.journal));
+        }
+        if repond {
+            a.modele.pret = true;
+            return Ok(a.modele.clone());
+        }
+    }
 }
