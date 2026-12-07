@@ -7,10 +7,12 @@
   import { classerConversation, creerConversation, listerConversations, type Changement, type Conversation } from '../api';
   import Fil from '../composants/Fil.svelte';
   import ListeConversations from '../composants/ListeConversations.svelte';
+  import Poignee from '../composants/Poignee.svelte';
   import VoletDroit from '../composants/VoletDroit.svelte';
   import { abreger } from '../lib/abreger';
   import { arreter, chargerPresets, chat, envoyer, ouvrir } from '../lib/chat.svelte';
   import { aMontrer } from '../lib/classement';
+  import { LISTE, POIGNEE, VOLET, ajuster, borner, retenir } from '../lib/largeurs';
   import { charger, chercherDefaut, modele, relire } from '../lib/modele.svelte';
   import { vue } from '../lib/vue.svelte';
 
@@ -30,6 +32,17 @@
   const courante = $derived(aMontrer(conversations, vue.choisie));
   const etroit = $derived(largeur > 0 && largeur < LARGEUR_ETROITE);
   const volet = $derived(etroit ? vue.voletEtroit : vue.voletLarge);
+
+  const affichees = $derived(ajuster(vue.liste, volet && !etroit ? vue.volet : null, largeur));
+  const colonnes = $derived(
+    `${affichees.liste}px ${POIGNEE}px minmax(0, 1fr)` +
+      (affichees.volet === null ? '' : ` ${POIGNEE}px ${affichees.volet}px`),
+  );
+
+  function regler(cote: 'liste' | 'volet', valeur: number) {
+    vue[cote] = borner(valeur, cote === 'liste' ? LISTE : VOLET);
+    retenir(`largeur-${cote}`, vue[cote], localStorage);
+  }
 
   let saisie = $state('');
   const pret = $derived(modele.charge?.pret === true);
@@ -101,8 +114,15 @@
   }
 </script>
 
-<div class="travail" class:etroit class:avec-volet={volet} bind:clientWidth={largeur}>
+<div class="travail" class:etroit style:grid-template-columns={colonnes} bind:clientWidth={largeur}>
   <ListeConversations {conversations} choisie={courante?.id ?? null} {nouvelle} {classer} />
+  <Poignee
+    nom="de la liste"
+    sens={1}
+    valeur={affichees.liste}
+    changer={(v) => regler('liste', v)}
+    remettre={() => regler('liste', LISTE.defaut)}
+  />
 
   <section class="conversation" aria-label="Conversation">
     <header>
@@ -153,27 +173,32 @@
   </section>
 
   {#if volet}
+    {#if affichees.volet !== null}
+      <Poignee
+        nom="du panneau"
+        sens={-1}
+        valeur={affichees.volet}
+        changer={(v) => regler('volet', v)}
+        remettre={() => regler('volet', VOLET.defaut)}
+      />
+    {/if}
     <div class="a-droite"><VoletDroit {identite} /></div>
   {/if}
 </div>
 
 <style>
+  /* La page de travail prend toute la fenêtre, au-delà des 1760 px d'une page large du socle (docs\FICHE.md). */
+  :global(main .page.large:has(> .travail)) {
+    max-width: none;
+    padding: 10px 14px 6px;
+  }
+
   .travail {
     position: relative;
     display: grid;
     flex: 1;
-    grid-template-columns: 230px minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
-    gap: 14px;
     min-height: 0;
-  }
-
-  .travail.avec-volet:not(.etroit) {
-    grid-template-columns: 230px minmax(0, 1fr) 320px;
-  }
-
-  .travail.etroit {
-    grid-template-columns: 200px minmax(0, 1fr);
   }
 
   .conversation {
@@ -263,7 +288,7 @@
     right: 0;
     bottom: 0;
     z-index: 5;
-    width: min(320px, 100%);
+    width: min(330px, 100%);
     box-shadow: -12px 0 24px color-mix(in srgb, var(--fond) 70%, transparent);
   }
 </style>

@@ -90,6 +90,10 @@ colonne de la page « Conversations », et le bouton « Panneau » est en tête 
 pose par-dessus quand la page fait moins de 920 px de large. Les conversations sont rangées dans
 `conversations\index.json` du dossier de données.
 
+**Largeurs** : la page « Conversations » prend toute la fenêtre (écart au contrat, qui arrête une page large à
+1760 px), et la liste comme le panneau droit s'élargissent à la souris ou aux flèches ; un double clic remet la
+largeur d'origine. Les largeurs sont gardées dans le cache de l'interface. La conversation garde au moins 360 px.
+
 ## Reprise de la 0.27
 
 La 0.27 range tout dans le même dossier, `%USERPROFILE%\.Aria-Pilote`, code compris.
