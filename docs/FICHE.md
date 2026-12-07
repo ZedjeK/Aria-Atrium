@@ -81,6 +81,15 @@ Sous le fil : copier une réponse ou un bloc de code, régénérer la dernière 
 choisir le modèle à charger. Régénérer ne remplace l'ancienne réponse qu'une fois la nouvelle arrivée ; régénérer et
 corriger gardent d'abord une copie de la conversation dans `sauvegardes\` (cinq au plus par conversation).
 
+## Découvrir (Hugging Face)
+
+Onglet « Découvrir » de la page « Modèles » : les dépôts GGUF qui répondent aux mots, les plus téléchargés d'abord,
+puis les fichiers d'un dépôt avec leur taille et s'ils tiennent sur la carte. Rien ne part avant « Chercher ».
+
+Le téléchargement va dans `%USERPROFILE%\.Aria\modeles\<auteur>\<dépôt>`, pris à un commit précis, taille et SHA-256
+vérifiés, repris s'il est coupé. Un fichier du même nom mais différent n'est jamais remplacé ; il faut la place du
+fichier plus 2 Go. Un dépôt qui demande un compte n'est pas téléchargé : Pilote ne garde aucun jeton.
+
 ## Agent
 
 Actif quand une conversation a un dossier de travail, désigné dans la fenêtre « Choisir un dossier » de Windows.
@@ -211,13 +220,15 @@ La 0.27 range tout dans le même dossier, `%USERPROFILE%\.Aria-Pilote`, code com
 | `github.com` et son serveur de fichiers | Télécharger la mise à jour | Sur clic |
 | `api.github.com` (`ggml-org/llama.cpp`, `PrismML-Eng/llama.cpp`) | Chercher la dernière version des moteurs | À chaque lancement, ou sur demande |
 | `github.com` et son serveur de fichiers | Télécharger llama.cpp, le fork de PrismML et leur runtime, taille et SHA-256 vérifiés | Au lancement quand une version acceptée est sortie (réglage coché), ou sur clic |
+| `huggingface.co` (API) | Chercher des modèles et lire la liste de leurs fichiers | Sur « Chercher » ou « Voir » |
+| `huggingface.co` et ses serveurs de fichiers | Télécharger un modèle, taille et SHA-256 vérifiés | Sur « Télécharger » |
 | `salsa.debian.org` et son serveur de fichiers | Télécharger l'image Debian du Linux isolé | Sur clic « Installer » |
 | `deb.debian.org`, `security.debian.org` (depuis le Linux) | Installer et mettre à jour ses paquets, signés par Debian | À l'installation, puis à chaque ouverture (réglage coché) ou sur clic |
 | `github.com` (`searxng/searxng`), `pypi.org` et `files.pythonhosted.org` (depuis le Linux) | Installer SearXNG et ses paquets, versions figées | Sur clic « Installer la recherche », ou au lancement si Pilote en valide une nouvelle |
 | Les moteurs de recherche de SearXNG, et les pages lues (depuis le Linux) | Chercher et lire | Après ton accord sur la requête ou l'adresse |
 | Ce que l'agent demande (depuis le Linux) | Une commande qui veut Internet | Après ton accord, commande par commande |
 
-La 1.x en ajoutera (Hugging Face pour « Découvrir ») : chacune s'écrira ici avant son code.
+Chaque nouvelle destination s'écrit ici avant son code.
 
 ## Écarts au contrat
 

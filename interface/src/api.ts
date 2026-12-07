@@ -351,3 +351,34 @@ export const choisirPreset = (id: string): Promise<Presets> => invoke<Presets>('
 
 export const enregistrerInstructions = (instructions: string): Promise<Presets> =>
   invoke<Presets>('enregistrer_instructions', { instructions });
+
+/** Un dépôt GGUF de Hugging Face (appli\src\decouvrir.rs). */
+export interface Depot {
+  id: string;
+  telechargements: number;
+  aimes: number;
+  licence: string | null;
+  /** Il faut un compte : Pilote ne le télécharge pas. */
+  restreint: boolean;
+  modifie: string;
+}
+
+export interface FicheModele {
+  id: string;
+  commit: string;
+  restreint: boolean;
+  licence: string | null;
+  contexte: number | null;
+  versions: { nom: string; taille: number }[];
+  vision: { taille: number } | null;
+  /** La mémoire de la carte graphique en octets. */
+  carte: number | null;
+}
+
+export const chercherModeles = (texte: string): Promise<Depot[]> => invoke<Depot[]>('chercher_modeles', { texte });
+
+export const ficheModele = (depot: string): Promise<FicheModele> => invoke<FicheModele>('fiche_modele', { depot });
+
+/** Rend le bilan : ce qui a été téléchargé, et où. */
+export const telechargerModele = (depot: string, commit: string, version: string, vision: boolean): Promise<string> =>
+  invoke<string>('telecharger_modele', { depot, commit, version, vision });

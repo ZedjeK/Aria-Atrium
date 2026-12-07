@@ -35,9 +35,9 @@ ureq = { version = "3.5.2", default-features = false, features = ["native-tls", 
 # Les moteurs publiés en zip : décompression deflate seule, en Rust.
 zip = { version = "9.8.1", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 
-# Le job qui arrête le moteur avec l'appli.
+# Le job qui arrête le moteur avec l'appli, et la place libre avant de télécharger un modèle.
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.62.2", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects"] }
+windows = { version = "0.62.2", features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_JobObjects"] }
 
 [dev-dependencies]
 tempfile = "3.27.0"

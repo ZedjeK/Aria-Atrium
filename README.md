@@ -23,7 +23,8 @@ toucher à Windows : sans accord tant qu'il n'a pas besoin d'Internet. Elle y in
 recherche web (SearXNG) : le modèle cherche et lit des pages, et tu vois chaque requête avant qu'elle parte. La page
 « Compétences » garde tes méthodes au format SKILL.md : le modèle charge la bonne, ou « /nom » l'impose. Il peut aussi
 fabriquer des pages (maquettes, schémas, petits outils), montrées à côté de la conversation. La page « Réglages »
-ajuste le chargement de chaque modèle, tes presets et tes instructions permanentes. La version publiée reste la 0.27, sur la branche
+ajuste le chargement de chaque modèle, tes presets et tes instructions permanentes. « Découvrir » cherche des modèles
+sur Hugging Face et les télécharge. La version publiée reste la 0.27, sur la branche
 `main`.
 
 ## Avant de commencer
@@ -178,6 +179,9 @@ Compétences : le modèle suit ce qu'elles disent. Relis une compétence venue d
 Artefacts : leurs scripts tournent dès l'affichage, dans un cadre sans accès à tes fichiers, à l'appli ni au réseau.
 Ce cadre ne ferme pas WebRTC : une page piégée pourrait par là faire sortir ce qu'elle contient. Méfie-toi d'une page
 née d'un fichier ou d'un site douteux.
+
+Modèles téléchargés : l'empreinte vérifiée est celle que Hugging Face annonce. Elle prouve que le fichier est intact,
+pas que son auteur est de confiance.
 
 Recherche web : les requêtes partent de ton PC vers des moteurs de recherche, avec ton adresse IP. Après « Toujours
 ici », les suivantes de la conversation partent sans être montrées : un fichier ou une page piégée pourrait alors y

@@ -51,6 +51,9 @@
     "allow-supprimer-preset",
     "allow-choisir-preset",
     "allow-enregistrer-instructions",
+    "allow-chercher-modeles",
+    "allow-fiche-modele",
+    "allow-telecharger-modele",
     "core:window:allow-is-minimized"
   ]
 }

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-fiche-modele"
+description = "Enables the fiche_modele command without any pre-configured scope."
+commands.allow = ["fiche_modele"]
+
+[[permission]]
+identifier = "deny-fiche-modele"
+description = "Denies the fiche_modele command without any pre-configured scope."
+commands.deny = ["fiche_modele"]

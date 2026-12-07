@@ -203,7 +203,7 @@ pub fn sources(dossier: &Dossier, commun: &Path, profil: &Path, ajoutes: &[Strin
 }
 
 /// « nom-00001-of-00003 » → (« nom », 1, 3).
-fn morceau(nom: &str) -> Option<(&str, u32, u32)> {
+pub fn morceau(nom: &str) -> Option<(&str, u32, u32)> {
     let (debut, total) = nom.rsplit_once("-of-")?;
     let (base, numero) = debut.rsplit_once('-')?;
     let chiffres = |t: &str| (t.len() == 5).then(|| t.parse::<u32>().ok()).flatten();
