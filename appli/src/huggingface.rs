@@ -150,10 +150,24 @@ fn etape(statut: u16, ou: Option<&str>, code: Option<&str>) -> Result<Etape, Ref
     }
 }
 
+/// Où prendre un fichier d'un dépôt à conditions, et son empreinte SHA-256 si Hugging Face l'annonce avec lui.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Direct {
+    pub adresse: String,
+    pub empreinte: Option<String>,
+}
+
+/// L'en-tête `X-Linked-ETag` d'un gros fichier est son SHA-256, entre guillemets.
+fn empreinte_annoncee(entete: Option<&str>) -> Option<String> {
+    let texte = entete?.trim().trim_matches('"');
+    (texte.len() == 64 && texte.bytes().all(|c| c.is_ascii_hexdigit())).then(|| texte.to_ascii_lowercase())
+}
+
 /// L'adresse temporaire d'un fichier d'un dépôt à conditions. `adresse` est une adresse de fichier chez Hugging Face.
-pub fn adresse_directe(adresse: &str, jeton: &str) -> Result<String, Refus> {
+pub fn adresse_directe(adresse: &str, jeton: &str) -> Result<Direct, Refus> {
     let client = client();
     let mut adresse = adresse.to_owned();
+    let mut empreinte = None;
     for _ in 0..REDIRECTIONS_MAX {
         if !adresse
             .strip_prefix(SITE)
@@ -169,13 +183,14 @@ pub fn adresse_directe(adresse: &str, jeton: &str) -> Result<String, Refus> {
             .call()
             .map_err(|e| Refus::Autre(format!("Hugging Face injoignable : {e}")))?;
         let entete = |nom: &str| reponse.headers().get(nom).and_then(|v| v.to_str().ok());
+        empreinte = empreinte.or_else(|| empreinte_annoncee(entete("x-linked-etag")));
         match etape(
             reponse.status().as_u16(),
             entete("location"),
             entete("x-error-code"),
         )? {
             Etape::Suivre(suite) => adresse = suite,
-            Etape::Directe(directe) => return Ok(directe),
+            Etape::Directe(adresse) => return Ok(Direct { adresse, empreinte }),
         }
     }
     Err(Refus::Autre("trop de redirections".to_owned()))
@@ -261,6 +276,11 @@ mod tests {
             "{} {lue:?}",
             reponse.status()
         );
+        let annoncee = reponse
+            .headers()
+            .get("x-linked-etag")
+            .and_then(|v| v.to_str().ok());
+        assert!(empreinte_annoncee(annoncee).is_some(), "{annoncee:?}");
     }
 
     #[test]
@@ -269,6 +289,18 @@ mod tests {
         assert_eq!(etape(403, None, None), Err(Refus::Conditions));
         assert_eq!(etape(401, None, None), Err(Refus::Jeton));
         assert!(matches!(etape(404, None, None), Err(Refus::Autre(_))));
+    }
+
+    #[test]
+    fn l_empreinte_annoncee_avec_le_fichier_est_lue() {
+        let sha = "2E8040ce".repeat(8);
+        assert_eq!(
+            empreinte_annoncee(Some(&format!("\"{sha}\""))),
+            Some(sha.to_ascii_lowercase())
+        );
+        for autre in [None, Some(""), Some("\"abc\""), Some("W/\"1234\"")] {
+            assert_eq!(empreinte_annoncee(autre), None, "{autre:?}");
+        }
     }
 
     #[test]
