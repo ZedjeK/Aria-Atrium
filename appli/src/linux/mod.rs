@@ -273,7 +273,7 @@ pub fn executer(
         arreter(&mut enfant);
         return Err(e);
     }
-    Ok(suivre(enfant, delai, interrompre, arreter))
+    Ok(suivre(enfant, delai, interrompre, arreter, &|_| {}))
 }
 
 /// Copie un fichier du projet dans le dossier de la conversation.

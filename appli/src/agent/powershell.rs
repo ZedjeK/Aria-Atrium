@@ -107,14 +107,8 @@ pub fn arreter(enfant: &mut std::process::Child) {
     let _ = enfant.wait();
 }
 
-/// Exécute `commande` dans `dossier` et rend sa sortie et son code, au plus pendant `delai` ; `interrompre` est lu
-/// pendant qu'elle tourne.
-pub fn executer(
-    commande: &str,
-    dossier: &Path,
-    delai: Duration,
-    interrompre: impl Fn() -> bool,
-) -> Result<String, String> {
+/// Le processus PowerShell d'une commande, sans profil, avec ses deux flux à lire. Pas encore lancé.
+pub fn preparer(commande: &str, dossier: &Path) -> Result<Command, String> {
     verifier(commande)?;
     // Réglages de la console seulement : accents lisibles, pas de barre de progression dans la sortie.
     let preambule = "$ProgressPreference='SilentlyContinue';[Console]::OutputEncoding=[Text.Encoding]::UTF8;";
@@ -140,14 +134,37 @@ pub fn executer(
         // Pas de fenêtre de console.
         processus.creation_flags(0x0800_0000);
     }
-    let mut enfant = processus
+    Ok(processus)
+}
+
+/// Exécute `commande` dans `dossier` et rend sa sortie et son code, au plus pendant `delai` ; `interrompre` est lu
+/// pendant qu'elle tourne, et `montrer` reçoit sa sortie au fil de l'eau.
+pub fn executer(
+    commande: &str,
+    dossier: &Path,
+    delai: Duration,
+    interrompre: impl Fn() -> bool,
+    montrer: &dyn Fn(&str),
+) -> Result<String, String> {
+    let mut enfant = preparer(commande, dossier)?
         .spawn()
         .map_err(|e| format!("PowerShell ne démarre pas : {e}"))?;
     if let Err(e) = crate::chargement::rattacher(&enfant) {
         arreter(&mut enfant);
         return Err(e);
     }
-    Ok(suivre(enfant, delai, interrompre, arreter))
+    Ok(suivre(enfant, delai, interrompre, arreter, montrer))
+}
+
+/// Ce qui est arrivé depuis `deja` octets, sans couper un caractère.
+fn nouveau(octets: &[u8], deja: &mut usize) -> Option<String> {
+    let reste = octets.get(*deja..).filter(|r| !r.is_empty())?;
+    let entier = match std::str::from_utf8(reste) {
+        Err(e) if e.error_len().is_none() => e.valid_up_to(),
+        _ => reste.len(),
+    };
+    *deja += entier;
+    (entier > 0).then(|| String::from_utf8_lossy(&reste[..entier]).into_owned())
 }
 
 /// Recueille la sortie d'une commande lancée avec ses deux flux, jusqu'à sa fin, `delai` ou une interruption ;
@@ -157,6 +174,7 @@ pub fn suivre(
     delai: Duration,
     interrompre: impl Fn() -> bool,
     arreter: impl Fn(&mut std::process::Child),
+    montrer: &dyn Fn(&str),
 ) -> String {
     let tampon = Arc::new(Mutex::new(Vec::new()));
     let lecteurs = [
@@ -164,7 +182,15 @@ pub fn suivre(
         enfant.stderr.take().map(|f| recueillir(f, Arc::clone(&tampon))),
     ];
     let limite = Instant::now() + delai;
+    let mut montres = 0;
     let fin = loop {
+        let neuf = nouveau(
+            &tampon.lock().unwrap_or_else(PoisonError::into_inner),
+            &mut montres,
+        );
+        if let Some(texte) = neuf {
+            montrer(&texte);
+        }
         match enfant.try_wait() {
             Ok(Some(statut)) => break format!("code de sortie {}", statut.code().unwrap_or(-1)),
             Ok(None) if interrompre() => break "arrêtée par l'utilisateur".to_owned(),
@@ -211,9 +237,26 @@ mod tests {
     fn la_sortie_et_le_code_reviennent_dans_le_dossier_voulu() {
         let temp = tempfile::tempdir().unwrap();
         std::fs::write(temp.path().join("là.txt"), "x").unwrap();
-        let sortie = executer("(Get-ChildItem).Name; 'é'; exit 3", temp.path(), DELAI, || false).unwrap();
+        let sortie = executer(
+            "(Get-ChildItem).Name; 'é'; exit 3",
+            temp.path(),
+            DELAI,
+            || false,
+            &|_| {},
+        )
+        .unwrap();
         assert!(sortie.contains("là.txt") && sortie.contains('é'), "{sortie}");
         assert!(sortie.ends_with("[code de sortie 3]"), "{sortie}");
+    }
+
+    #[test]
+    fn un_caractere_coupe_attend_sa_suite() {
+        let entier = "aé".as_bytes();
+        let mut deja = 0;
+        assert_eq!(nouveau(&entier[..2], &mut deja).as_deref(), Some("a"));
+        assert_eq!(nouveau(&entier[..2], &mut deja), None);
+        assert_eq!(nouveau(entier, &mut deja).as_deref(), Some("é"));
+        assert_eq!(nouveau(entier, &mut deja), None);
     }
 
     #[cfg(windows)]
@@ -221,7 +264,14 @@ mod tests {
     fn une_commande_trop_longue_a_finir_est_arretee() {
         let temp = tempfile::tempdir().unwrap();
         let debut = Instant::now();
-        let sortie = executer("Start-Sleep 60", temp.path(), Duration::from_secs(2), || false).unwrap();
+        let sortie = executer(
+            "Start-Sleep 60",
+            temp.path(),
+            Duration::from_secs(2),
+            || false,
+            &|_| {},
+        )
+        .unwrap();
         assert!(sortie.contains("arrêtée après 2 secondes"), "{sortie}");
         assert!(debut.elapsed() < Duration::from_secs(30));
     }

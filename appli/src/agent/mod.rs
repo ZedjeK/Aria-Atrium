@@ -22,7 +22,7 @@ use serde_json::Value;
 use self::chemins::Travail;
 use self::droits::{Droits, Possible, disponibles};
 use self::equipe::{LIVREUR, PRINCIPAL, Profil};
-use self::outils::{Action, DemandeWeb};
+use self::outils::{Action, DemandeFond, DemandeWeb};
 use crate::competences::{self, Competence};
 use crate::discussion::{self, Morceau};
 use crate::messages::{Appel, Message, Role};
@@ -159,6 +159,10 @@ pub trait Monde {
     {
         None
     }
+    /// Lance, lit ou arrête une commande d'arrière-plan ; le lancement a déjà été accepté.
+    fn fond(&mut self, _demande: &DemandeFond, _dossier: &Path) -> Result<String, String> {
+        Err("pas d'arrière-plan ici".to_owned())
+    }
     /// Les outils des extensions actives.
     fn extensions(&self) -> Vec<OutilExterne> {
         Vec::new()
@@ -293,7 +297,11 @@ impl Reponse {
                 }
             }
             Morceau::Contexte { occupe } => self.occupe = occupe,
-            Morceau::Etape | Morceau::Accord | Morceau::Artefact { .. } | Morceau::Agent { .. } => {}
+            Morceau::Etape
+            | Morceau::Accord
+            | Morceau::Artefact { .. }
+            | Morceau::Agent { .. }
+            | Morceau::Sortie { .. } => {}
         }
     }
 
@@ -425,6 +433,14 @@ fn executer(
             } else {
                 appel.refuse = true;
                 REFUS_COMMANDE.to_owned()
+            }
+        }
+        Ok(Action::Fond(demande)) => {
+            if matches!(&demande, DemandeFond::Lancer(c) if !monde.accepter_commande(c)) {
+                appel.refuse = true;
+                REFUS_COMMANDE.to_owned()
+            } else {
+                monde.fond(&demande, travail.racine()).unwrap_or_else(erreur)
             }
         }
         Ok(Action::Linux { .. } | Action::Deposer { .. } | Action::Rapporter { .. }) if !monde.linux() => {
@@ -936,6 +952,10 @@ mod tests {
         fn accepter_web(&mut self, _: &DemandeWeb) -> bool {
             self.accepte
         }
+        fn fond(&mut self, demande: &DemandeFond, _: &Path) -> Result<String, String> {
+            self.lancees.push(format!("fond {demande:?}"));
+            Ok("fait".to_owned())
+        }
         fn executer_web(&mut self, demande: &DemandeWeb) -> Result<String, String> {
             self.lancees.push(format!("{demande:?}"));
             Ok("trouvé".to_owned())
@@ -1061,6 +1081,17 @@ mod tests {
         let preset = Presets::default().presets.remove(0);
         let fil = derouler(&mut monde, Vec::new(), &preset, Some(&travail), &[]).unwrap();
         (monde, fil, temp)
+    }
+
+    #[test]
+    fn lancer_en_fond_demande_un_accord_mais_pas_lire_ni_arreter() {
+        let lancer = || appel("lancer_en_fond", r#"{"commande":"python -m http.server"}"#);
+        let (monde, fil, _t) = un_tour(false, false, lancer());
+        assert!(monde.lancees.is_empty() && fil[0].appels[0].refuse);
+        let (monde, _f, _t) = un_tour(true, false, lancer());
+        assert_eq!(monde.lancees, [r#"fond Lancer("python -m http.server")"#]);
+        let (monde, _f, _t) = un_tour(false, false, appel("arreter_fond", r#"{"numero":3}"#));
+        assert_eq!(monde.lancees, ["fond Arreter(3)"]);
     }
 
     #[test]

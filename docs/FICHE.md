@@ -332,6 +332,12 @@ conversation ou l'appli. 200 000 octets d'affichage sont gardés, rien n'est éc
 outil pour le lire ni y taper. Ces commandes ne sont ouvertes qu'à la fenêtre principale ; l'isolation des artefacts
 (`docs/sonde-artefact.html`) se revérifie à chaque montée de Tauri, car elle protège aussi le terminal.
 
+**Arrière-plan** : `lancer_en_fond` (accord comme toute commande, droit de lancer requis), `lire_fond` et `arreter_fond`
+laissent tourner un serveur ou un long traitement : cinq en route au plus par conversation, 20 000 octets de sortie
+gardés, onglet « Arrière-plan » avec « Arrêter ». Tout s'arrête avec la conversation ou l'appli ; rien n'est écrit sur
+le disque. Pendant une commande ordinaire, sa sortie s'affiche au fil de l'eau sous la réponse (pas encore pour le
+Linux isolé).
+
 « PowerShell admin » ouvre une fenêtre à part, après l'invite de Windows : l'appli n'y écrit rien.
 
 La politique de la fenêtre reste stricte (`style-src 'self'`) : les styles que xterm.js fabrique sont recopiés dans des

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-lister-arriere-plan"
+description = "Enables the lister_arriere_plan command without any pre-configured scope."
+commands.allow = ["lister_arriere_plan"]
+
+[[permission]]
+identifier = "deny-lister-arriere-plan"
+description = "Denies the lister_arriere_plan command without any pre-configured scope."
+commands.deny = ["lister_arriere_plan"]

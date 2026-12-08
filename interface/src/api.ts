@@ -179,7 +179,9 @@ export type Morceau =
   /** Une page vient d'être fabriquée ou refaite. */
   | { genre: 'artefact'; numero: number }
   /** Un agent travaille ; « outil » est vide quand il commence, « fini » quand il a rendu son rapport. */
-  | { genre: 'agent'; agent: string; outil: string; sujet: string };
+  | { genre: 'agent'; agent: string; outil: string; sujet: string }
+  /** Ce qu'une commande en cours vient d'écrire. */
+  | { genre: 'sortie'; texte: string };
 
 export const lireMessages = (id: number): Promise<Message[]> => invoke<Message[]>('lire_messages', { id });
 
@@ -499,3 +501,26 @@ export const fermerTerminal = (id: number): Promise<void> => invoke<void>('termi
 
 /** Une fenêtre à part, après l'accord de Windows. */
 export const ouvrirPowershellAdmin = (): Promise<void> => invoke<void>('ouvrir_powershell_admin');
+
+/** Une commande laissée en arrière-plan (appli\srcrriere_plan.rs). */
+export interface TacheFond {
+  numero: number;
+  commande: string;
+  /** Millisecondes depuis 1970. */
+  debut: number;
+  sortie: string;
+  /** null tant qu'elle tourne. */
+  fin: string | null;
+}
+
+export const listerArrierePlan = (id: number): Promise<TacheFond[]> => invoke<TacheFond[]>('lister_arriere_plan', { id });
+
+export const arreterArrierePlan = (id: number, numero: number): Promise<TacheFond[]> =>
+  invoke<TacheFond[]>('arreter_arriere_plan', { id, numero });
+
+/** `change` est appelé quand une sortie bouge ; une nouvelle écoute remplace la précédente. */
+export function suivreArrierePlan(change: () => void): Promise<void> {
+  const canal = new Channel<null>();
+  canal.onmessage = change;
+  return invoke<void>('suivre_arriere_plan', { canal });
+}

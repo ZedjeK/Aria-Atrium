@@ -18,14 +18,14 @@ on en est ; il se met à jour à chaque lot.
 | Lot | Contenu | État | Ce qu'il faut de l'utilisateur |
 | --- | --- | --- | --- |
 | 1. Fichiers | Dossier de travail par conversation ; lire, lister, chercher ; écrire et modifier avec différences affichées, accord, copie et annulation ; onglets « Plan » et « Modifications » | fait, à essayer | des essais |
-| 2. Commandes Windows | PowerShell dans le dossier de travail, accord à chaque commande, arrêt, onglet « Terminal » : fait. Restent la sortie en direct et l'onglet « Arrière-plan » | en partie | des essais |
+| 2. Commandes Windows | PowerShell dans le dossier de travail, accord à chaque commande, arrêt, sortie en direct, onglets « Terminal » et « Arrière-plan » : fait | fait, à essayer | des essais |
 | 3. Linux isolé | Distribution WSL créée par Pilote, disques Windows non montés ; commandes sans accord et sans réseau à l'intérieur, fichiers passés explicitement ; mise à jour à chaque ouverture | fait, à essayer | des essais |
 | 4. Recherche web | SearXNG installé à la demande dans la distribution (non embarqué : licence AGPL), lecture d'une page, accord par requête avec « Toujours ici » | fait, à essayer | des essais |
 | 5. Compétences et artefacts | `SKILL.md` (créer, importer, appliquer avec « / »), mémoire de projet, artefacts isolés du réseau et des fichiers | fait, à essayer | des essais |
 | 6. Extensions MCP | Serveurs locaux, accord par outil, jetons chiffrés par DPAPI : fait. Restent les serveurs distants (HTTP) | en partie | tes serveurs à brancher, et dire s'il t'en faut de distants |
 | 7. Réglages complets | Fiche par modèle, instructions, question, vérification, résumé, pièces jointes, outils GitHub, recherche Hugging Face : fait. Reste le serveur local compatible OpenAI | en partie | des essais ; dire si tu veux le serveur local |
 | 8. Voix | Dictée (whisper.cpp) et lecture en français ; licences à vérifier avant d'embarquer quoi que ce soit | à faire | accord pour les modèles téléchargés |
-| 9. Sous-agents et tâches longues | Quatre agents appelés par le modèle, en parallèle en lecture : fait. Restent les tâches en arrière-plan et les notifications | en partie | des essais |
+| 9. Sous-agents et tâches longues | Quatre agents appelés par le modèle, en parallèle en lecture : fait. Restent les notifications | en partie | des essais |
 | 10. PowerShell administrateur | Sur plan validé : une décision dans Aria-Modele d'abord (fiche, « Écarts au contrat ») | à faire | ta décision |
 | 11. Version d'essai | Socle à jour, README, licences, notes, zip `1.0.0-essai.N` | à faire | publier le socle, valider et publier la version |
 

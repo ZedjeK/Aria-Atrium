@@ -42,6 +42,7 @@ sont dans `docs/releases/`.
 - Supprimer un modèle : ses fichiers partent à la Corbeille de Windows.
 - Extensions : serveurs MCP locaux, jetons chiffrés, accord par outil.
 - Onglet « Terminal » : un vrai PowerShell dans le dossier de la conversation, et un bouton « PowerShell admin ».
+- Commandes en arrière-plan (onglet « Arrière-plan »), et sortie des commandes affichée au fil de l'eau.
 
 ### Corrigé avant publication
 

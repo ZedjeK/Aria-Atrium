@@ -17,6 +17,7 @@
   import { modele } from '../lib/modele.svelte';
   import { moteurs } from '../lib/moteurs.svelte';
   import { vue } from '../lib/vue.svelte';
+  import ArrierePlan from './ArrierePlan.svelte';
   import Cadre from './Artefact.svelte';
   import Terminal from './Terminal.svelte';
 
@@ -42,6 +43,7 @@
     { id: 'modifications', titre: 'Modifs' },
     { id: 'artefact', titre: 'Artefact' },
     { id: 'terminal', titre: 'Terminal' },
+    { id: 'fond', titre: 'Arrière-plan' },
   ];
   let artefacts = $state.raw<Artefact[]>([]);
   const ici = $derived(artefacts.filter((a) => a.conversation === chat.id));
@@ -215,6 +217,8 @@
           <p>Crée une conversation : le terminal s'ouvrira dans son dossier de travail.</p>
         </Panneau>
       {/if}
+    {:else if vue.onglet === 'fond'}
+      <ArrierePlan {signaler} />
     {:else if vue.onglet === 'artefact'}
       {#if montre}
         {#if ici.length > 1}
