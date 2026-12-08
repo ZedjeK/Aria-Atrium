@@ -18,13 +18,32 @@ use super::{Monde, derouler};
 use crate::chargement::{self, Demande};
 use crate::competences::{self, Competence};
 use crate::discussion::{self, Morceau};
+use crate::github::{self, Depot, Garde};
+use crate::linux;
 use crate::messages::{Message, Role};
 use crate::pieces;
 use crate::presets::Presets;
 
 struct Banc {
     cle: String,
+    /// Pour l'essai de livraison : le vrai dépôt, et le vrai Linux isolé.
+    depot: Option<Depot>,
 }
+
+/// Les essais n'acceptent rien d'extraordinaire.
+struct Refus;
+
+impl Garde for Refus {
+    fn accepter(&mut self, _: &str) -> bool {
+        false
+    }
+    fn arrete(&self) -> bool {
+        false
+    }
+}
+
+/// La conversation réservée aux essais dans le Linux.
+const LINUX: u64 = 996;
 
 impl Monde for Banc {
     fn produire(&mut self, corps: &Value, recevoir: &mut dyn FnMut(Morceau)) -> Result<(), String> {
@@ -55,7 +74,10 @@ impl Monde for Banc {
     fn accepter_reseau(&mut self, _: &str) -> bool {
         true
     }
-    fn linux_executer(&mut self, commande: &str, _: bool) -> Result<String, String> {
+    fn linux_executer(&mut self, commande: &str, reseau: bool) -> Result<String, String> {
+        if self.depot.is_some() {
+            return linux::executer(LINUX, commande, reseau, Duration::from_secs(60), || false);
+        }
         let sortie = if commande.contains("unittest") || commande.contains("pytest") {
             "FAIL: test_moyenne\nAssertionError: 6.0 != 4\n[code de sortie 1]"
         } else {
@@ -64,8 +86,20 @@ impl Monde for Banc {
         };
         Ok(sortie.to_owned())
     }
-    fn linux_deposer(&mut self, _: &str, _: &[u8]) -> Result<(), String> {
+    fn linux_deposer(&mut self, nom: &str, contenu: &[u8]) -> Result<(), String> {
+        if self.depot.is_some() {
+            return linux::deposer(LINUX, nom, contenu);
+        }
         Ok(())
+    }
+    fn github(&self) -> bool {
+        self.depot.is_some()
+    }
+    fn appeler_github(&mut self, nom: &str, arguments: &str) -> Result<String, String> {
+        let depot = self.depot.as_ref().ok_or_else(|| "pas de dépôt".to_owned())?;
+        let resultat = github::appeler(depot, nom, arguments, &mut Refus);
+        println!("     {nom} -> {resultat:?}");
+        resultat
     }
     fn linux_lire(&mut self, _: &str) -> Result<String, String> {
         Ok("1\n2\n3\n".to_owned())
@@ -219,16 +253,14 @@ const CAS: &[Cas] = &[
     },
 ];
 
-#[test]
-#[ignore = "demande un moteur et un modèle (ARIA_ESSAI_MOTEUR, ARIA_ESSAI_MODELE)"]
-fn le_modele_choisit_seul_ses_outils() {
+/// Lance le moteur sur le modèle des essais et attend qu'il réponde.
+fn demarrer(essai: &Path) -> (std::process::Child, String, bool) {
     let (Some(moteur), Some(modele)) = (
         std::env::var_os("ARIA_ESSAI_MOTEUR").map(PathBuf::from),
         std::env::var_os("ARIA_ESSAI_MODELE").map(PathBuf::from),
     ) else {
         panic!("donne ARIA_ESSAI_MOTEUR et ARIA_ESSAI_MODELE");
     };
-    let essai = tempfile::tempdir().unwrap();
     let cle = chargement::nouvelle_cle().unwrap();
     let demande = Demande {
         moteur,
@@ -236,10 +268,10 @@ fn le_modele_choisit_seul_ses_outils() {
         modele,
         contexte: 32_768,
         reglages: Vec::new(),
-        journal: essai.path().join("moteur.log"),
+        journal: essai.join("moteur.log"),
     };
     let voit = demande.vision.is_some();
-    let mut serveur = chargement::lancer(&demande, &cle).unwrap();
+    let serveur = chargement::lancer(&demande, &cle).unwrap();
     let debut = Instant::now();
     while !chargement::pret() {
         assert!(
@@ -248,13 +280,71 @@ fn le_modele_choisit_seul_ses_outils() {
         );
         std::thread::sleep(Duration::from_secs(1));
     }
+    (serveur, cle, voit)
+}
+
+/// Jusqu'à la fusion, sur un vrai dépôt jetable (`ARIA_ESSAI_DEPOT`, son dossier) dont la moyenne est fausse.
+#[test]
+#[ignore = "demande un moteur, un modèle, le Linux isolé et un dépôt GitHub jetable (ARIA_ESSAI_DEPOT)"]
+fn le_modele_livre_un_correctif_sur_github() {
+    let dossier = PathBuf::from(std::env::var_os("ARIA_ESSAI_DEPOT").expect("donne ARIA_ESSAI_DEPOT"));
+    let depot = Depot::ouvrir(&dossier).unwrap();
+    let essai = tempfile::tempdir().unwrap();
+    let (mut serveur, cle, _) = demarrer(essai.path());
+    let carte = crate::cartes::lister(&Dossier::a(essai.path()))
+        .into_iter()
+        .find(|c| c.nom == "github")
+        .unwrap();
+    let travail = Travail::ouvrir(&dossier, &[]).unwrap();
+    let preset = Presets::default().presets.remove(0);
+    let mut monde = Banc {
+        cle,
+        depot: Some(depot),
+    };
+    let fil = vec![Message {
+        role: Role::User,
+        contenu: "moyenne([2, 4, 6]) donne 6 au lieu de 4. Règle ça et livre-le.".to_owned(),
+        reflexion: None,
+        date: 1,
+        appels: Vec::new(),
+        pieces: Vec::new(),
+    }];
+    let fil = derouler(&mut monde, fil, &preset, Some(&travail), &[], &carte, false);
+    chargement::arreter(&mut serveur);
+    let fil = fil.unwrap();
+    let appeles: Vec<&str> = fil
+        .iter()
+        .flat_map(|m| &m.appels)
+        .map(|a| a.nom.as_str())
+        .collect();
+    println!("appelés : {appeles:?}");
+    println!(
+        "réponse : {}",
+        fil.last().map(|m| m.contenu.as_str()).unwrap_or_default()
+    );
+    for attendu in [
+        "git_branche",
+        "git_commit",
+        "github_pr",
+        "github_ci",
+        "github_fusionner",
+    ] {
+        assert!(appeles.contains(&attendu), "{attendu} jamais appelé");
+    }
+}
+
+#[test]
+#[ignore = "demande un moteur et un modèle (ARIA_ESSAI_MOTEUR, ARIA_ESSAI_MODELE)"]
+fn le_modele_choisit_seul_ses_outils() {
+    let essai = tempfile::tempdir().unwrap();
+    let (mut serveur, cle, voit) = demarrer(essai.path());
 
     let donnees = Dossier::a(essai.path());
     let competences: Vec<Competence> = competences::lister(&donnees);
     let mut carte = crate::cartes::polyvalent();
     carte.etapes = 8;
     let preset = Presets::default().presets.remove(0);
-    let mut monde = Banc { cle };
+    let mut monde = Banc { cle, depot: None };
     let mut rates = Vec::new();
     let filtre = std::env::var("ARIA_ESSAI_FILTRE").unwrap_or_default();
     let demander = |contenu: &str, joints| {

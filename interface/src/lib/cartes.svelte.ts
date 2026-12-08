@@ -25,4 +25,5 @@ export const FAMILLES: Record<Famille, string> = {
   artefacts: 'Artefacts',
   competences: 'Compétences',
   memoire: 'MEMOIRE.md du projet',
+  github: 'GitHub (dépôt du dossier)',
 };

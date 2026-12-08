@@ -229,6 +229,27 @@ cargo test -p aria-appli banc -- --ignored --nocapture
 
 Le 2026-12-08, Qwen4-35B-A3B IQ3_XXS : 15 demandes sur 15 et une image jointe, deux passes de suite.
 
+## Outils GitHub
+
+Pour une carte qui a la famille `github` (livrée : « github », en écritures libres), quand le dossier de travail est la
+racine d'un dépôt dont `origin` est sur github.com. Ils passent par le `git` et le `gh` du PC, connectés au compte de
+l'utilisateur : `git_etat`, `git_branche`, `git_commit`, `github_pr`, `github_ci` (attend, 10 minutes au plus),
+`github_fusionner`.
+
+Ce que l'appli impose, quoi que demande le modèle :
+
+- le seul dépôt du dossier de travail ; jamais de push forcé ; jamais de commit sur la branche par défaut ;
+- fusion seulement avec au moins une vérification, toutes réussies, GitHub la disant propre, sur le commit local ;
+- après la première version et deux corrections ratées, plus de push ;
+- les fichiers nommés un par un ; ni `.env` ni clés ; un secret reconnaissable arrête le commit ;
+- un changement sous `.github/` demande l'accord ; dépôt public : adresse d'auteur « noreply » exigée ;
+- les « hooks » du dépôt ne s'exécutent pas, et aucun outil de l'agent n'écrit dans `.git`.
+
+Release, tag, suppression, réglages : aucun outil ne les fait.
+
+Essai de bout en bout : `cargo test -p aria-appli le_modele_livre -- --ignored --nocapture` (dépôt jetable). Le
+2026-12-08, Qwen4-35B-A3B a mené seul un correctif jusqu'à la fusion sur un dépôt privé.
+
 ## Interface
 
 Habillage et formes du socle. Organisation propre à Pilote :
@@ -267,6 +288,7 @@ La 0.27 range tout dans le même dossier, `%USERPROFILE%\.Aria-Pilote`, code com
 | `github.com` et son serveur de fichiers | Télécharger llama.cpp, le fork de PrismML et leur runtime, taille et SHA-256 vérifiés | Au lancement quand une version acceptée est sortie (réglage coché), ou sur clic |
 | `huggingface.co` (API) | Chercher des modèles et lire la liste de leurs fichiers | Sur « Chercher » ou « Voir » |
 | `huggingface.co` et ses serveurs de fichiers | Télécharger un modèle, taille et SHA-256 vérifiés | Sur « Télécharger » |
+| `github.com` et `api.github.com` (par le `git` et le `gh` du PC) | Branches, commits, demandes de fusion, vérifications, fusion | Sur une demande à la carte « github » |
 | `salsa.debian.org` et son serveur de fichiers | Télécharger l'image Debian du Linux isolé | Sur clic « Installer » |
 | `deb.debian.org`, `security.debian.org` (depuis le Linux) | Installer et mettre à jour ses paquets, signés par Debian | À l'installation, puis à chaque ouverture (réglage coché) ou sur clic |
 | `github.com` (`searxng/searxng`), `pypi.org` et `files.pythonhosted.org` (depuis le Linux) | Installer SearXNG et ses paquets, versions figées | Sur clic « Installer la recherche », ou au lancement si Pilote en valide une nouvelle |

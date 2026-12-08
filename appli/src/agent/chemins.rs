@@ -68,6 +68,14 @@ impl Travail {
     }
 
     /// Le chemin montré à l'utilisateur et au modèle, avec des « / ».
+    /// Le chemin mène-t-il dans un dossier `.git` ? Ce qu'on y écrit peut s'exécuter tout seul.
+    pub fn dans_git(&self, chemin: &Path) -> bool {
+        let git = |p: &Path| p.components().any(|c| c.as_os_str().eq_ignore_ascii_case(".git"));
+        // La partie existante est résolue : un nom court (« GIT~1 ») ou un lien ne trompent pas.
+        let resolu = chemin.ancestors().find_map(|a| fs::canonicalize(a).ok());
+        resolu.is_some_and(|r| git(&r)) || git(chemin.strip_prefix(&self.racine).unwrap_or(chemin))
+    }
+
     pub fn relatif(&self, chemin: &Path) -> String {
         chemin
             .strip_prefix(&self.racine)
