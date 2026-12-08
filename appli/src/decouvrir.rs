@@ -191,17 +191,27 @@ pub fn chercher(texte: &str) -> Result<Vec<Depot>, String> {
     Ok(depots(&lire_json(&adresse)?))
 }
 
+/// L'empreinte d'un fichier dans la liste du dépôt. Un dépôt à conditions la cache par des astérisques à qui n'est
+/// pas identifié : elle est alors vide ici, et demandée avec le fichier au moment de le télécharger.
+fn empreinte_listee(oid: &str) -> Option<String> {
+    if hexa(oid, 64) {
+        Some(oid.to_owned())
+    } else {
+        (oid.len() == 64 && oid.bytes().all(|c| c == b'*')).then(String::new)
+    }
+}
+
 /// Les fichiers GGUF d'un dépôt, rangés en versions ; les morceaux d'un même modèle sont réunis.
 fn versions(arbre: &Value) -> (Vec<Version>, Option<Fichier>) {
     let fichiers = arbre.as_array().into_iter().flatten().filter_map(|v| {
         let chemin = v.get("path")?.as_str()?;
         let lfs = v.get("lfs")?;
-        let sha256 = lfs.get("oid")?.as_str()?;
+        let sha256 = empreinte_listee(lfs.get("oid")?.as_str()?)?;
         let taille = lfs.get("size")?.as_u64()?;
-        (nom_local(chemin).is_some() && hexa(sha256, 64)).then(|| Fichier {
+        nom_local(chemin).is_some().then(|| Fichier {
             chemin: chemin.to_owned(),
             taille,
-            sha256: sha256.to_owned(),
+            sha256,
         })
     });
     // Nom sans numéro de morceau → (fichiers, nombre attendu).
@@ -399,18 +409,27 @@ pub fn telecharger_version(
             taille: fichier.taille,
             sha256: fichier.sha256.clone(),
         };
+        // Dépôt à conditions : le jeton sert à obtenir l'adresse temporaire, juste avant de s'en servir, et
+        // l'empreinte si la liste la cachait.
+        if fiche.restreint
+            && let Some(jeton) = jeton
+        {
+            let direct = huggingface::adresse_directe(&attendu.adresse, jeton).map_err(refus_lisible)?;
+            attendu.adresse = direct.adresse;
+            if attendu.sha256.is_empty() {
+                attendu.sha256 = direct.empreinte.unwrap_or_default();
+            }
+        }
+        if attendu.sha256.is_empty() {
+            return Err(
+                "Hugging Face n'annonce pas l'empreinte de ce fichier : il n'est pas téléchargé".to_owned(),
+            );
+        }
         if cible.exists() {
             avancer(deja as f64 / total as f64, "vérification d'un fichier déjà là");
             verifier(&cible, &attendu)
                 .map_err(|_| format!("un fichier différent porte déjà ce nom : {}", cible.display()))?;
         } else {
-            // Le jeton ne sert qu'à obtenir l'adresse temporaire, juste avant de s'en servir.
-            if fiche.restreint
-                && let Some(jeton) = jeton
-            {
-                attendu.adresse =
-                    huggingface::adresse_directe(&attendu.adresse, jeton).map_err(refus_lisible)?;
-            }
             telecharger(
                 &attendu,
                 &cible,
@@ -461,6 +480,27 @@ mod tests {
             .collect();
         assert_eq!(noms, [("m-Q4", 40, 2), ("m-Q8_0", 80, 1)]);
         assert_eq!(vision.map(|v| v.chemin), Some("mmproj-BF16.gguf".to_owned()));
+    }
+
+    #[test]
+    fn un_depot_a_conditions_montre_ses_versions_meme_empreintes_cachees() {
+        let f = |chemin: &str, oid: String| json!({ "path": chemin, "lfs": { "oid": oid, "size": 7 } });
+        let (versions, _) = versions(&json!([
+            f("m-Q4.gguf", "*".repeat(64)),
+            f("m-Q8.gguf", "x".repeat(64))
+        ]));
+        assert_eq!(versions.len(), 1);
+        assert_eq!(versions.first().map(|v| v.fichiers[0].sha256.as_str()), Some(""));
+    }
+
+    /// Le dépôt qui a montré le défaut, lu sans compte.
+    #[test]
+    #[ignore = "demande le réseau"]
+    fn un_vrai_depot_a_conditions_a_des_versions() {
+        let fiche = fiche("heabsy/Qwen4-35B-A3B-Uncensored-GGUF", None).unwrap();
+        assert!(fiche.restreint);
+        assert!(fiche.versions.len() > 10, "{}", fiche.versions.len());
+        assert!(fiche.vision.is_some());
     }
 
     #[test]
