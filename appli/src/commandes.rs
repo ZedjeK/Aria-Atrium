@@ -26,7 +26,7 @@ use tauri::{AppHandle, Manager, State};
 use crate::agent::chemins::Travail;
 use crate::agent::modifications::{self, Modification};
 use crate::agent::non_relus;
-use crate::agent::outils::{DemandeFond, DemandeWeb};
+use crate::agent::outils::{DemandeFond, DemandeNav, DemandeWeb};
 use crate::agent::{self, Monde, OutilExterne, Verification, differences, powershell};
 use crate::arriere_plan;
 use crate::artefacts::{self, Artefact};
@@ -45,6 +45,7 @@ use crate::modeles::suppression;
 use crate::modeles::{self, Modele, Source, deplacement};
 use crate::moteurs::publication::{self, LLAMA, MOTEURS, Moteur, PRISM, Publication};
 use crate::moteurs::{self, EtatMoteur};
+use crate::navigateur;
 use crate::pieces;
 use crate::presets::{self, Preset};
 use crate::reglages_agent::{self, ReglagesAgent};
@@ -622,7 +623,15 @@ pub fn envoyer_message(
         return Err("une réponse est déjà en cours".to_owned());
     }
     ARRET.store(false, Ordering::SeqCst);
-    let resultat = repondre_et_garder(&etat.dossier, id, (texte, joints), envoi, &preset, &cle, &canal);
+    let resultat = repondre_et_garder(
+        (&app, &etat.dossier),
+        id,
+        (texte, joints),
+        envoi,
+        &preset,
+        &cle,
+        &canal,
+    );
     REPOND.store(false, Ordering::SeqCst);
     resultat
 }
@@ -700,6 +709,12 @@ enum Genre {
     Verification,
     /// L'outil d'un serveur branché par l'utilisateur.
     Extension,
+    /// Ouvrir un site ou y écrire.
+    Site,
+    /// Un geste qui engage : envoyer, payer, supprimer.
+    Engagement,
+    /// C'est à l'utilisateur d'agir dans le navigateur.
+    Main,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -723,6 +738,8 @@ static TOUJOURS: Mutex<BTreeSet<u64>> = Mutex::new(BTreeSet::new());
 static TOUJOURS_WEB: Mutex<BTreeSet<u64>> = Mutex::new(BTreeSet::new());
 /// Les outils d'extension acceptés pour toute une conversation, jusqu'à la fermeture.
 static TOUJOURS_EXTENSIONS: Mutex<BTreeSet<(u64, String)>> = Mutex::new(BTreeSet::new());
+/// Les sites du navigateur acceptés pour toute une conversation, jusqu'à la fermeture.
+static TOUJOURS_SITES: Mutex<BTreeSet<(u64, String)>> = Mutex::new(BTreeSet::new());
 static NUMERO_ACCORD: AtomicU64 = AtomicU64::new(1);
 
 fn accord() -> MutexGuard<'static, Option<(Accord, Sender<Retour>)>> {
@@ -787,9 +804,153 @@ fn extensions_actives(dossier: &Dossier) -> Vec<Extension> {
     outils
 }
 
+impl Reel<'_> {
+    /// L'accord pour un site, une fois ou pour la conversation. `quoi` est montré tel quel.
+    fn accord_site(&self, titre: &str, site: &str, quoi: String) -> bool {
+        let ici = (self.conversation, site.to_owned());
+        let toujours = || TOUJOURS_SITES.lock().unwrap_or_else(PoisonError::into_inner);
+        if toujours().contains(&ici) {
+            return true;
+        }
+        match self.attendre_accord(titre, false, Vec::new(), Some(quoi), Genre::Site) {
+            Choix::Toujours => {
+                toujours().insert(ici);
+                true
+            }
+            choix => choix == Choix::Oui,
+        }
+    }
+
+    /// Un geste qui engage se demande à chaque fois.
+    fn accord_engagement(&self, titre: &str, quoi: String) -> bool {
+        self.attendre_accord(titre, false, Vec::new(), Some(quoi), Genre::Engagement) == Choix::Oui
+    }
+
+    /// Met la page devant l'utilisateur et attend qu'il rende la main ; `false` s'il abandonne.
+    fn passer_la_main(&self, raison: &str) -> bool {
+        navigateur::montrer(&self.app);
+        let choix = self.attendre_accord("À toi", false, Vec::new(), Some(raison.to_owned()), Genre::Main);
+        if choix == Choix::Oui {
+            navigateur::prendre_la_main(false);
+        }
+        choix == Choix::Oui
+    }
+
+    /// La page après un geste. Si une vérification humaine la barre, c'est à l'utilisateur : l'appli n'attend pas que le
+    /// modèle le demande.
+    fn apres_le_geste(&self, page: String) -> Result<Option<String>, String> {
+        if !navigateur::etat_page(&self.app)?.barrage {
+            return Ok(Some(page));
+        }
+        journal::consigner(
+            self.dossier,
+            "navigateur",
+            "vérification humaine : la main est à l'utilisateur",
+        );
+        if !self.passer_la_main("Cette page demande une vérification humaine : fais-la, puis « C'est fait ».")
+        {
+            return Ok(None);
+        }
+        navigateur::lire(&self.app).map(Some)
+    }
+
+    fn naviguer_vraiment(&mut self, demande: &DemandeNav) -> Result<Option<String>, String> {
+        let app = self.app.clone();
+        if let DemandeNav::Attendre(raison) = demande {
+            if !self.passer_la_main(raison) {
+                return Ok(None);
+            }
+            return navigateur::lire(&app).map(Some);
+        }
+        if navigateur::main_prise() {
+            return Err(
+                "l'utilisateur a pris la main dans le navigateur : appelle navigateur_attendre".to_owned(),
+            );
+        }
+        match demande {
+            DemandeNav::Ouvrir(adresse) => {
+                let adresse = navigateur::adresse_demandee(adresse)?;
+                let site = navigateur::site(adresse.as_str());
+                if !self.accord_site(&format!("Ouvrir {site} ?"), &site, adresse.to_string()) {
+                    return Ok(None);
+                }
+                journal::consigner(self.dossier, "navigateur", &format!("page ouverte sur {site}"));
+                self.apres_le_geste(navigateur::ouvrir(&app, &adresse)?)
+            }
+            DemandeNav::Lire => self.apres_le_geste(navigateur::lire(&app)?),
+            DemandeNav::Cliquer(element) => {
+                let mut cible = navigateur::cible(&app, *element)?;
+                let site = navigateur::site(&cible.adresse);
+                if navigateur::engage(&cible.element) {
+                    // La vérification se fait juste avant l'envoi : passée plus tôt, elle aurait expiré.
+                    if navigateur::etat_page(&app)?.captcha {
+                        if !self.passer_la_main(
+                            "Fais la vérification de ce formulaire, sans l'envoyer, puis « C'est fait ».",
+                        ) {
+                            return Ok(None);
+                        }
+                        // Si l'utilisateur a envoyé lui-même, la page a changé : le modèle la découvre.
+                        if navigateur::etat_page(&app)?.adresse != cible.adresse {
+                            return navigateur::lire(&app).map(Some);
+                        }
+                        cible = navigateur::cible(&app, *element)?;
+                    }
+                    let titre = format!("Cliquer « {} » sur {site} ?", cible.element.nom);
+                    if !self.accord_engagement(&titre, cible.adresse.clone()) {
+                        return Ok(None);
+                    }
+                    journal::consigner(self.dossier, "navigateur", &format!("clic accepté sur {site}"));
+                }
+                self.apres_le_geste(navigateur::cliquer(&app, &cible)?)
+            }
+            DemandeNav::Saisir {
+                element,
+                texte,
+                valider,
+            } => {
+                let cible = navigateur::champ(&app, *element)?;
+                if cible.element.secret {
+                    return Err(
+                        "champ secret : appelle navigateur_attendre pour que l'utilisateur le remplisse"
+                            .to_owned(),
+                    );
+                }
+                let site = navigateur::site(&cible.adresse);
+                let montre = format!("{} : {texte}", cible.element.nom);
+                let accepte = if *valider {
+                    self.accord_engagement(&format!("Écrire puis envoyer sur {site} ?"), montre)
+                } else {
+                    self.accord_site(&format!("Écrire sur {site} ?"), &site, montre)
+                };
+                if !accepte {
+                    return Ok(None);
+                }
+                // Avec une vérification en attente, le texte est écrit sans être envoyé : le clic d'envoi la demandera.
+                let envoyer = *valider && !navigateur::etat_page(&app)?.captcha;
+                let mut page = navigateur::saisir(&app, *element, texte, envoyer)?;
+                if *valider && !envoyer {
+                    page.push_str("\n\nÉcrit, mais pas envoyé : clique le bouton d'envoi.");
+                }
+                self.apres_le_geste(page)
+            }
+            DemandeNav::Choisir { element, option } => {
+                let cible = navigateur::champ(&app, *element)?;
+                let site = navigateur::site(&cible.adresse);
+                let montre = format!("{} : {option}", cible.element.nom);
+                if !self.accord_site(&format!("Choisir sur {site} ?"), &site, montre) {
+                    return Ok(None);
+                }
+                self.apres_le_geste(navigateur::choisir(&app, *element, option)?)
+            }
+            DemandeNav::Attendre(_) => Ok(None),
+        }
+    }
+}
+
 /// La boucle de l'agent branchée sur le serveur, l'écran et le disque.
 #[derive(Clone)]
 struct Reel<'a> {
+    app: AppHandle,
     dossier: &'a Dossier,
     conversation: u64,
     cle: &'a str,
@@ -970,6 +1131,15 @@ impl Monde for Reel<'_> {
 
     fn jumeau(&self) -> Option<Self> {
         Some(self.clone())
+    }
+
+    fn navigateur(&self) -> bool {
+        self.reglages.navigateur
+    }
+
+    fn naviguer(&mut self, demande: &DemandeNav) -> Option<Result<String, String>> {
+        let _ = self.canal.send(Morceau::Etape);
+        self.naviguer_vraiment(demande).transpose()
     }
 
     fn fond(&mut self, demande: &DemandeFond, dossier: &Path) -> Result<String, String> {
@@ -1279,7 +1449,7 @@ fn travail_de(dossier: &Dossier, id: u64) -> Result<Option<Travail>, String> {
 }
 
 fn repondre_et_garder(
-    dossier: &Dossier,
+    (app, dossier): (&AppHandle, &Dossier),
     id: u64,
     (texte, joints): (String, Vec<PathBuf>),
     envoi: Envoi,
@@ -1297,7 +1467,9 @@ fn repondre_et_garder(
     };
     let mut fil = preparer(dossier, id, texte, envoi, nouvelles)?;
     pieces::charger(dossier, id, &mut fil, voit);
+    navigateur::permettre(&reglages_agent::lire(dossier).exceptions);
     let mut monde = Reel {
+        app: app.clone(),
         dossier,
         conversation: id,
         cle,
@@ -1858,13 +2030,72 @@ pub fn enregistrer_reglages_agent(
     etat: State<'_, Etat>,
     reglages: ReglagesAgent,
 ) -> Result<ReglagesAgent, String> {
-    reglages_agent::ecrire(&etat.dossier, reglages)
+    let gardes = reglages_agent::ecrire(&etat.dossier, reglages)?;
+    navigateur::permettre(&gardes.exceptions);
+    Ok(gardes)
+}
+
+/// Le navigateur tel que le panneau le montre.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EtatNavigateur {
+    propose: bool,
+    ouvert: bool,
+    main_prise: bool,
+}
+
+fn etat_du_navigateur(app: &AppHandle, dossier: &Dossier) -> EtatNavigateur {
+    EtatNavigateur {
+        propose: reglages_agent::lire(dossier).navigateur,
+        ouvert: app.get_webview_window(navigateur::FENETRE).is_some(),
+        main_prise: navigateur::main_prise(),
+    }
+}
+
+#[tauri::command(async)]
+pub fn etat_navigateur(app: AppHandle, etat: State<'_, Etat>) -> EtatNavigateur {
+    etat_du_navigateur(&app, &etat.dossier)
+}
+
+/// « Je prends la main » et « Je la rends ».
+#[tauri::command(async)]
+pub fn main_navigateur(app: AppHandle, etat: State<'_, Etat>, prise: bool) -> EtatNavigateur {
+    navigateur::prendre_la_main(prise);
+    if prise {
+        navigateur::montrer(&app);
+    }
+    etat_du_navigateur(&app, &etat.dossier)
+}
+
+/// Ferme le navigateur et efface son profil : cookies, connexions et historique.
+#[tauri::command(async)]
+pub fn vider_navigateur(app: AppHandle, etat: State<'_, Etat>) -> Result<(), String> {
+    if REPOND.load(Ordering::SeqCst) {
+        return Err("attends la fin de la réponse en cours".to_owned());
+    }
+    navigateur::fermer(&app);
+    let profil = etat.dossier.racine().join("navigateur");
+    // Le moteur met un instant à lâcher ses fichiers après la fermeture de sa fenêtre.
+    for essai in 0..20 {
+        match std::fs::remove_dir_all(&profil) {
+            Ok(()) => break,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => break,
+            Err(e) if essai == 19 => return Err(format!("profil encore utilisé : {e}")),
+            Err(_) => std::thread::sleep(Duration::from_millis(250)),
+        }
+    }
+    journal::consigner(&etat.dossier, "navigateur", "profil effacé");
+    Ok(())
 }
 
 /// Retire les « Toujours ici » donnés depuis le lancement.
 #[tauri::command]
 pub fn oublier_accords() {
     toujours().clear();
+    TOUJOURS_SITES
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .clear();
     TOUJOURS_EXTENSIONS
         .lock()
         .unwrap_or_else(PoisonError::into_inner)

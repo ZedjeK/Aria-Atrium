@@ -5,10 +5,13 @@
   import { Bouton, Panneau, SousOnglets, messageErreur, type Identite } from 'aria-interface';
   import {
     annulerModification,
+    etatNavigateur,
     listerArtefacts,
     listerModifications,
+    mainNavigateur,
     sourceArtefact,
     type Artefact,
+    type EtatNavigateur,
     type Modification,
   } from '../api';
   import { agentsAppeles, dernierPlan, gesteEnCours } from '../lib/agent';
@@ -77,6 +80,24 @@
       .then((liste) => (artefacts = liste))
       .catch((e: unknown) => signaler(messageErreur(e), true));
   });
+
+  let navigateur = $state.raw<EtatNavigateur | null>(null);
+
+  $effect(() => {
+    // Relu à chaque étape de l'agent et en revenant sur l'onglet.
+    void [chat.etapes, vue.onglet];
+    etatNavigateur()
+      .then((lu) => (navigateur = lu))
+      .catch((e: unknown) => signaler(messageErreur(e), true));
+  });
+
+  async function main(prise: boolean) {
+    try {
+      navigateur = await mainNavigateur(prise);
+    } catch (e) {
+      signaler(messageErreur(e), true);
+    }
+  }
 
   async function copier(numero: number) {
     try {
@@ -193,6 +214,22 @@
           {linux.etat?.recherche !== 'prete' ? 'pas installée' : linux.etat.proposerRecherche ? 'proposée' : 'coupée'}.
         </p>
       </Panneau>
+      {#if navigateur?.propose}
+        <Panneau titre="Navigateur piloté">
+          <p>
+            {navigateur.mainPrise
+              ? 'Tu as la main : le modèle ne touche à rien et ne lit rien.'
+              : navigateur.ouvert
+                ? 'Ouvert. Le modèle agit dans sa fenêtre, sous tes yeux.'
+                : 'Fermé : il s’ouvrira quand le modèle en aura besoin.'}
+          </p>
+          {#if navigateur.ouvert}
+            <Bouton petit onclick={() => void main(!navigateur?.mainPrise)}>
+              {navigateur.mainPrise ? 'Rendre la main' : 'Je prends la main'}
+            </Bouton>
+          {/if}
+        </Panneau>
+      {/if}
       <Panneau titre="Conversations">
         <p>Gardées sur ce PC, dans :</p>
         <p class="code">{identite ? `${identite.dossier}\\conversations` : '…'}</p>

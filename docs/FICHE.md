@@ -343,6 +343,31 @@ Linux isolé).
 La politique de la fenêtre reste stricte (`style-src 'self'`) : les styles que xterm.js fabrique sont recopiés dans des
 feuilles construites (`interface/src/lib/styles-construits.ts`). À revérifier à chaque montée de xterm.js.
 
+## Navigateur piloté
+
+Éteint d'office (« Réglages », onglet « Agent »). Une seconde fenêtre de l'appli, avec le moteur WebView2 déjà présent,
+un profil à part (`navigateur\`) et **aucun port de débogage** : l'appli la pilote de l'intérieur par le protocole
+DevTools. Choisi le 2026-12-08 : Edge n'est pas installé comme navigateur sur le PC de référence.
+
+- **La page n'a aucun droit sur l'appli** : les commandes sont accordées à des fenêtres nommées, dont « navigateur »
+  n'est pas ; les adresses en `.localhost` (interface et fichiers de l'appli) sont refusées ; pas de téléchargement ;
+  une nouvelle fenêtre s'ouvre dans la même.
+- **Réseau local bloqué** : tout passe par un filtre sur `127.0.0.1` (`appli/src/navigateur/proxy.rs`) qui résout les
+  noms et ne se connecte qu'à des adresses publiques, plus celles ajoutées par l'utilisateur. WebRTC hors proxy et QUIC
+  coupés. Écart au contrat : ce port n'a pas de jeton ; un programme local peut s'en servir, sans rien y gagner de plus
+  que les adresses ajoutées.
+- **Accords** : ouvrir un site ou y écrire (« Toujours ici » par site et conversation) ; à chaque fois pour un clic qui
+  envoie un formulaire ou dont le texte engage (envoyer, payer, supprimer, publier, réserver…), et pour « Entrée ».
+- **À l'utilisateur** : les champs secrets (mot de passe, carte, code) ne sont ni lus ni remplis. **Vérification
+  humaine** (CAPTCHA) : l'appli la détecte, met la page devant lui et attend « C'est fait » ; tout de suite si elle
+  barre la page, au moment d'envoyer si elle est sur un formulaire (passée plus tôt, elle expirerait). Aucun
+  contournement. « Je prends la main » : le modèle ne touche et ne lit plus rien.
+- Les agents n'y ont pas accès. La page est lue et préparée dans un monde isolé de ses scripts.
+
+Vérifié le 2026-12-08 dans le vrai moteur (`ARIA_ESSAI_NAVIGATEUR=<rapport>` avec la version de débogage et un
+`USERPROFILE` temporaire) : commandes de l'appli et fichiers refusés à la page, aucune demande reçue par un serveur
+local non permis, mot de passe non lu, clic, saisie, liste et envoi, détection des vérifications.
+
 ## Reprise de la 0.27
 
 La 0.27 range tout dans le même dossier, `%USERPROFILE%\.Aria-Pilote`, code compris.
@@ -368,6 +393,7 @@ La 0.27 range tout dans le même dossier, `%USERPROFILE%\.Aria-Pilote`, code com
 | `github.com` (`searxng/searxng`), `pypi.org` et `files.pythonhosted.org` (depuis le Linux) | Installer SearXNG et ses paquets, versions figées | Sur clic « Installer la recherche », ou au lancement si Pilote en valide une nouvelle |
 | Les moteurs de recherche de SearXNG, et les pages lues (depuis le Linux) | Chercher et lire | Après ton accord sur la requête ou l'adresse |
 | Ce que l'agent demande (depuis le Linux) | Une commande qui veut Internet | Après ton accord, commande par commande |
+| Les sites ouverts dans le navigateur piloté | Agir sur une page à la demande de l'utilisateur | Après accord par site |
 | Ce que fait chaque extension | Un serveur MCP est un programme à part : il se connecte où il veut | Quand tu l'as activé ; chaque appel d'outil selon son réglage |
 
 Chaque nouvelle destination s'écrit ici avant son code.

@@ -20,6 +20,7 @@ mod mcp;
 mod messages;
 mod modeles;
 mod moteurs;
+mod navigateur;
 mod pieces;
 mod presets;
 mod reglages_agent;
@@ -70,6 +71,9 @@ fn main() {
             commandes::envoyer_message,
             commandes::arreter_reponse,
             commandes::lire_instructions,
+            commandes::etat_navigateur,
+            commandes::main_navigateur,
+            commandes::vider_navigateur,
             arriere_plan::lister_arriere_plan,
             arriere_plan::arreter_arriere_plan,
             arriere_plan::suivre_arriere_plan,
@@ -125,6 +129,10 @@ fn main() {
             commandes::changer_section
         ],
     );
+    #[cfg(debug_assertions)]
+    {
+        appli = appli.preparer(|constructeur| constructeur.plugin(navigateur::essai::greffon()));
+    }
     // La 0.27 range ses données dans le `data\` du même dossier : le socle le copie avant la reprise, une seule fois.
     if let Some(profil) = std::env::var_os("USERPROFILE").map(PathBuf::from) {
         let ancien = profil.join(".Aria-Pilote").join("data");

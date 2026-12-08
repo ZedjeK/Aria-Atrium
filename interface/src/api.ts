@@ -231,7 +231,7 @@ export interface Accord {
   /** La commande à exécuter, quand ce n'est pas une écriture. */
   commande: string | null;
   /** « linux » : commande avec réseau ; « web » : ce qui sort du PC. */
-  genre: 'ecriture' | 'powershell' | 'linux' | 'web' | 'question' | 'verification' | 'extension';
+  genre: 'ecriture' | 'powershell' | 'linux' | 'web' | 'question' | 'verification' | 'extension' | 'site' | 'engagement' | 'main';
   /** Les réponses proposées d'une question. */
   choix: string[];
 }
@@ -403,6 +403,10 @@ export interface ReglagesAgent {
   delaiMinutes: number;
   langue: string;
   resultats: number;
+  /** Proposer le navigateur piloté au modèle. */
+  navigateur: boolean;
+  /** Les adresses du réseau local qu'il peut ouvrir. */
+  exceptions: string[];
 }
 
 export const lireReglagesAgent = (): Promise<ReglagesAgent> => invoke<ReglagesAgent>('lire_reglages_agent');
@@ -524,3 +528,18 @@ export function suivreArrierePlan(change: () => void): Promise<void> {
   canal.onmessage = change;
   return invoke<void>('suivre_arriere_plan', { canal });
 }
+
+/** Le navigateur piloté, une seconde fenêtre de l'appli. */
+export interface EtatNavigateur {
+  propose: boolean;
+  ouvert: boolean;
+  mainPrise: boolean;
+}
+
+export const etatNavigateur = (): Promise<EtatNavigateur> => invoke<EtatNavigateur>('etat_navigateur');
+
+export const mainNavigateur = (prise: boolean): Promise<EtatNavigateur> =>
+  invoke<EtatNavigateur>('main_navigateur', { prise });
+
+/** Efface cookies, connexions et historique du navigateur piloté. */
+export const viderNavigateur = (): Promise<void> => invoke<void>('vider_navigateur');
