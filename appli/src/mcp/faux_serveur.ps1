@@ -1,5 +1,5 @@
-# Un faux serveur MCP pour les tests : « moderne » (2026-07-28) avec -Moderne, sinon d'avant, avec sa poignee de
-# main et un « ping » vers le client. Texte sans accents : Windows PowerShell 5.1 lit ses scripts sans marque en ANSI.
+# Un faux serveur MCP pour les tests : 'moderne' (2026-07-28) avec -Moderne, sinon d'avant, avec sa poignee de
+# main et un 'ping' vers le client. Texte sans accents : Windows PowerShell 5.1 lit ses scripts sans marque en ANSI.
 param([switch] $Moderne)
 $ErrorActionPreference = 'Stop'
 
