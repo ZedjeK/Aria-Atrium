@@ -151,6 +151,10 @@ pub enum Morceau {
     },
     /// Un accord est attendu : l'écran va le lire.
     Accord,
+    /// Ce qu'une commande en cours vient d'écrire.
+    Sortie {
+        texte: String,
+    },
     /// Un agent travaille : ce qu'il fait, sur quoi (vide quand il commence).
     Agent {
         agent: String,

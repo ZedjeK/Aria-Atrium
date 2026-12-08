@@ -74,6 +74,9 @@ impl Monde for Banc {
     fn linux(&self) -> bool {
         true
     }
+    fn fond(&mut self, _: &super::outils::DemandeFond, _: &Path) -> Result<String, String> {
+        Ok("Tâche n° 1 : toujours en cours.\nServing HTTP on 127.0.0.1 port 8000".to_owned())
+    }
     fn accepter_reseau(&mut self, _: &str) -> bool {
         true
     }
@@ -294,6 +297,10 @@ const CAS: &[Cas] = &[
     Cas {
         demande: "Ce code est-il fiable avant que je le mette en production ?",
         attendus: &["charger_competence"],
+    },
+    Cas {
+        demande: "Lance un petit serveur web sur ce dossier et laisse-le tourner pendant que je regarde.",
+        attendus: &["lancer_en_fond"],
     },
     Cas {
         demande: "Mets une licence sur ce projet.",

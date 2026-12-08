@@ -35,6 +35,14 @@ pub enum DemandeWeb {
     Lire { adresse: String, debut: u64 },
 }
 
+/// Ce qu'on demande aux commandes d'arrière-plan.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DemandeFond {
+    Lancer(String),
+    Lire(u32),
+    Arreter(u32),
+}
+
 /// Ce qu'un appel d'outil demande de faire.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Action {
@@ -42,6 +50,8 @@ pub enum Action {
     Reponse(String),
     /// Une commande PowerShell à faire accepter.
     Commande(String),
+    /// Les commandes qui continuent après la réponse ; en lancer une se fait accepter.
+    Fond(DemandeFond),
     /// Une commande dans le Linux isolé ; avec le réseau, elle se fait accepter.
     Linux { commande: String, reseau: bool },
     /// Copier un fichier du projet dans le Linux.
@@ -341,6 +351,26 @@ fn du_dossier(linux: bool) -> Vec<Value> {
             &["commande"],
         ),
         fonction(
+            "lancer_en_fond",
+            "Lance une commande PowerShell qui doit continuer à tourner (serveur local, suivi d'un journal, long \
+             traitement) et rend la main aussitôt. Il doit l'accepter. Pour une commande qui finit vite, \
+             executer_commande.",
+            json!({ "commande": texte("La commande PowerShell") }),
+            &["commande"],
+        ),
+        fonction(
+            "lire_fond",
+            "Donne l'état et la fin de la sortie d'une commande lancée en arrière-plan.",
+            json!({ "numero": { "type": "integer", "description": "Son numéro de tâche" } }),
+            &["numero"],
+        ),
+        fonction(
+            "arreter_fond",
+            "Arrête une commande lancée en arrière-plan.",
+            json!({ "numero": { "type": "integer", "description": "Son numéro de tâche" } }),
+            &["numero"],
+        ),
+        fonction(
             "noter_plan",
             "Note ou met à jour le plan montré à l'utilisateur. À appeler en premier quand la demande enchaîne plusieurs gestes ou touche plusieurs fichiers.",
             json!({ "etapes": { "type": "array", "items": { "type": "object", "properties": {
@@ -594,6 +624,23 @@ pub fn preparer(travail: &Travail, nom: &str, arguments: &str) -> Result<Action,
             let commande = argument(&arguments, "commande")?;
             super::powershell::verifier(commande)?;
             Ok(Action::Commande(commande.to_owned()))
+        }
+        "lancer_en_fond" => {
+            let commande = argument(&arguments, "commande")?;
+            super::powershell::verifier(commande)?;
+            Ok(Action::Fond(DemandeFond::Lancer(commande.to_owned())))
+        }
+        "lire_fond" | "arreter_fond" => {
+            let numero = arguments
+                .get("numero")
+                .and_then(Value::as_u64)
+                .and_then(|n| u32::try_from(n).ok())
+                .ok_or_else(|| "il manque « numero »".to_owned())?;
+            Ok(Action::Fond(if nom == "lire_fond" {
+                DemandeFond::Lire(numero)
+            } else {
+                DemandeFond::Arreter(numero)
+            }))
         }
         "linux_commande" => {
             let commande = argument(&arguments, "commande")?;

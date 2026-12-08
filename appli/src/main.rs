@@ -6,6 +6,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod agent;
+mod arriere_plan;
 mod artefacts;
 mod chargement;
 mod commandes;
@@ -69,6 +70,9 @@ fn main() {
             commandes::envoyer_message,
             commandes::arreter_reponse,
             commandes::lire_instructions,
+            arriere_plan::lister_arriere_plan,
+            arriere_plan::arreter_arriere_plan,
+            arriere_plan::suivre_arriere_plan,
             terminal::terminal_ouvrir,
             terminal::terminal_ecrire,
             terminal::terminal_taille,

@@ -113,7 +113,7 @@ fn lancer_script(
         arreter(&mut enfant);
         return Err(e);
     }
-    lire_sortie(&suivre(enfant, DELAI_WEB, interrompre, arreter))
+    lire_sortie(&suivre(enfant, DELAI_WEB, interrompre, arreter, &|_| {}))
 }
 
 /// Sépare ce que le script a écrit de la façon dont il a fini.

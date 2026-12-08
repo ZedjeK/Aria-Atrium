@@ -12,6 +12,7 @@ import {
   type Message,
 } from '../api';
 import { suivreAgent, type AgentEnCours } from './agent';
+import { ajouterSortie } from './duree';
 import { derniereDemande } from './fil';
 import { relire } from './modele.svelte';
 import { vue } from './vue.svelte';
@@ -31,6 +32,8 @@ export const chat = $state({
   correction: false,
   /** Les agents au travail pendant la réponse en cours. */
   agents: [] as AgentEnCours[],
+  /** Ce que la commande en cours écrit. */
+  sortie: '',
   /** Les fichiers à joindre à la prochaine demande, par leur chemin. */
   joints: [] as string[],
   /** Les tokens du contexte occupés après la dernière réponse. */
@@ -81,6 +84,7 @@ export async function envoyer(id: number, demande: string, envoi: Envoi = 'nouve
   if (envoi === 'regenerer') demande = derniere?.contenu ?? demande;
   chat.erreur = '';
   chat.agents = [];
+  chat.sortie = '';
   chat.enCours = { id, envoi, demande, texte: '', reflexion: '', relu: false };
   let parti = false;
   try {
@@ -99,7 +103,11 @@ export async function envoyer(id: number, demande: string, envoi: Envoi = 'nouve
       else if (morceau.genre === 'contexte') chat.occupe = morceau.occupe;
       else if (morceau.genre === 'accord') void lireAccord().then((a) => (chat.accord = a));
       else if (morceau.genre === 'artefact') montrer(morceau.numero);
-      else void etape(id);
+      else if (morceau.genre === 'sortie') chat.sortie = ajouterSortie(chat.sortie, morceau.texte);
+      else {
+        chat.sortie = '';
+        void etape(id);
+      }
     });
     if (chat.id === id) chat.messages = fil;
     chat.joints = [];
@@ -121,6 +129,7 @@ export async function envoyer(id: number, demande: string, envoi: Envoi = 'nouve
     chat.enCours = null;
     chat.accord = null;
     chat.agents = [];
+    chat.sortie = '';
     chat.etapes++;
   }
 }

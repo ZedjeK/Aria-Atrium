@@ -26,8 +26,9 @@ use tauri::{AppHandle, Manager, State};
 use crate::agent::chemins::Travail;
 use crate::agent::modifications::{self, Modification};
 use crate::agent::non_relus;
-use crate::agent::outils::DemandeWeb;
+use crate::agent::outils::{DemandeFond, DemandeWeb};
 use crate::agent::{self, Monde, OutilExterne, Verification, differences, powershell};
+use crate::arriere_plan;
 use crate::artefacts::{self, Artefact};
 use crate::chargement;
 use crate::competences::{self, Competence};
@@ -921,9 +922,19 @@ impl Monde for Reel<'_> {
 
     fn executer(&mut self, commande: &str, dossier: &Path) -> Result<String, String> {
         let _ = self.canal.send(Morceau::Etape);
-        let sortie = powershell::executer(commande, dossier, self.reglages.delai(), || {
-            ARRET.load(Ordering::SeqCst)
-        })?;
+        let canal = self.canal;
+        let sortie = powershell::executer(
+            commande,
+            dossier,
+            self.reglages.delai(),
+            || ARRET.load(Ordering::SeqCst),
+            &|texte| {
+                // Une page fermée ne reçoit plus rien : la sortie complète sera dans le fil.
+                let _ = canal.send(Morceau::Sortie {
+                    texte: texte.to_owned(),
+                });
+            },
+        )?;
         journal::consigner(self.dossier, "agent", "une commande exécutée, avec accord");
         Ok(sortie)
     }
@@ -959,6 +970,25 @@ impl Monde for Reel<'_> {
 
     fn jumeau(&self) -> Option<Self> {
         Some(self.clone())
+    }
+
+    fn fond(&mut self, demande: &DemandeFond, dossier: &Path) -> Result<String, String> {
+        match demande {
+            DemandeFond::Lancer(commande) => {
+                let numero = arriere_plan::lancer(self.conversation, commande, dossier, self.maintenant())?;
+                journal::consigner(
+                    self.dossier,
+                    "agent",
+                    "une commande lancée en arrière-plan, avec accord",
+                );
+                // Deux secondes pour qu'une erreur de départ se voie tout de suite.
+                std::thread::sleep(Duration::from_secs(2));
+                arriere_plan::lire(self.conversation, numero)
+            }
+            DemandeFond::Lire(numero) => arriere_plan::lire(self.conversation, *numero),
+            DemandeFond::Arreter(numero) => arriere_plan::arreter(self.conversation, *numero)
+                .map(|()| format!("Tâche n° {numero} arrêtée.")),
+        }
     }
 
     fn extensions(&self) -> Vec<OutilExterne> {
@@ -1084,9 +1114,13 @@ impl Monde for Reel<'_> {
                 return None;
             }
         }
-        let sortie = powershell::executer(&commande, &dossier, self.reglages.delai(), || {
-            ARRET.load(Ordering::SeqCst)
-        })
+        let sortie = powershell::executer(
+            &commande,
+            &dossier,
+            self.reglages.delai(),
+            || ARRET.load(Ordering::SeqCst),
+            &|_| {},
+        )
         .unwrap_or_else(|e| e);
         let reussie = sortie.ends_with("[code de sortie 0]");
         journal::consigner(
@@ -1863,6 +1897,7 @@ pub fn supprimer_conversation(etat: State<'_, Etat>, id: u64) -> Result<Vec<Conv
     };
     toujours().remove(&id);
     terminal::fermer(id);
+    arriere_plan::fermer(id);
     journal::consigner(
         &etat.dossier,
         "conversation",

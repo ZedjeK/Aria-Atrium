@@ -67,7 +67,7 @@ impl Droits {
         match outil {
             "lister_dossier" | "lire_fichier" | "chercher" | "noter_plan" => self.dossier,
             "ecrire_fichier" | "modifier_fichier" => self.ecrire,
-            "executer_commande" => self.commandes,
+            "executer_commande" | "lancer_en_fond" | "lire_fond" | "arreter_fond" => self.commandes,
             "linux_commande" | "linux_deposer" => self.linux,
             "linux_rapporter" => self.linux && self.ecrire,
             "chercher_web" | "lire_page" => self.web,

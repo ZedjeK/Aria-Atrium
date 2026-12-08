@@ -22,7 +22,7 @@
 
   $effect(() => {
     // Lus pour que l'effet suive le fil et la réponse.
-    void [montres.length, enCours?.texte, enCours?.reflexion, chat.accord?.numero];
+    void [montres.length, enCours?.texte, enCours?.reflexion, chat.accord?.numero, chat.sortie];
     if (zone && enBas) zone.scrollTop = zone.scrollHeight;
   });
 
@@ -118,6 +118,7 @@
       {#each chat.agents as agent, n (n)}
         <p class="attente">Agent {agent.agent} : {gesteEnCours(agent)}</p>
       {/each}
+      {#if chat.sortie}<pre class="direct">{chat.sortie}</pre>{/if}
       {#if enCours.texte}
         <Markdown texte={enCours.texte} />
       {:else}
@@ -188,6 +189,19 @@
     padding: 10px 14px 0;
     border: 1px solid var(--ligne);
     background: var(--panneau);
+  }
+
+  .direct {
+    display: flex;
+    flex-direction: column-reverse;
+    max-height: 24vh;
+    overflow: auto;
+    border: 1px solid var(--ligne);
+    padding: 8px;
+    font-size: 12px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    user-select: text;
   }
 
   .mission {
