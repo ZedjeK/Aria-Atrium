@@ -1,6 +1,7 @@
 //! Chercher des modèles GGUF sur Hugging Face et les télécharger dans le dossier commun. Ce qui part : les mots
 //! cherchés et le nom du dépôt ouvert. Chaque fichier est pris à un commit précis, avec la taille et l'empreinte que
-//! Hugging Face annonce : elles prouvent qu'il est intact, pas qu'il est sain.
+//! Hugging Face annonce : elles prouvent qu'il est intact, pas qu'il est sain. Un dépôt à conditions demande en plus
+//! le compte de l'utilisateur (`huggingface.rs`).
 
 use std::collections::BTreeMap;
 use std::io::Read;
@@ -14,6 +15,7 @@ use serde_json::Value;
 use ureq::Agent;
 use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
 
+use crate::huggingface::{self, Refus};
 use crate::modeles::morceau;
 
 const SITE: &str = "https://huggingface.co";
@@ -28,7 +30,7 @@ pub struct Depot {
     pub telechargements: u64,
     pub aimes: u64,
     pub licence: Option<String>,
-    /// Il faut un compte Hugging Face et accepter des conditions : Pilote ne le télécharge pas.
+    /// Il faut un compte Hugging Face et accepter des conditions sur le site.
     pub restreint: bool,
     pub modifie: String,
 }
@@ -106,9 +108,10 @@ fn encoder(texte: &str) -> String {
         .collect()
 }
 
-// À remplacer par `aria_coeur::http` avec le socle 2.5.0, comme dans `moteurs/publication.rs`.
-fn lire_json(adresse: &str) -> Result<Value, String> {
-    let client: Agent = Agent::config_builder()
+/// La configuration des requêtes vers Hugging Face : HTTPS seulement, TLS et certificats de Windows.
+// À remplacer par `aria_coeur::http::configuration()` avec le socle 2.5.0, comme dans `moteurs/publication.rs`.
+pub(crate) fn configuration() -> ureq::config::ConfigBuilder<ureq::typestate::AgentScope> {
+    Agent::config_builder()
         .https_only(true)
         .timeout_global(Some(Duration::from_secs(30)))
         .user_agent(concat!("Aria-Pilote/", env!("CARGO_PKG_VERSION")))
@@ -118,8 +121,10 @@ fn lire_json(adresse: &str) -> Result<Value, String> {
                 .root_certs(RootCerts::PlatformVerifier)
                 .build(),
         )
-        .build()
-        .into();
+}
+
+fn lire_json(adresse: &str) -> Result<Value, String> {
+    let client: Agent = configuration().build().into();
     let mut reponse = client
         .get(adresse)
         .call()
@@ -313,6 +318,46 @@ pub fn memoire_carte() -> Option<u64> {
     Some(mo * 1024 * 1024)
 }
 
+fn adresse_du_fichier(fiche: &Fiche, fichier: &Fichier) -> String {
+    format!("{SITE}/{}/resolve/{}/{}", fiche.id, fiche.commit, fichier.chemin)
+}
+
+fn refus_lisible(refus: Refus) -> String {
+    match refus {
+        Refus::Jeton => "Hugging Face refuse ton jeton : enregistres-en un nouveau".to_owned(),
+        Refus::Conditions => {
+            "accepte les conditions sur la page du dépôt (jeton de type « Read »), puis recommence".to_owned()
+        }
+        Refus::Autre(e) => e,
+    }
+}
+
+/// Ce que Hugging Face permet à ce compte sur un dépôt à conditions, demandé avant de télécharger.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Acces {
+    Ouvert,
+    Conditions,
+    Jeton,
+}
+
+pub fn acces(fiche: &Fiche, jeton: Option<&str>) -> Result<Acces, String> {
+    let Some(jeton) = jeton else {
+        return Ok(Acces::Jeton);
+    };
+    let fichier = fiche
+        .versions
+        .first()
+        .and_then(|v| v.fichiers.first())
+        .ok_or_else(|| "aucun fichier à télécharger".to_owned())?;
+    match huggingface::adresse_directe(&adresse_du_fichier(fiche, fichier), jeton) {
+        Ok(_) => Ok(Acces::Ouvert),
+        Err(Refus::Conditions) => Ok(Acces::Conditions),
+        Err(Refus::Jeton) => Ok(Acces::Jeton),
+        Err(Refus::Autre(e)) => Err(e),
+    }
+}
+
 /// Télécharge une version (et la vision si demandée) dans `modeles\auteur\nom`. Un fichier déjà là et intact est
 /// gardé ; un fichier différent du même nom n'est jamais remplacé. Rend le dossier.
 pub fn telecharger_version(
@@ -320,11 +365,12 @@ pub fn telecharger_version(
     fiche: &Fiche,
     version: &str,
     vision: bool,
+    jeton: Option<&str>,
     avancer: impl Fn(f64, &str),
     annulee: impl Fn() -> bool,
 ) -> Result<PathBuf, String> {
-    if fiche.restreint {
-        return Err("ce dépôt demande un compte Hugging Face : Pilote ne le télécharge pas".to_owned());
+    if fiche.restreint && jeton.is_none() {
+        return Err("ce dépôt demande ton compte Hugging Face : ajoute d'abord ton jeton".to_owned());
     }
     let choisie = fiche
         .versions
@@ -348,8 +394,8 @@ pub fn telecharger_version(
     for fichier in fichiers {
         let nom_fichier = nom_local(&fichier.chemin).ok_or_else(|| "nom de fichier refusé".to_owned())?;
         let cible = dossier.join(nom_fichier);
-        let attendu = Attendu {
-            adresse: format!("{SITE}/{}/resolve/{}/{}", fiche.id, fiche.commit, fichier.chemin),
+        let mut attendu = Attendu {
+            adresse: adresse_du_fichier(fiche, fichier),
             taille: fichier.taille,
             sha256: fichier.sha256.clone(),
         };
@@ -358,6 +404,13 @@ pub fn telecharger_version(
             verifier(&cible, &attendu)
                 .map_err(|_| format!("un fichier différent porte déjà ce nom : {}", cible.display()))?;
         } else {
+            // Le jeton ne sert qu'à obtenir l'adresse temporaire, juste avant de s'en servir.
+            if fiche.restreint
+                && let Some(jeton) = jeton
+            {
+                attendu.adresse =
+                    huggingface::adresse_directe(&attendu.adresse, jeton).map_err(refus_lisible)?;
+            }
             telecharger(
                 &attendu,
                 &cible,
@@ -455,7 +508,8 @@ mod tests {
             }],
             vision: None,
         };
-        let erreur = telecharger_version(temp.path(), &fiche, "m", true, |_, _| {}, || false).unwrap_err();
+        let erreur =
+            telecharger_version(temp.path(), &fiche, "m", true, None, |_, _| {}, || false).unwrap_err();
         assert!(erreur.contains("porte déjà ce nom"), "{erreur}");
         assert_eq!(
             std::fs::read_to_string(dossier.join("m.gguf")).unwrap(),

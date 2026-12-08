@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-oublier-jeton-huggingface"
+description = "Enables the oublier_jeton_huggingface command without any pre-configured scope."
+commands.allow = ["oublier_jeton_huggingface"]
+
+[[permission]]
+identifier = "deny-oublier-jeton-huggingface"
+description = "Denies the oublier_jeton_huggingface command without any pre-configured scope."
+commands.deny = ["oublier_jeton_huggingface"]

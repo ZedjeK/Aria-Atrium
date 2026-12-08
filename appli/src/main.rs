@@ -15,6 +15,7 @@ mod conversations;
 mod decouvrir;
 mod discussion;
 mod github;
+mod huggingface;
 mod linux;
 mod mcp;
 mod messages;
@@ -119,6 +120,11 @@ fn main() {
             commandes::enregistrer_instructions,
             commandes::chercher_modeles,
             commandes::fiche_modele,
+            commandes::acces_modele,
+            commandes::compte_huggingface,
+            commandes::enregistrer_jeton_huggingface,
+            commandes::oublier_jeton_huggingface,
+            commandes::ouvrir_huggingface,
             commandes::telecharger_modele,
             commandes::lire_reglages_agent,
             commandes::enregistrer_reglages_agent,

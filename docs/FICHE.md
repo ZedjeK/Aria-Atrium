@@ -90,7 +90,12 @@ puis les fichiers d'un dépôt avec leur taille et s'ils tiennent sur la carte. 
 
 Le téléchargement va dans `%USERPROFILE%\.Aria\modeles\<auteur>\<dépôt>`, pris à un commit précis, taille et SHA-256
 vérifiés, repris s'il est coupé. Un fichier du même nom mais différent n'est jamais remplacé ; il faut la place du
-fichier plus 2 Go. Un dépôt qui demande un compte n'est pas téléchargé : Pilote ne garde aucun jeton.
+fichier plus 2 Go.
+
+**Dépôt à conditions** : l'utilisateur les accepte lui-même sur le site (bouton « Voir les conditions », ouvert dans
+son navigateur) et colle un jeton de lecture, vérifié puis chiffré par DPAPI dans `secrets\`. L'interface ne le relit
+jamais. Il n'est envoyé qu'à `huggingface.co` : Hugging Face répond par une adresse temporaire, d'où le fichier est pris
+sans le jeton, par le téléchargeur du socle.
 
 ## Agent
 
@@ -387,6 +392,7 @@ La 0.27 range tout dans le même dossier, `%USERPROFILE%\.Aria-Pilote`, code com
 | `github.com` et son serveur de fichiers | Télécharger llama.cpp, le fork de PrismML et leur runtime, taille et SHA-256 vérifiés | Au lancement quand une version acceptée est sortie (réglage coché), ou sur clic |
 | `huggingface.co` (API) | Chercher des modèles et lire la liste de leurs fichiers | Sur « Chercher » ou « Voir » |
 | `huggingface.co` et ses serveurs de fichiers | Télécharger un modèle, taille et SHA-256 vérifiés | Sur « Télécharger » |
+| `huggingface.co`, avec le jeton de l'utilisateur | Vérifier le jeton, puis l'accès à un dépôt à conditions | Sur « Enregistrer » et « Télécharger » |
 | `github.com` et `api.github.com` (par le `git` et le `gh` du PC) | Branches, commits, demandes de fusion, vérifications, fusion | Par l'agent livreur, « Livrer sur GitHub » coché |
 | `salsa.debian.org` et son serveur de fichiers | Télécharger l'image Debian du Linux isolé | Sur clic « Installer » |
 | `deb.debian.org`, `security.debian.org` (depuis le Linux) | Installer et mettre à jour ses paquets, signés par Debian | À l'installation, puis à chaque ouverture (réglage coché) ou sur clic |

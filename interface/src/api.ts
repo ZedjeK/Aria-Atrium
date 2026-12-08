@@ -395,6 +395,27 @@ export const chercherModeles = (texte: string): Promise<Depot[]> => invoke<Depot
 
 export const ficheModele = (depot: string): Promise<FicheModele> => invoke<FicheModele>('fiche_modele', { depot });
 
+/** Le compte Hugging Face enregistré : son nom, jamais le jeton. */
+export interface CompteHuggingFace {
+  nom: string | null;
+}
+
+export const compteHuggingFace = (): Promise<CompteHuggingFace> => invoke<CompteHuggingFace>('compte_huggingface');
+
+export const enregistrerJetonHuggingFace = (jeton: string): Promise<CompteHuggingFace> =>
+  invoke<CompteHuggingFace>('enregistrer_jeton_huggingface', { jeton });
+
+export const oublierJetonHuggingFace = (): Promise<void> => invoke<void>('oublier_jeton_huggingface');
+
+/** Ouvre dans le navigateur la page d'un dépôt, ou sans dépôt celle des jetons. */
+export const ouvrirHuggingFace = (depot: string | null): Promise<void> => invoke<void>('ouvrir_huggingface', { depot });
+
+/** Ce que ce compte peut faire d'un dépôt à conditions (appli\src\decouvrir.rs). */
+export type AccesModele = 'ouvert' | 'conditions' | 'jeton';
+
+export const accesModele = (depot: string, commit: string): Promise<AccesModele> =>
+  invoke<AccesModele>('acces_modele', { depot, commit });
+
 /** Rend le bilan : ce qui a été téléchargé, et où. */
 export const telechargerModele = (depot: string, commit: string, version: string, vision: boolean): Promise<string> =>
   invoke<string>('telecharger_modele', { depot, commit, version, vision });
