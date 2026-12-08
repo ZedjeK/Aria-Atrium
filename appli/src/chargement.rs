@@ -1,15 +1,19 @@
 //! Lancer `llama-server` sur un modèle : sur la boucle locale seulement, avec une clé neuve à chaque chargement, sans
 //! sa page web. Le moteur est rattaché à un « job » de Windows : il s'arrête avec l'appli, même si elle plante.
 
+use std::collections::{BTreeMap, HashSet};
 use std::ffi::OsString;
 use std::fs::{self, File};
 use std::io::Read;
 use std::net::TcpListener;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
+use std::sync::Mutex;
 use std::time::Duration;
 
 use ureq::Agent;
+
+use crate::modeles::fiche;
 
 pub const PORT: u16 = 8701;
 
@@ -68,6 +72,33 @@ pub fn arguments(demande: &Demande) -> Vec<OsString> {
         arguments.push(vision.clone().into());
     }
     arguments
+}
+
+/// Les options que ce moteur annonce dans son aide ; vide si elle ne se lit pas. Lue une fois par version.
+pub fn options(moteur: &Path) -> HashSet<String> {
+    static LUES: Mutex<BTreeMap<PathBuf, HashSet<String>>> = Mutex::new(BTreeMap::new());
+    let deja = LUES.lock().ok().and_then(|l| l.get(moteur).cloned());
+    if let Some(options) = deja {
+        return options;
+    }
+    let mut commande = Command::new(moteur.join("llama-server.exe"));
+    commande.arg("--help").current_dir(moteur).stdin(Stdio::null());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        commande.creation_flags(0x0800_0000);
+    }
+    let Ok(sortie) = commande.output() else {
+        return HashSet::new();
+    };
+    let aide = [sortie.stdout, sortie.stderr].concat();
+    let options = fiche::options_de_l_aide(&String::from_utf8_lossy(&aide));
+    if !options.is_empty()
+        && let Ok(mut lues) = LUES.lock()
+    {
+        lues.insert(moteur.to_owned(), options.clone());
+    }
+    options
 }
 
 /// Une clé de 32 octets tirés au hasard, en hexadécimal.

@@ -5,12 +5,11 @@
 <script lang="ts">
   import { SousOnglets } from 'aria-interface';
   import Decouvrir from '../composants/Decouvrir.svelte';
+  import Instructions from '../composants/Instructions.svelte';
   import LinuxIsole from '../composants/LinuxIsole.svelte';
   import MesModeles from '../composants/MesModeles.svelte';
   import Moteurs from '../composants/Moteurs.svelte';
   import ReglagesAgent from '../composants/ReglagesAgent.svelte';
-  import ReglagesChargement from '../composants/ReglagesChargement.svelte';
-  import ReglagesReponses from '../composants/ReglagesReponses.svelte';
 
   interface Props {
     signaler: (texte: string, erreur?: boolean) => void;
@@ -22,7 +21,6 @@
     { id: 'modeles', titre: 'Modèles' },
     { id: 'decouvrir', titre: 'Découvrir' },
     { id: 'moteurs', titre: 'Moteurs' },
-    { id: 'chargement', titre: 'Chargement' },
     { id: 'linux', titre: 'Linux isolé' },
     { id: 'agent', titre: 'Agent' },
     { id: 'instructions', titre: 'Instructions' },
@@ -40,12 +38,10 @@
   <Decouvrir {signaler} />
 {:else if onglet === 'moteurs'}
   <Moteurs {signaler} />
-{:else if onglet === 'chargement'}
-  <ReglagesChargement {signaler} />
 {:else if onglet === 'linux'}
   <LinuxIsole {signaler} />
 {:else if onglet === 'agent'}
   <ReglagesAgent {signaler} />
 {:else}
-  <ReglagesReponses {signaler} />
+  <Instructions {signaler} />
 {/if}

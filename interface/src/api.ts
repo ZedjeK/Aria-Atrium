@@ -130,8 +130,8 @@ export interface ModeleCharge {
 export const etatModele = (): Promise<ModeleCharge | null> => invoke<ModeleCharge | null>('etat_modele');
 
 /** Rend la main quand le modèle répond ; cela peut prendre des minutes. */
-export const chargerModele = (chemin: string, contexte: number): Promise<ModeleCharge> =>
-  invoke<ModeleCharge>('charger_modele', { chemin, contexte });
+export const chargerModele = (chemin: string): Promise<ModeleCharge> =>
+  invoke<ModeleCharge>('charger_modele', { chemin });
 
 export const dechargerModele = (): Promise<void> => invoke<void>('decharger_modele');
 
@@ -185,7 +185,6 @@ export function envoyerMessage(
   demande: {
     id: number;
     texte: string;
-    preset: string;
     envoi: Envoi;
     /** « Plan d'abord » : l'agent ne change rien. */
     plan: boolean;
@@ -200,33 +199,6 @@ export function envoyerMessage(
 }
 
 export const arreterReponse = (): Promise<void> => invoke<void>('arreter_reponse');
-
-/** Une façon de répondre (appli\src\presets.rs). */
-export interface Preset {
-  id: string;
-  nom: string;
-  temperature: number;
-  topP: number;
-  topK: number;
-  minP: number;
-  presencePenalty: number;
-  repeatPenalty: number;
-  maxTokens: number;
-  /** null : une graine tirée à chaque réponse. */
-  graine: number | null;
-  /** null : le modèle décide de réfléchir ou non. */
-  reflexion: boolean | null;
-}
-
-export interface Presets {
-  /** Le preset choisi d'office. */
-  defaut: string;
-  presets: Preset[];
-  /** Données au modèle au début de chaque conversation. */
-  instructions: string;
-}
-
-export const lirePresets = (): Promise<Presets> => invoke<Presets>('lire_presets');
 
 export const definirModeleDefaut = (chemin: string): Promise<Inventaire> =>
   invoke<Inventaire>('definir_modele_defaut', { chemin });
@@ -351,31 +323,44 @@ export const sourceArtefact = (numero: number): Promise<string> => invoke<string
 export const supprimerArtefact = (numero: number): Promise<Artefact[]> =>
   invoke<Artefact[]>('supprimer_artefact', { numero });
 
-/** Les réglages de chargement d'un modèle ; null : le moteur décide (appli\src\modeles\chargement_regle.rs). */
-export interface Chargement {
-  couchesGpu: number | null;
-  expertsEnMemoire: number | null;
-  flashAttention: boolean | null;
-  cache: 'f16' | 'q8_0' | 'q4_0' | null;
-  fils: number | null;
-  lot: number | null;
+/** Un réglage du catalogue (appli\src\modeles\fiche.rs). Une clé en « -- » est une option du moteur. */
+export interface Reglage {
+  cle: string;
+  titre: string;
+  groupe: string;
+  essentiel: boolean;
+  aide: string;
+  attention: string;
+  /** Ce qui se passe quand le champ reste vide. */
+  vide: string;
+  forme: 'entier' | 'decimal' | 'choix' | 'bascule' | 'drapeau' | 'liste';
+  /** Les valeurs d'un « choix ». */
+  choix?: string[];
+  /** La valeur qui sert quand le champ reste vide, pour les réponses. */
+  origine: string | null;
 }
 
-export const lireReglageModele = (chemin: string): Promise<{ contexte: number; chargement: Chargement }> =>
-  invoke('lire_reglage_modele', { chemin });
+/** La fiche d'un modèle : son seul réglage. */
+export interface ReglageModele {
+  contexte: number;
+  contexteMax: number | null;
+  valeurs: Record<string, string>;
+  reglages: Reglage[];
+}
 
-export const enregistrerReglageModele = (chemin: string, contexte: number, chargement: Chargement): Promise<void> =>
-  invoke<void>('enregistrer_reglage_modele', { chemin, contexte, chargement });
+export const lireReglageModele = (chemin: string): Promise<ReglageModele> =>
+  invoke<ReglageModele>('lire_reglage_modele', { chemin });
 
-/** Un identifiant vide ajoute un preset. */
-export const enregistrerPreset = (preset: Preset): Promise<Presets> => invoke<Presets>('enregistrer_preset', { preset });
+export const enregistrerReglageModele = (
+  chemin: string,
+  contexte: number,
+  valeurs: Record<string, string>,
+): Promise<void> => invoke<void>('enregistrer_reglage_modele', { chemin, contexte, valeurs });
 
-export const supprimerPreset = (id: string): Promise<Presets> => invoke<Presets>('supprimer_preset', { id });
+export const lireInstructions = (): Promise<string> => invoke<string>('lire_instructions');
 
-export const choisirPreset = (id: string): Promise<Presets> => invoke<Presets>('choisir_preset', { id });
-
-export const enregistrerInstructions = (instructions: string): Promise<Presets> =>
-  invoke<Presets>('enregistrer_instructions', { instructions });
+export const enregistrerInstructions = (instructions: string): Promise<string> =>
+  invoke<string>('enregistrer_instructions', { instructions });
 
 /** Un dépôt GGUF de Hugging Face (appli\src\decouvrir.rs). */
 export interface Depot {

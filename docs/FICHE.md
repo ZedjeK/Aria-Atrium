@@ -17,7 +17,7 @@ Ce que cette appli a de propre. À relire avant toute modification, et à tenir 
 | Installation | Dans `%USERPROFILE%\.Aria-Pilote\programme` (décision 0008) |
 | Linux isolé | Distribution WSL « Aria-Pilote » (voir « Linux isolé ») ; demande WSL déjà en place |
 | Port local | Aucun pour l'interface. llama-server sur `127.0.0.1:8701`, avec une clé tirée à chaque lancement |
-| Données de l'utilisateur | `%USERPROFILE%\.Aria-Pilote` : réglages, conversations, presets. Secrètes : aucune en 1.0 ; les jetons MCP, quand MCP arrivera, chiffrés par DPAPI |
+| Données de l'utilisateur | `%USERPROFILE%\.Aria-Pilote` : réglages, conversations, fiches des modèles. Secrètes : aucune en 1.0 ; les jetons MCP, quand MCP arrivera, chiffrés par DPAPI |
 | Écritures hors du dossier de données | Raccourci du Bureau (case décochée d'office) ; dossier commun `%USERPROFILE%\.Aria` ; la distribution déclarée dans WSL, sur clic. Avec l'agent : le dossier attaché à une conversation et ce que font les commandes, avec accord |
 | Données reprises d'une ancienne version | Voir « Reprise de la 0.27 » |
 | Connexions sortantes | Voir « Connexions sortantes » |
@@ -36,7 +36,7 @@ Publication : des versions d'essai `1.0.0-essai.N` tant que l'agent n'est pas li
 | --- | --- | --- | --- |
 | Socle (installation, mises à jour, journal, paramètres, fond animé) | Agent dans un dossier : diff, sauvegarde, annulation, commandes avec accord | MCP, GitHub avec `gh` | Navigateur piloté |
 | Modèles partagés, llama.cpp et fork de PrismML, mis à jour au lancement | Terminal intégré, onglet Arrière-plan | Souvenirs, persona, fiche « Toi » | Contrôle du PC |
-| Chat en streaming, presets, réflexion repliable, Markdown | PowerShell administrateur sur plan validé | Aperçu d'un serveur local | |
+| Chat en streaming, réglage par modèle, réflexion repliable, Markdown | PowerShell administrateur sur plan validé | Aperçu d'un serveur local | |
 | Panneau gauche : conversations classées (épinglées, sections, groupes, recherche, archives) | Compétences au format `SKILL.md` : créer, importer, appliquer | | |
 | Panneau droit : onglets Environnement et Plan | Artefacts, isolés du réseau et des fichiers | | |
 | Ajouter un modèle GGUF déjà sur le disque | Découvrir (Hugging Face), pièces jointes et vision, optimiser les modèles | | |
@@ -70,12 +70,12 @@ LM Studio et dans les dossiers ajoutés (gardés dans `modeles.json`). Lecture s
 des poids de type 100 et plus ne sont lus que par le fork de PrismML.
 
 Au chargement : `llama-server` sans sa page web, clé passée par l'environnement, répartition carte graphique et
-mémoire laissée au moteur. Il est rattaché à un job de Windows et s'arrête avec l'appli. Ce qu'il écrit est dans
+mémoire laissée au moteur sauf réglage de la fiche. Il est rattaché à un job de Windows et s'arrête avec l'appli. Ce qu'il écrit est dans
 `cache\moteur.log`.
 
 Le chat : les messages sont dans `conversations\<id>.json`. La réponse arrive par un canal Tauri ; la clé du serveur
 ne sort pas du Rust. Les réflexions passées ne sont pas renvoyées au modèle. Le Markdown est découpé puis affiché
-comme du texte, sans HTML injecté ni lien cliquable. Presets repris de la 0.27 : Par défaut, Réflexion, Rapide.
+comme du texte, sans HTML injecté ni lien cliquable. La façon de répondre vient de la fiche du modèle chargé.
 
 Sous le fil : copier une réponse ou un bloc de code, régénérer la dernière réponse, corriger la dernière question, et
 choisir le modèle à charger. Régénérer ne remplace l'ancienne réponse qu'une fois la nouvelle arrivée ; régénérer et
@@ -175,10 +175,20 @@ le retrouver.
 
 Page « Réglages » (les « Paramètres » du socle restent à l'appli elle-même).
 
-- **Chargement**, par modèle : contexte, couches sur la carte, experts MoE en mémoire vive, Flash Attention, cache K/V,
-  fils, lot. Un champ vide laisse le moteur décider ; aucun argument libre n'est possible. Gardés dans `modeles.json`.
-- **Réponses** : instructions permanentes (4 000 caractères), données au modèle à chaque conversation ; presets à
-  dupliquer, modifier, supprimer, avec graine et pénalité de répétition. Une copie est faite avant chaque changement.
+- **Fiche de chaque modèle** (onglet « Modèles », « Régler ») : son seul réglage, gardé dans `modeles.json`. Le contexte,
+  la façon de répondre et les options de `llama-server`, chacune commentée ; un champ vide laisse faire. Les réponses la
+  suivent dès l'enregistrement, le moteur au chargement.
+- **Catalogue** (`appli/src/modeles/fiche.rs`) : chaque option a sa forme et ses bornes ; aucun argument libre. Écartés
+  exprès : réseau, clés, outils et MCP du moteur, tout ce qui lit ou écrit un fichier ou télécharge, et ce que l'appli
+  gère. Les options que le moteur en service n'annonce pas dans son aide sont masquées, et non appliquées. Choisir le
+  nombre d'emplacements garde le cache partagé, sans quoi le contexte serait découpé entre eux.
+- **Base des réponses** : le preset « d'office » repris de la 0.27, sinon celui livré (température 0,7, 4 096 tokens).
+- **Instructions permanentes** (4 000 caractères), données à tout modèle. Une copie est faite avant chaque changement.
+
+Après une mise à jour de moteur, le catalogue se vérifie sur lui :
+`ARIA_ESSAI_MOTEUR=<dossier du moteur> cargo test le_moteur_accepte -- --ignored`. Vérifié le 2026-12-08 sur llama.cpp
+1.1.1 et le fork PrismML 0.12303.0 (qui ignore `--moe-cache-cpu-share`), et les 22 réglages de réponse sont relus tels
+quels par llama.cpp 1.1.1.
 
 Mesuré le 2026-12-08 sur Qwen4-35B-A3B IQ3_XXS et une carte de 16 Go : la carte reste occupée à 14 Go environ de 8 192
 à 65 536 tokens de contexte, et la réponse passe d'environ 71 à 64 tokens par seconde. D'où le contexte d'office

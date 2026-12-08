@@ -5,13 +5,11 @@ import {
   envoyerMessage,
   lireAccord,
   lireMessages,
-  lirePresets,
   repondreAccord,
   repondreQuestion,
   type Accord,
   type Envoi,
   type Message,
-  type Presets,
 } from '../api';
 import { derniereDemande } from './fil';
 import { relire } from './modele.svelte';
@@ -36,29 +34,8 @@ export const chat = $state({
   joints: [] as string[],
   /** Les tokens du contexte occupés après la dernière réponse. */
   occupe: null as number | null,
-  presets: [] as Presets['presets'],
-  /** Le preset choisi, vide tant que la liste n'est pas lue. */
-  preset: '',
   erreur: '',
 });
-
-/** Lit les presets une fois : celui d'office est choisi. */
-export async function chargerPresets(): Promise<void> {
-  if (chat.presets.length > 0) return;
-  try {
-    const lus = await lirePresets();
-    chat.presets = lus.presets;
-    chat.preset = lus.defaut;
-  } catch (e) {
-    chat.erreur = messageErreur(e);
-  }
-}
-
-/** Après un changement dans « Réglages » : la saisie propose les nouveaux, sans perdre le choix en cours. */
-export function appliquerPresets(lus: Presets): void {
-  chat.presets = lus.presets;
-  if (!lus.presets.some((p) => p.id === chat.preset)) chat.preset = lus.defaut;
-}
 
 export async function ouvrir(id: number | null): Promise<void> {
   if (chat.id === id) return;
@@ -106,7 +83,7 @@ export async function envoyer(id: number, demande: string, envoi: Envoi = 'nouve
   let parti = false;
   try {
     const joints = envoi === 'regenerer' ? [] : $state.snapshot(chat.joints);
-    const message = { id, texte: demande, preset: chat.preset, envoi, plan: chat.plan, joints };
+    const message = { id, texte: demande, envoi, plan: chat.plan, joints };
     const fil = await envoyerMessage(message, (morceau) => {
       parti = true;
       if (!chat.enCours) return;

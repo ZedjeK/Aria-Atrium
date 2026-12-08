@@ -1,11 +1,11 @@
 //! Les modèles GGUF présents sur le PC, lus là où ils sont : dossier commun des applis Aria, ancien dossier de la
 //! 0.27, LM Studio, et les dossiers que l'utilisateur ajoute. Rien n'y est écrit, déplacé ni supprimé.
 
-pub mod chargement_regle;
 pub mod deplacement;
+pub mod fiche;
 pub mod gguf;
 
-use self::chargement_regle::Chargement;
+use self::fiche::{AncienChargement, Valeurs};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io::ErrorKind;
@@ -68,9 +68,12 @@ pub struct Reglages {
     contextes: BTreeMap<String, u32>,
     #[serde(default)]
     defaut: Option<String>,
-    /// Les réglages de chargement d'un modèle, par son chemin ; absent : tout automatique.
+    /// La fiche d'un modèle, par son chemin ; absente : rien n'est réglé.
     #[serde(default)]
-    chargements: BTreeMap<String, Chargement>,
+    fiches: BTreeMap<String, Valeurs>,
+    /// Ce que les versions d'essai retenaient, repris tant que la fiche n'est pas enregistrée.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    chargements: BTreeMap<String, AncienChargement>,
 }
 
 impl Reglages {
@@ -82,8 +85,15 @@ impl Reglages {
         self.contextes.get(chemin).copied()
     }
 
-    pub fn chargement(&self, chemin: &str) -> Chargement {
-        self.chargements.get(chemin).copied().unwrap_or_default()
+    pub fn fiche(&self, chemin: &str) -> Valeurs {
+        match self.fiches.get(chemin) {
+            Some(valeurs) => valeurs.clone(),
+            None => self
+                .chargements
+                .get(chemin)
+                .map(AncienChargement::valeurs)
+                .unwrap_or_default(),
+        }
     }
 
     pub fn defaut(&self) -> Option<&str> {
@@ -142,12 +152,14 @@ pub fn retenir_contexte(dossier: &Dossier, chemin: &str, contexte: u32) -> Resul
     })
 }
 
-pub fn retenir_chargement(dossier: &Dossier, chemin: &str, reglage: Chargement) -> Result<(), String> {
+/// Retient la fiche d'un modèle, déjà vérifiée.
+pub fn retenir_fiche(dossier: &Dossier, chemin: &str, valeurs: Valeurs) -> Result<(), String> {
     modifier(dossier, |r| {
-        if reglage.automatique() {
-            r.chargements.remove(chemin);
+        r.chargements.remove(chemin);
+        if valeurs.is_empty() {
+            r.fiches.remove(chemin);
         } else {
-            r.chargements.insert(chemin.to_owned(), reglage.borne());
+            r.fiches.insert(chemin.to_owned(), valeurs);
         }
     })
 }
@@ -156,13 +168,16 @@ pub fn definir_defaut(dossier: &Dossier, chemin: &str) -> Result<(), String> {
     modifier(dossier, |r| r.defaut = Some(chemin.to_owned()))
 }
 
-/// Les réglages suivent les fichiers déplacés : contexte, réglages de chargement et modèle par défaut.
+/// Les réglages suivent les fichiers déplacés : contexte, fiche et modèle par défaut.
 pub fn suivre(dossier: &Dossier, deplaces: &[(PathBuf, PathBuf)]) -> Result<(), String> {
     modifier(dossier, |r| {
         for (de, vers) in deplaces {
             let (de, vers) = (de.display().to_string(), vers.display().to_string());
             if let Some(contexte) = r.contextes.remove(&de) {
                 r.contextes.insert(vers.clone(), contexte);
+            }
+            if let Some(valeurs) = r.fiches.remove(&de) {
+                r.fiches.insert(vers.clone(), valeurs);
             }
             if let Some(reglage) = r.chargements.remove(&de) {
                 r.chargements.insert(vers.clone(), reglage);

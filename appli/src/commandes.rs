@@ -39,7 +39,7 @@ use crate::github::{self, Depot as DepotGit, Garde};
 use crate::linux;
 use crate::linux::web::{self, Recherche};
 use crate::messages::{self, Message, Role};
-use crate::modeles::chargement_regle::Chargement;
+use crate::modeles::fiche::{self, Reglage, Valeurs};
 use crate::modeles::{self, Modele, Source, deplacement};
 use crate::moteurs::publication::{self, LLAMA, MOTEURS, Moteur, PRISM, Publication};
 use crate::moteurs::{self, EtatMoteur};
@@ -361,14 +361,28 @@ pub fn decharger_modele(etat: State<'_, Etat>) {
     }
 }
 
+/// La version en service du moteur qu'il faut à un modèle, et son dossier.
+fn moteur_de(dossier: &Dossier, fork: bool) -> Result<((u32, u32, u32), PathBuf), String> {
+    let moteur = if fork { PRISM } else { LLAMA };
+    let installees = socle::versions(&Commun::du_profil()?, moteur.id);
+    let choix = moteurs::lire_choix(dossier)?;
+    let version = moteurs::en_service(&installees, &choix.ecartees(moteur))
+        .ok_or_else(|| format!("installe d'abord le moteur {} (onglet « Moteurs »)", moteur.nom))?;
+    let (_, chemin) = socle::choisir(
+        &Commun::du_profil()?,
+        moteur.id,
+        aria_coeur::moteurs::Plage {
+            minimum: version,
+            maximum: (version.0, version.1, version.2 + 1),
+        },
+    )
+    .ok_or_else(|| "le moteur installé est introuvable".to_owned())?;
+    Ok((version, chemin))
+}
+
 /// Charge un modèle de l'inventaire avec le moteur qu'il lui faut, et attend qu'il réponde.
 #[tauri::command(async)]
-pub fn charger_modele(
-    app: AppHandle,
-    etat: State<'_, Etat>,
-    chemin: String,
-    contexte: u32,
-) -> Result<ModeleCharge, String> {
+pub fn charger_modele(app: AppHandle, etat: State<'_, Etat>, chemin: String) -> Result<ModeleCharge, String> {
     // Seul un fichier trouvé par l'inventaire se lance : l'interface ne choisit pas un chemin libre.
     let modele = inventaire(&etat.dossier)?
         .modeles
@@ -379,33 +393,21 @@ pub fn charger_modele(
         return Err(probleme.clone());
     }
     let moteur = if modele.fork { PRISM } else { LLAMA };
-    let installees = socle::versions(&Commun::du_profil()?, moteur.id);
-    let choix = moteurs::lire_choix(&etat.dossier)?;
-    let version = moteurs::en_service(&installees, &choix.ecartees(moteur))
-        .ok_or_else(|| format!("installe d'abord le moteur {} (onglet « Moteurs »)", moteur.nom))?;
-    let (_, dossier_moteur) = socle::choisir(
-        &Commun::du_profil()?,
-        moteur.id,
-        aria_coeur::moteurs::Plage {
-            minimum: version,
-            maximum: (version.0, version.1, version.2 + 1),
-        },
-    )
-    .ok_or_else(|| "le moteur installé est introuvable".to_owned())?;
-    // 0 : le contexte retenu pour ce modèle, sinon celui d'office. Un choix explicite est retenu pour la prochaine fois.
-    let contexte = if contexte == 0 {
-        modele
-            .contexte_choisi
-            .unwrap_or_else(|| modeles::contexte_d_office(modele.contexte))
-    } else {
-        let _verrou = verrou();
-        modeles::retenir_contexte(&etat.dossier, &modele.chemin, contexte)?;
-        contexte
+    let (version, dossier_moteur) = moteur_de(&etat.dossier, modele.fork)?;
+    // Le contexte retenu pour ce modèle, sinon celui d'office.
+    let contexte = modele
+        .contexte_choisi
+        .unwrap_or_else(|| modeles::contexte_d_office(modele.contexte))
+        .clamp(512, 1_048_576);
+    let fiche = modeles::reglages(&etat.dossier)?.fiche(&modele.chemin);
+    let (reglages, ignores) = fiche::arguments(&fiche, &chargement::options(&dossier_moteur));
+    if !ignores.is_empty() {
+        let bilan = format!(
+            "réglages inconnus de ce moteur, non appliqués : {}",
+            ignores.join(", ")
+        );
+        journal::consigner(&etat.dossier, "modele", &bilan);
     }
-    .clamp(512, 1_048_576);
-    let reglages = modeles::reglages(&etat.dossier)?
-        .chargement(&modele.chemin)
-        .arguments();
     let demande = chargement::Demande {
         reglages,
         moteur: dossier_moteur,
@@ -511,7 +513,6 @@ pub enum Envoi {
 pub struct Envoyee {
     id: u64,
     texte: String,
-    preset: String,
     envoi: Envoi,
     /// « Plan d'abord » : l'agent ne change rien.
     plan: bool,
@@ -531,16 +532,10 @@ pub fn envoyer_message(
     let Envoyee {
         id,
         texte,
-        preset,
         envoi,
         plan,
         joints,
     } = demande;
-    let preset = presets::lire(&etat.dossier)?
-        .presets
-        .into_iter()
-        .find(|p| p.id == preset)
-        .ok_or_else(|| "preset inconnu".to_owned())?;
     if joints.iter().any(|c| !fichiers::accorde(&app, c)) {
         return Err("joins tes fichiers par le bouton « Joindre » ou en les déposant".to_owned());
     }
@@ -548,7 +543,8 @@ pub fn envoyer_message(
         return Err("écris ta demande d'abord".to_owned());
     }
     // Un moteur arrêté a rendu son port : un autre programme pourrait l'avoir pris, et recevrait la demande et la clé.
-    let charge = etat_modele().is_some_and(|m| m.pret);
+    let en_service = etat_modele().filter(|m| m.pret);
+    let charge = en_service.is_some();
     let cle = actif()
         .1
         .as_ref()
@@ -557,6 +553,12 @@ pub fn envoyer_message(
         .ok_or_else(|| {
             "aucun modèle n'est chargé : charge-le (ou recharge-le s'il s'est arrêté)".to_owned()
         })?;
+    // La façon de répondre du modèle chargé : sa fiche, par-dessus la base.
+    let chemin = en_service.map(|m| m.chemin).unwrap_or_default();
+    let preset = fiche::reponses(
+        presets::base(&etat.dossier)?,
+        &modeles::reglages(&etat.dossier)?.fiche(&chemin),
+    );
     if REPOND.swap(true, Ordering::SeqCst) {
         return Err("une réponse est déjà en cours".to_owned());
     }
@@ -1165,8 +1167,8 @@ pub fn annuler_modification(
 }
 
 #[tauri::command(async)]
-pub fn lire_presets(etat: State<'_, Etat>) -> Result<presets::Presets, String> {
-    presets::lire(&etat.dossier)
+pub fn lire_instructions(etat: State<'_, Etat>) -> Result<String, String> {
+    Ok(presets::lire(&etat.dossier)?.instructions)
 }
 
 /// Le modèle proposé d'office dans la conversation.
@@ -1470,68 +1472,93 @@ pub fn supprimer_artefact(
     montres(&app, &etat.dossier)
 }
 
-/// Les réglages de chargement d'un modèle et son contexte retenu.
+/// Un réglage tel que la fiche le montre.
 #[derive(Debug, Serialize)]
+pub struct ReglageMontre {
+    #[serde(flatten)]
+    reglage: Reglage,
+    /// La valeur qui sert quand le champ reste vide, pour les réponses.
+    origine: Option<String>,
+}
+
+/// La fiche d'un modèle : ce qui se règle, et ce qui l'est.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ReglageModele {
     /// Celui qui servira au prochain chargement.
     contexte: u32,
-    chargement: Chargement,
+    /// Le plus grand que le fichier du modèle annonce.
+    contexte_max: Option<u64>,
+    valeurs: Valeurs,
+    reglages: Vec<ReglageMontre>,
+}
+
+fn origine(base: &Preset, cle: &str) -> Option<String> {
+    let valeur = match cle {
+        "temperature" => base.temperature.to_string(),
+        "top_p" => base.top_p.to_string(),
+        "top_k" => base.top_k.to_string(),
+        "min_p" => base.min_p.to_string(),
+        "presence_penalty" => base.presence_penalty.to_string(),
+        "repeat_penalty" => base.repeat_penalty.to_string(),
+        "max_tokens" => base.max_tokens.to_string(),
+        "reflexion" => if base.reflexion? { "oui" } else { "non" }.to_owned(),
+        "seed" => base.graine?.to_string(),
+        _ => return None,
+    };
+    Some(valeur)
 }
 
 #[tauri::command(async)]
 pub fn lire_reglage_modele(etat: State<'_, Etat>, chemin: String) -> Result<ReglageModele, String> {
     let reglages = modeles::reglages(&etat.dossier)?;
-    let maximum = inventaire(&etat.dossier)?
+    let modele = inventaire(&etat.dossier)?
         .modeles
         .into_iter()
         .find(|m| m.chemin == chemin)
-        .and_then(|m| m.contexte);
+        .ok_or_else(|| "ce modèle n'est plus là : actualise la liste".to_owned())?;
+    // Sans moteur installé, tout le catalogue est montré.
+    let connues = moteur_de(&etat.dossier, modele.fork)
+        .map(|(_, d)| chargement::options(&d))
+        .unwrap_or_default();
+    let base = presets::base(&etat.dossier)?;
+    let montres = fiche::CATALOGUE
+        .iter()
+        .filter(|r| !r.au_chargement() || connues.is_empty() || connues.contains(r.cle))
+        .filter(|r| modele.vision || r.groupe != "Vision")
+        .map(|r| ReglageMontre {
+            reglage: *r,
+            origine: origine(&base, r.cle),
+        })
+        .collect();
     Ok(ReglageModele {
         contexte: reglages
             .contexte(&chemin)
-            .unwrap_or_else(|| modeles::contexte_d_office(maximum)),
-        chargement: reglages.chargement(&chemin),
+            .unwrap_or_else(|| modeles::contexte_d_office(modele.contexte)),
+        contexte_max: modele.contexte,
+        valeurs: reglages.fiche(&chemin),
+        reglages: montres,
     })
 }
 
-/// Retenu pour le prochain chargement de ce modèle.
+/// La fiche de ce modèle : les réponses la suivent aussitôt, le chargement au prochain chargement.
 #[tauri::command(async)]
 pub fn enregistrer_reglage_modele(
     etat: State<'_, Etat>,
     chemin: String,
     contexte: u32,
-    chargement: Chargement,
+    valeurs: Valeurs,
 ) -> Result<(), String> {
+    let valeurs = fiche::verifier(&valeurs)?;
     let _verrou = verrou();
     modeles::retenir_contexte(&etat.dossier, &chemin, contexte.clamp(512, 1_048_576))?;
-    modeles::retenir_chargement(&etat.dossier, &chemin, chargement)
+    modeles::retenir_fiche(&etat.dossier, &chemin, valeurs)
 }
 
 #[tauri::command(async)]
-pub fn enregistrer_preset(etat: State<'_, Etat>, preset: Preset) -> Result<presets::Presets, String> {
+pub fn enregistrer_instructions(etat: State<'_, Etat>, instructions: String) -> Result<String, String> {
     let _verrou = verrou();
-    presets::enregistrer(&etat.dossier, preset)
-}
-
-#[tauri::command(async)]
-pub fn supprimer_preset(etat: State<'_, Etat>, id: String) -> Result<presets::Presets, String> {
-    let _verrou = verrou();
-    presets::supprimer(&etat.dossier, &id)
-}
-
-#[tauri::command(async)]
-pub fn choisir_preset(etat: State<'_, Etat>, id: String) -> Result<presets::Presets, String> {
-    let _verrou = verrou();
-    presets::choisir_defaut(&etat.dossier, &id)
-}
-
-#[tauri::command(async)]
-pub fn enregistrer_instructions(
-    etat: State<'_, Etat>,
-    instructions: String,
-) -> Result<presets::Presets, String> {
-    let _verrou = verrou();
-    presets::ecrire_instructions(&etat.dossier, &instructions)
+    Ok(presets::ecrire_instructions(&etat.dossier, &instructions)?.instructions)
 }
 
 #[tauri::command(async)]
