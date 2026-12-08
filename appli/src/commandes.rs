@@ -39,6 +39,7 @@ use crate::linux;
 use crate::linux::web::{self, Recherche};
 use crate::messages::{self, Message, Role};
 use crate::modeles::fiche::{self, Reglage, Valeurs};
+use crate::modeles::suppression;
 use crate::modeles::{self, Modele, Source, deplacement};
 use crate::moteurs::publication::{self, LLAMA, MOTEURS, Moteur, PRISM, Publication};
 use crate::moteurs::{self, EtatMoteur};
@@ -301,6 +302,65 @@ pub fn retirer_dossier_modeles(etat: State<'_, Etat>, chemin: String) -> Result<
         let _verrou = verrou();
         modeles::retirer_dossier(&etat.dossier, &chemin)?;
     }
+    inventaire(&etat.dossier)
+}
+
+/// Un fichier que la suppression d'un modèle emporterait.
+#[derive(Debug, Serialize)]
+pub struct FichierModele {
+    nom: String,
+    taille: u64,
+}
+
+/// Un modèle de l'inventaire, qui n'est pas en service, et les fichiers qui partiraient avec lui.
+fn a_supprimer(dossier: &Dossier, chemin: &str) -> Result<(Inventaire, Vec<PathBuf>), String> {
+    let inventaire = inventaire(dossier)?;
+    // Seul un fichier trouvé par l'inventaire se supprime : l'interface ne désigne pas un chemin libre.
+    if !inventaire.modeles.iter().any(|m| m.chemin == chemin) {
+        return Err("ce modèle n'est plus là : actualise la liste".to_owned());
+    }
+    if etat_modele().is_some_and(|m| m.chemin == chemin) {
+        return Err("décharge d'abord ce modèle".to_owned());
+    }
+    let fichiers = suppression::fichiers(chemin.as_ref())?;
+    Ok((inventaire, fichiers))
+}
+
+#[tauri::command(async)]
+pub fn apercu_suppression_modele(
+    etat: State<'_, Etat>,
+    chemin: String,
+) -> Result<Vec<FichierModele>, String> {
+    let (_, fichiers) = a_supprimer(&etat.dossier, &chemin)?;
+    Ok(fichiers
+        .iter()
+        .map(|f| FichierModele {
+            nom: f
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default(),
+            taille: f.metadata().map(|m| m.len()).unwrap_or(0),
+        })
+        .collect())
+}
+
+/// Met les fichiers d'un modèle à la Corbeille. Ses réglages sont gardés, pour le cas où il revient.
+#[tauri::command(async)]
+pub fn supprimer_modele(etat: State<'_, Etat>, chemin: String) -> Result<Inventaire, String> {
+    let (avant, fichiers) = a_supprimer(&etat.dossier, &chemin)?;
+    suppression::a_la_corbeille(&fichiers)?;
+    let ici = Path::new(&chemin).parent();
+    let racine = avant
+        .sources
+        .iter()
+        .map(|s| Path::new(&s.chemin))
+        .filter(|racine| ici.is_some_and(|d| d.starts_with(racine)))
+        .max_by_key(|racine| racine.as_os_str().len());
+    if let (Some(ici), Some(racine)) = (ici, racine) {
+        suppression::retirer_dossiers_vides(ici, racine);
+    }
+    let bilan = format!("un modèle mis à la Corbeille ({} fichier(s))", fichiers.len());
+    journal::consigner(&etat.dossier, "modele", &bilan);
     inventaire(&etat.dossier)
 }
 

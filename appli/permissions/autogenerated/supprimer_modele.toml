@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-supprimer-modele"
+description = "Enables the supprimer_modele command without any pre-configured scope."
+commands.allow = ["supprimer_modele"]
+
+[[permission]]
+identifier = "deny-supprimer-modele"
+description = "Denies the supprimer_modele command without any pre-configured scope."
+commands.deny = ["supprimer_modele"]

@@ -1,9 +1,11 @@
 //! Les modèles GGUF présents sur le PC, lus là où ils sont : dossier commun des applis Aria, ancien dossier de la
-//! 0.27, LM Studio, et les dossiers que l'utilisateur ajoute. Rien n'y est écrit, déplacé ni supprimé.
+//! 0.27, LM Studio, et les dossiers que l'utilisateur ajoute. Rien n'y est déplacé ni supprimé sans l'accord de
+//! l'utilisateur.
 
 pub mod deplacement;
 pub mod fiche;
 pub mod gguf;
+pub mod suppression;
 
 use self::fiche::{AncienChargement, Valeurs};
 use std::collections::{BTreeMap, BTreeSet};

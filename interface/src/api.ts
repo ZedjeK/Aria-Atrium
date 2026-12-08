@@ -427,3 +427,11 @@ export const changerSection = (changement: ChangementSection): Promise<string[]>
 /** Rend la liste à jour. Une copie du fil est gardée dans les sauvegardes. */
 export const supprimerConversation = (id: number): Promise<Conversation[]> =>
   invoke<Conversation[]>('supprimer_conversation', { id });
+
+/** Les fichiers que la suppression d'un modèle emporterait. */
+export const apercuSuppressionModele = (chemin: string): Promise<{ nom: string; taille: number }[]> =>
+  invoke<{ nom: string; taille: number }[]>('apercu_suppression_modele', { chemin });
+
+/** Met le modèle à la Corbeille de Windows ; rend la liste à jour. */
+export const supprimerModele = (chemin: string): Promise<Inventaire> =>
+  invoke<Inventaire>('supprimer_modele', { chemin });
