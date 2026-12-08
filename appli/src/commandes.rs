@@ -33,9 +33,10 @@ use crate::artefacts::{self, Artefact};
 use crate::chargement;
 use crate::competences::{self, Competence};
 use crate::conversations::{self, Changement, ChangementSection, Conversation};
-use crate::decouvrir::{self, Depot, Fiche};
+use crate::decouvrir::{self, Acces, Depot, Fiche};
 use crate::discussion::{self, Morceau};
 use crate::github::{self, Depot as DepotGit, Garde};
+use crate::huggingface::{self, Compte};
 use crate::linux;
 use crate::linux::web::{self, Recherche};
 use crate::mcp;
@@ -2001,12 +2002,14 @@ pub fn telecharger_modele(
         .map_err(|_| "un modèle est déjà en cours de téléchargement".to_owned())?;
     let fiche = decouvrir::fiche(&depot, Some(&commit))?;
     let modeles = Commun::du_profil()?.modeles();
+    let jeton = huggingface::jeton(&etat.dossier);
     let tache = taches::commencer(&app, "Téléchargement du modèle");
     let resultat = decouvrir::telecharger_version(
         &modeles,
         &fiche,
         &version,
         vision,
+        jeton.as_deref(),
         |part, quoi| tache.avancer(Some(part), quoi),
         || tache.annulee(),
     )
@@ -2018,6 +2021,44 @@ pub fn telecharger_modele(
     journal::consigner(&etat.dossier, "modele", &bilan);
     tache.finir(resultat.clone());
     resultat
+}
+
+/// Le compte Hugging Face enregistré : son nom seulement.
+#[tauri::command(async)]
+pub fn compte_huggingface(etat: State<'_, Etat>) -> Compte {
+    huggingface::compte(&etat.dossier)
+}
+
+#[tauri::command(async)]
+pub fn enregistrer_jeton_huggingface(etat: State<'_, Etat>, jeton: String) -> Result<Compte, String> {
+    let compte = huggingface::enregistrer(&etat.dossier, &jeton)?;
+    journal::consigner(&etat.dossier, "modele", "jeton Hugging Face enregistré");
+    Ok(compte)
+}
+
+#[tauri::command(async)]
+pub fn oublier_jeton_huggingface(etat: State<'_, Etat>) -> Result<(), String> {
+    huggingface::oublier(&etat.dossier)?;
+    journal::consigner(&etat.dossier, "modele", "jeton Hugging Face retiré");
+    Ok(())
+}
+
+/// Ouvre dans le navigateur la page d'un dépôt (pour accepter ses conditions), ou sans dépôt la page des jetons.
+#[tauri::command(async)]
+pub fn ouvrir_huggingface(depot: Option<String>) -> Result<(), String> {
+    match depot {
+        Some(depot) if decouvrir::depot_valide(&depot) => {
+            huggingface::ouvrir_page(&format!("https://huggingface.co/{depot}"))
+        }
+        Some(_) => Err("dépôt refusé".to_owned()),
+        None => huggingface::ouvrir_page(huggingface::PAGE_JETONS),
+    }
+}
+
+#[tauri::command(async)]
+pub fn acces_modele(etat: State<'_, Etat>, depot: String, commit: String) -> Result<Acces, String> {
+    let fiche = decouvrir::fiche(&depot, Some(&commit))?;
+    decouvrir::acces(&fiche, huggingface::jeton(&etat.dossier).as_deref())
 }
 
 #[tauri::command(async)]

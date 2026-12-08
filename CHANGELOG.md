@@ -28,7 +28,8 @@ sont dans `docs/releases/`.
 - Artefacts : le modèle fabrique des pages interactives, montrées dans un cadre isolé.
 - Réglages : instructions permanentes.
 - Contexte d'office à 65 536 (au plus celui du modèle), au lieu de 8 192.
-- « Découvrir » : chercher des modèles GGUF sur Hugging Face et les télécharger, vérifiés.
+- « Découvrir » : chercher des modèles GGUF sur Hugging Face et les télécharger, vérifiés. Dépôts à conditions :
+  jeton chiffré, conditions acceptées par toi sur le site.
 - Quatre agents intégrés (explorateur, chercheur, relecteur, livreur GitHub) que le modèle appelle lui-même ; leurs
   droits se cochent sur le dossier de travail.
 - Durée des commandes, langue et nombre de résultats de la recherche réglables.

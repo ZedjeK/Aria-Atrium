@@ -3,7 +3,19 @@
 -->
 <script lang="ts">
   import { ASavoir, Bouton, Panneau, TacheEnCours, messageErreur, octetsLisibles, taches } from 'aria-interface';
-  import { chercherModeles, ficheModele, telechargerModele, type Depot, type FicheModele } from '../api';
+  import { onMount } from 'svelte';
+  import {
+    accesModele,
+    chercherModeles,
+    compteHuggingFace,
+    enregistrerJetonHuggingFace,
+    ficheModele,
+    oublierJetonHuggingFace,
+    ouvrirHuggingFace,
+    telechargerModele,
+    type Depot,
+    type FicheModele,
+  } from '../api';
   import { tient } from '../lib/decouvrir';
   import { lireListe } from '../lib/modele.svelte';
 
@@ -17,6 +29,8 @@
   let depots = $state.raw<Depot[] | null>(null);
   let fiche = $state.raw<FicheModele | null>(null);
   let vision = $state(true);
+  let compte = $state<string | null>(null);
+  let jeton = $state('');
   let occupe = $state<'recherche' | 'fiche' | 'téléchargement' | null>(null);
   const enCours = $derived(Object.values(taches).filter((t) => t.libelle === 'Téléchargement du modèle'));
 
@@ -43,8 +57,51 @@
       fiche = await ficheModele(id);
     });
 
+  onMount(() => {
+    void compteHuggingFace()
+      .then((c) => (compte = c.nom))
+      .catch((e: unknown) => signaler(messageErreur(e), true));
+  });
+
+  async function essayer(geste: () => Promise<void>) {
+    try {
+      await geste();
+    } catch (e) {
+      signaler(messageErreur(e), true);
+    }
+  }
+
+  const enregistrerJeton = () =>
+    essayer(async () => {
+      const saisi = jeton;
+      jeton = '';
+      compte = (await enregistrerJetonHuggingFace(saisi)).nom;
+      signaler('Jeton enregistré, chiffré sur ce PC.');
+    });
+
+  const retirerJeton = () =>
+    essayer(async () => {
+      await oublierJetonHuggingFace();
+      compte = null;
+      signaler('Jeton retiré de ce PC.');
+    });
+
+  const ouvrirPage = (depot: string | null) => essayer(() => ouvrirHuggingFace(depot));
+
   const telecharger = (depot: FicheModele, version: string) =>
     faire('téléchargement', async () => {
+      if (depot.restreint) {
+        const acces = await accesModele(depot.id, depot.commit);
+        if (acces === 'conditions') {
+          await ouvrirHuggingFace(depot.id);
+          signaler('Accepte les conditions sur la page qui vient de s’ouvrir, puis relance « Télécharger ».');
+          return;
+        }
+        if (acces === 'jeton') {
+          signaler('Hugging Face refuse ton jeton : retire-le et enregistres-en un nouveau.', true);
+          return;
+        }
+      }
       signaler(await telechargerModele(depot.id, depot.commit, version, vision && depot.vision !== null));
       await lireListe();
     });
@@ -56,6 +113,13 @@
   Les mots cherchés partent chez huggingface.co. Un modèle est un fichier publié par un inconnu : préfère les auteurs
   connus, et lis sa licence sur sa page avant de t'en servir.
 </ASavoir>
+
+{#if compte !== null}
+  <p class="compte">
+    <span>Compte Hugging Face : <strong>{compte}</strong></span>
+    <Bouton petit genre="discret" onclick={() => void retirerJeton()}>Retirer le jeton</Bouton>
+  </p>
+{/if}
 
 <form
   class="recherche"
@@ -82,7 +146,36 @@
         : ''}
     </p>
     {#if fiche.restreint}
-      <p>Ce dépôt demande un compte Hugging Face et d'accepter ses conditions : Pilote ne le télécharge pas.</p>
+      <p>Ce dépôt demande ton compte Hugging Face et d'accepter ses conditions, sur le site.</p>
+      <div class="acces">
+        <Bouton petit onclick={() => fiche && void ouvrirPage(fiche.id)}>Voir les conditions</Bouton>
+        {#if compte === null}
+          <Bouton petit onclick={() => void ouvrirPage(null)}>Créer un jeton</Bouton>
+        {/if}
+      </div>
+      {#if compte === null}
+        <form
+          class="recherche"
+          onsubmit={(e) => {
+            e.preventDefault();
+            void enregistrerJeton();
+          }}
+        >
+          <input
+            type="password"
+            autocomplete="off"
+            aria-label="Jeton Hugging Face"
+            placeholder="Colle ici un jeton de type « Read » (hf_…)"
+            bind:value={jeton}
+          />
+          <Bouton desactive={jeton.trim() === ''} onclick={() => void enregistrerJeton()}>Enregistrer</Bouton>
+        </form>
+      {/if}
+    {/if}
+    {#if fiche.restreint && compte === null}
+      <p class="discret">
+        Le jeton est gardé chiffré sur ce PC et envoyé à huggingface.co seulement. Les versions s'affichent ensuite.
+      </p>
     {:else if fiche.versions.length === 0}
       <p>Aucun fichier GGUF utilisable dans ce dépôt.</p>
     {:else}
@@ -177,6 +270,18 @@
     display: flex;
     align-items: center;
     gap: 8px;
+  }
+
+  .compte,
+  .acces {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+  }
+
+  .acces {
+    margin-bottom: 10px;
   }
 
   .actions {

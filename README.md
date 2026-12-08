@@ -157,12 +157,14 @@ de `sauvegardes\versions\<version>\` à la place de ceux de l'appli.
 - **Droits** : l'appli se lance sans droits administrateur.
 - **Connexions sortantes** : `api.github.com` pour chercher une mise à jour (si
   la case est cochée), puis `github.com` et son serveur de fichiers pour la
-  télécharger, sur ton clic. Ajoute ici celles propres à l'appli, destination
-  par destination.
+  télécharger, sur ton clic. Celles propres à Pilote (moteurs, Hugging Face,
+  GitHub, recherche, navigateur) sont listées destination par destination dans
+  [docs/FICHE.md](docs/FICHE.md).
 - **Secrets** : chiffrés avec la protection des données de Windows (DPAPI) pour
   ton compte, un fichier par secret dans `secrets\`. Une autre appli lancée sous
   ton compte Windows peut les déchiffrer : cette protection vise la copie du
-  dossier sur un autre compte ou un autre PC. Dis ici ce que l'appli garde.
+  dossier sur un autre compte ou un autre PC. Pilote garde ainsi les variables
+  de tes extensions et, si tu l'enregistres, ton jeton Hugging Face.
 
 Signature du code (code signing policy) : voir
 [docs/POLITIQUE-SIGNATURE.md](docs/POLITIQUE-SIGNATURE.md).
@@ -205,6 +207,9 @@ modèle. Les CAPTCHA, c'est toi qui les fais. Google peut refuser la connexion �
 Artefacts : leurs scripts tournent dès l'affichage, dans un cadre sans accès à tes fichiers, à l'appli ni au réseau.
 Ce cadre ne ferme pas WebRTC : une page piégée pourrait par là faire sortir ce qu'elle contient. Méfie-toi d'une page
 née d'un fichier ou d'un site douteux.
+
+Jeton Hugging Face : prends-en un de type « Read », qui ne peut rien modifier sur ton compte. Pour le couper, retire-le
+dans « Découvrir » et révoque-le sur Hugging Face.
 
 Modèles téléchargés : l'empreinte vérifiée est celle que Hugging Face annonce. Elle prouve que le fichier est intact,
 pas que son auteur est de confiance.
