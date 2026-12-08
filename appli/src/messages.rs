@@ -5,6 +5,7 @@ use std::io::ErrorKind;
 use std::num::NonZeroUsize;
 use std::path::PathBuf;
 
+use crate::pieces::Piece;
 use aria_coeur::Dossier;
 use aria_coeur::donnees::ecrire_entier;
 use aria_coeur::sauvegardes;
@@ -51,6 +52,8 @@ pub struct Message {
     pub date: u64,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub appels: Vec<Appel>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pieces: Vec<Piece>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -130,6 +133,7 @@ mod tests {
             reflexion: None,
             date: 1,
             appels: Vec::new(),
+            pieces: Vec::new(),
         }
     }
 

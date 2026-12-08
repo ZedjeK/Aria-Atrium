@@ -1,0 +1,223 @@
+//! Les pièces jointes d'une demande : des images, pour un modèle qui voit, et des fichiers texte. Chacune est copiée
+//! dans `conversations\<id>\pieces\` : la conversation reste lisible même si l'original disparaît.
+
+use std::fs;
+use std::io::Read;
+use std::path::{Path, PathBuf};
+
+use aria_coeur::Dossier;
+use aria_coeur::donnees::ecrire_entier;
+use serde::{Deserialize, Serialize};
+
+use crate::agent::powershell::base64;
+use crate::messages::Message;
+
+const NOMBRE_MAX: usize = 5;
+const IMAGE_MAX: u64 = 10 * 1024 * 1024;
+const TEXTE_MAX: u64 = 100 * 1024;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Genre {
+    Texte,
+    Image,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Piece {
+    pub nom: String,
+    pub genre: Genre,
+    /// Le nom de la copie, dans le dossier des pièces de la conversation.
+    pub fichier: String,
+    pub taille: u64,
+    /// Ce qui part au modèle (texte, ou adresse `data:`), lu au moment d'envoyer et jamais enregistré.
+    #[serde(skip)]
+    pub donnees: Option<String>,
+}
+
+fn dossier_des_pieces(dossier: &Dossier, conversation: u64) -> PathBuf {
+    dossier
+        .racine()
+        .join("conversations")
+        .join(conversation.to_string())
+        .join("pieces")
+}
+
+/// Le type d'une image d'après ses premiers octets : l'extension ne suffit pas.
+fn type_image(octets: &[u8]) -> Option<&'static str> {
+    match octets {
+        [0x89, b'P', b'N', b'G', ..] => Some("image/png"),
+        [0xFF, 0xD8, 0xFF, ..] => Some("image/jpeg"),
+        [b'G', b'I', b'F', b'8', ..] => Some("image/gif"),
+        [b'B', b'M', ..] => Some("image/bmp"),
+        [b'R', b'I', b'F', b'F', _, _, _, _, b'W', b'E', b'B', b'P', ..] => Some("image/webp"),
+        _ => None,
+    }
+}
+
+fn lire_borne(chemin: &Path, maximum: u64) -> Result<Vec<u8>, String> {
+    let mut octets = Vec::new();
+    fs::File::open(chemin)
+        .and_then(|f| f.take(maximum + 1).read_to_end(&mut octets))
+        .map_err(|e| format!("{} : {e}", chemin.display()))?;
+    Ok(octets)
+}
+
+/// Lit et vérifie une pièce, sans rien écrire.
+fn examiner(source: &Path) -> Result<(String, Genre, Vec<u8>), String> {
+    let nom: String = source
+        .file_name()
+        .ok_or_else(|| "il faut un fichier".to_owned())?
+        .to_string_lossy()
+        .chars()
+        .filter(|c| !c.is_control())
+        .take(120)
+        .collect();
+    let octets = lire_borne(source, IMAGE_MAX)?;
+    if type_image(&octets).is_some() {
+        if octets.len() as u64 > IMAGE_MAX {
+            return Err(format!("{nom} : image trop grosse (10 Mo au plus)"));
+        }
+        return Ok((nom, Genre::Image, octets));
+    }
+    if octets.len() as u64 > TEXTE_MAX {
+        return Err(format!(
+            "{nom} : trop gros (100 Ko au plus pour un fichier texte)"
+        ));
+    }
+    if octets.contains(&0) || std::str::from_utf8(&octets).is_err() {
+        return Err(format!(
+            "{nom} : ni une image ni un fichier texte (les PDF ne sont pas encore lus)"
+        ));
+    }
+    Ok((nom, Genre::Texte, octets))
+}
+
+/// Copie les fichiers choisis dans la conversation. Rien n'est copié si l'un d'eux est refusé.
+pub fn ajouter(
+    dossier: &Dossier,
+    conversation: u64,
+    sources: &[PathBuf],
+    voit: bool,
+    date: u64,
+) -> Result<Vec<Piece>, String> {
+    if sources.len() > NOMBRE_MAX {
+        return Err(format!("{NOMBRE_MAX} pièces jointes au plus"));
+    }
+    let lues = sources
+        .iter()
+        .map(|s| examiner(s))
+        .collect::<Result<Vec<_>, _>>()?;
+    if !voit && lues.iter().any(|(_, genre, _)| *genre == Genre::Image) {
+        return Err("ce modèle ne voit pas les images : charge un modèle avec vision".to_owned());
+    }
+    let cible = dossier_des_pieces(dossier, conversation);
+    lues.into_iter()
+        .enumerate()
+        .map(|(rang, (nom, genre, octets))| {
+            // Le nom de la copie ne vient pas du fichier : rien de ce nom ne peut sortir du dossier.
+            let fichier = format!("{date}-{rang}");
+            ecrire_entier(&cible.join(&fichier), &octets).map_err(|e| e.to_string())?;
+            Ok(Piece {
+                nom,
+                genre,
+                fichier,
+                taille: octets.len() as u64,
+                donnees: None,
+            })
+        })
+        .collect()
+}
+
+/// Remplit ce qui part au modèle. `voit` : le modèle chargé comprend les images.
+pub fn charger(dossier: &Dossier, conversation: u64, fil: &mut [Message], voit: bool) {
+    let base = dossier_des_pieces(dossier, conversation);
+    for piece in fil.iter_mut().flat_map(|m| m.pieces.iter_mut()) {
+        let sain =
+            !piece.fichier.is_empty() && piece.fichier.bytes().all(|c| c.is_ascii_digit() || c == b'-');
+        let lus = sain
+            .then(|| lire_borne(&base.join(&piece.fichier), IMAGE_MAX).ok())
+            .flatten();
+        piece.donnees = Some(match (piece.genre, lus) {
+            (_, None) => "(pièce jointe introuvable)".to_owned(),
+            (Genre::Texte, Some(octets)) => String::from_utf8_lossy(&octets).into_owned(),
+            (Genre::Image, Some(octets)) if voit => match type_image(&octets) {
+                Some(genre) => format!("data:{genre};base64,{}", base64(&octets)),
+                None => "(image illisible)".to_owned(),
+            },
+            (Genre::Image, Some(_)) => "(image jointe, que ce modèle ne voit pas)".to_owned(),
+        });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::messages::Role;
+
+    fn fil(pieces: Vec<Piece>) -> Vec<Message> {
+        vec![Message {
+            role: Role::User,
+            contenu: "regarde".into(),
+            reflexion: None,
+            date: 1,
+            appels: Vec::new(),
+            pieces,
+        }]
+    }
+
+    #[test]
+    fn les_pieces_sont_copiees_puis_relues() {
+        let temp = tempfile::tempdir().unwrap();
+        let dossier = Dossier::a(temp.path());
+        let texte = temp.path().join("notes é.md");
+        fs::write(&texte, "bonjour").unwrap();
+        let image = temp.path().join("capture.bin");
+        fs::write(&image, [0x89, b'P', b'N', b'G', 1, 2]).unwrap();
+        let pieces = ajouter(&dossier, 3, &[texte.clone(), image], true, 7).unwrap();
+        assert_eq!((pieces[0].genre, pieces[1].genre), (Genre::Texte, Genre::Image));
+        fs::remove_file(texte).unwrap();
+        let mut f = fil(pieces);
+        charger(&dossier, 3, &mut f, true);
+        assert_eq!(f[0].pieces[0].donnees.as_deref(), Some("bonjour"));
+        assert!(
+            f[0].pieces[1]
+                .donnees
+                .as_deref()
+                .unwrap()
+                .starts_with("data:image/png;base64,iVBORw")
+        );
+        charger(&dossier, 3, &mut f, false);
+        assert!(f[0].pieces[1].donnees.as_deref().unwrap().contains("ne voit pas"));
+    }
+
+    #[test]
+    fn un_binaire_une_image_sans_vision_ou_un_nom_force_sont_refuses() {
+        let temp = tempfile::tempdir().unwrap();
+        let dossier = Dossier::a(temp.path());
+        let binaire = temp.path().join("a.txt");
+        fs::write(&binaire, [1, 0, 2]).unwrap();
+        assert!(ajouter(&dossier, 1, &[binaire], true, 1).is_err());
+        let image = temp.path().join("i.png");
+        fs::write(&image, [0xFF, 0xD8, 0xFF, 0]).unwrap();
+        assert!(
+            ajouter(&dossier, 1, &[image], false, 1)
+                .unwrap_err()
+                .contains("ne voit pas")
+        );
+        // Un fil modifié à la main ne fait pas lire un autre fichier.
+        let force = Piece {
+            nom: "x".into(),
+            genre: Genre::Texte,
+            fichier: r"..\..\secret".into(),
+            taille: 1,
+            donnees: None,
+        };
+        let mut f = fil(vec![force]);
+        charger(&dossier, 1, &mut f, true);
+        assert_eq!(
+            f[0].pieces[0].donnees.as_deref(),
+            Some("(pièce jointe introuvable)")
+        );
+    }
+}

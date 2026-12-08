@@ -238,13 +238,15 @@ fn du_dossier(linux: bool) -> Vec<Value> {
         ),
         fonction(
             "executer_commande",
-            "Exécute une commande PowerShell sur Windows, dans le dossier de travail, et rend sa sortie. L'utilisateur doit accepter chaque commande. Pas de commande qui attend une saisie.",
+            "Exécute une commande PowerShell sur le Windows de l'utilisateur, dans le dossier de travail : pour ce qui \
+             concerne son PC. Jamais pour lire, lister ou chercher des fichiers, qui ont leurs outils. Il doit accepter \
+             chaque commande. Pas de commande qui attend une saisie.",
             json!({ "commande": texte("La commande PowerShell") }),
             &["commande"],
         ),
         fonction(
             "noter_plan",
-            "Note ou met à jour le plan d'une tâche à plusieurs étapes, montré à l'utilisateur.",
+            "Note ou met à jour le plan montré à l'utilisateur. À appeler en premier quand la demande enchaîne plusieurs gestes ou touche plusieurs fichiers.",
             json!({ "etapes": { "type": "array", "items": { "type": "object", "properties": {
                 "texte": { "type": "string" }, "fait": { "type": "boolean" } }, "required": ["texte"] } } }),
             &["etapes"],
@@ -253,8 +255,8 @@ fn du_dossier(linux: bool) -> Vec<Value> {
     if linux && let Some(liste) = outils.as_array_mut() {
         liste.push(fonction(
             "linux_commande",
-            "Exécute une commande bash dans un Linux Debian isolé, sans accès à Windows, depuis le dossier où \
-             linux_deposer copie les fichiers (inutile d'en changer). Libre mais sans réseau ; avec reseau à true, \
+            "Exécute une commande bash dans un Linux Debian isolé, à l'écart de Windows : pour essayer, tester ou \
+             générer sans risque pour le PC. Elle part du dossier où linux_deposer copie les fichiers (inutile d'en changer). Libre mais sans réseau ; avec reseau à true, \
              l'utilisateur doit accepter.",
             json!({
                 "commande": texte("La commande bash"),
@@ -270,8 +272,8 @@ fn du_dossier(linux: bool) -> Vec<Value> {
         ));
         liste.push(fonction(
             "linux_rapporter",
-            "Rapporte un fichier du Linux dans le dossier de travail, au même chemin relatif. L'utilisateur doit \
-             accepter.",
+            "Met dans le dossier de travail un fichier créé ou modifié dans le Linux, au même chemin relatif. \
+             L'utilisateur doit accepter.",
             json!({ "chemin": texte("Chemin relatif au dossier du Linux") }),
             &["chemin"],
         ));

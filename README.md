@@ -27,7 +27,7 @@ ajuste le chargement de chaque modèle, tes presets et tes instructions permanen
 sur Hugging Face et les télécharge. Des cartes d'agent règlent qui travaille et avec quels droits (lecture seule,
 demande avant d'agir, écritures libres), et « Plan d'abord » le fait proposer avant de changer quoi que ce soit.
 Il peut te poser une question à boutons, relancer ta commande de test après ses écritures, et résume la conversation
-quand le contexte se remplit. La version publiée reste la 0.27, sur la branche
+quand le contexte se remplit. Tu peux joindre des images (si le modèle voit) et des fichiers texte. La version publiée reste la 0.27, sur la branche
 `main`.
 
 ## Avant de commencer

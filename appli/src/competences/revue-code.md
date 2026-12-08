@@ -1,6 +1,6 @@
 ---
 name: revue-code
-description: Relire du code pour trouver les bugs, les failles et les points fragiles, avec un correctif pour chacun.
+description: Juger si du code est fiable ou prêt (avant production, avant fusion) et le relire : bugs, failles, points fragiles, avec les correctifs.
 ---
 # Revue de code
 

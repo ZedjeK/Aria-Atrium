@@ -209,6 +209,26 @@ Réglages communs (`agent.json`) : durée d'une commande, langue et nombre de r�
 - **Résumé** : au-delà des trois quarts du contexte, le modèle résume ; il ne reçoit plus que ce résumé et la suite. Le
   fil entier reste à l'écran et sur le disque.
 
+## Pièces jointes
+
+Bouton « Joindre » ou glisser-déposer, cinq par demande. Images (PNG, JPEG, GIF, BMP, WebP, reconnues à leurs
+premiers octets, 10 Mo au plus) pour un modèle qui a sa vision, et fichiers texte UTF-8 (100 Ko au plus). Les PDF ne
+sont pas lus. Chaque pièce est copiée dans `conversations\<id>\pieces\` sous un nom choisi par l'appli ; son contenu
+est donné au modèle comme une donnée.
+
+## Le modèle choisit seul ses outils
+
+`appli/src/agent/banc.rs` joue des demandes ordinaires, qui ne nomment aucun outil, dans la vraie boucle avec un vrai
+modèle, et vérifie que le bon outil est appelé. À rejouer quand une description d'outil, la consigne ou une compétence
+livrée change, et à compléter à chaque outil neuf :
+
+```
+$env:ARIA_ESSAI_MOTEUR = '<dossier du moteur>'; $env:ARIA_ESSAI_MODELE = '<fichier .gguf>'
+cargo test -p aria-appli banc -- --ignored --nocapture
+```
+
+Le 2026-12-08, Qwen4-35B-A3B IQ3_XXS : 15 demandes sur 15 et une image jointe, deux passes de suite.
+
 ## Interface
 
 Habillage et formes du socle. Organisation propre à Pilote :
