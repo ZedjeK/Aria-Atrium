@@ -33,6 +33,9 @@ pub struct Conversation {
     /// La carte d'agent choisie ; absente : celle d'office.
     #[serde(default)]
     pub agent: Option<String>,
+    /// La commande PowerShell qui vérifie le travail, donnée par l'utilisateur.
+    #[serde(default)]
+    pub verification: Option<String>,
 }
 
 /// Un geste de classement.
@@ -44,6 +47,7 @@ pub enum Changement {
     Renommer { titre: String },
     Ranger { section: Option<String> },
     Agent { nom: Option<String> },
+    Verification { commande: Option<String> },
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -111,6 +115,7 @@ pub fn creer(dossier: &Dossier, maintenant: u64) -> Result<Conversation, String>
         creee: maintenant,
         dossier: None,
         agent: None,
+        verification: None,
     };
     index.prochain += 1;
     index.conversations.push(conversation.clone());
@@ -200,6 +205,13 @@ pub fn classer(dossier: &Dossier, id: u64, changement: Changement) -> Result<Vec
         Changement::Archiver { valeur } => conversation.archivee = valeur,
         Changement::Ranger { section } => conversation.section = section,
         Changement::Agent { nom } => conversation.agent = nom,
+        Changement::Verification { commande } => {
+            let commande = commande.map(|c| c.trim().to_owned()).filter(|c| !c.is_empty());
+            if let Some(c) = &commande {
+                crate::agent::powershell::verifier(c)?;
+            }
+            conversation.verification = commande;
+        }
         Changement::Renommer { titre } => {
             let titre = nettoyer(&titre, TITRE_MAX);
             if titre.is_empty() {

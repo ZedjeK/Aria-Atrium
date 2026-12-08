@@ -58,6 +58,8 @@ impl Droits {
             "chercher_web" | "lire_page" => self.web,
             "creer_artefact" => self.artefacts,
             "charger_competence" => self.competences,
+            // Demander n'abîme rien : permis dès que l'agent a un outil.
+            "poser_question" => self.quelque_chose(),
             _ => false,
         }
     }

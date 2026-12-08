@@ -7,6 +7,7 @@ import {
   lireMessages,
   lirePresets,
   repondreAccord,
+  repondreQuestion,
   type Accord,
   type Envoi,
   type Message,
@@ -156,6 +157,17 @@ export async function repondre(choix: 'oui' | 'toujours' | 'non'): Promise<void>
   chat.accord = null;
   try {
     await repondreAccord(accord.numero, choix);
+  } catch (e) {
+    chat.erreur = messageErreur(e);
+  }
+}
+
+export async function repondreALaQuestion(reponse: string): Promise<void> {
+  const accord = chat.accord;
+  if (!accord || !reponse.trim()) return;
+  chat.accord = null;
+  try {
+    await repondreQuestion(accord.numero, reponse);
   } catch (e) {
     chat.erreur = messageErreur(e);
   }

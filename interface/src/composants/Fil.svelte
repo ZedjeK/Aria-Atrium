@@ -40,6 +40,16 @@
           <button type="button" class="action" onclick={corriger}>Corriger</button>
         </div>
       {/if}
+    {:else if message.role === 'resume'}
+      <details class="appli">
+        <summary>Contexte presque plein : la conversation a été résumée pour la suite</summary>
+        <Markdown texte={message.contenu} />
+      </details>
+    {:else if message.role === 'verification'}
+      <details class="appli" open={message.contenu.includes('échec')}>
+        <summary>{message.contenu.split('\n')[0]}</summary>
+        <pre>{message.contenu}</pre>
+      </details>
     {:else}
       <article>
         {#if message.reflexion}
@@ -96,6 +106,20 @@
 </div>
 
 <style>
+  .appli {
+    border: 1px solid var(--ligne);
+    padding: 6px 10px;
+    color: var(--texte-2);
+    font-size: 12.5px;
+  }
+
+  .appli pre {
+    max-height: 30vh;
+    overflow: auto;
+    white-space: pre-wrap;
+    user-select: text;
+  }
+
   .fil {
     display: flex;
     flex: 1;

@@ -25,8 +25,9 @@ use tauri::{AppHandle, Manager, State};
 
 use crate::agent::chemins::Travail;
 use crate::agent::modifications::{self, Modification};
+use crate::agent::non_relus;
 use crate::agent::outils::DemandeWeb;
-use crate::agent::{self, Monde, differences, powershell};
+use crate::agent::{self, Monde, Verification, differences, powershell};
 use crate::artefacts::{self, Artefact};
 use crate::cartes::{self, Carte};
 use crate::chargement;
@@ -578,6 +579,8 @@ pub struct Accord {
     /// La commande à exécuter, quand ce n'est pas une écriture.
     commande: Option<String>,
     genre: Genre,
+    /// Les réponses proposées d'une question.
+    choix: Vec<String>,
 }
 
 /// Ce que l'accord autorise.
@@ -590,6 +593,10 @@ enum Genre {
     Linux,
     /// Une recherche ou une page : ce qui sort du PC.
     Web,
+    /// Une question de l'agent, avec ses réponses proposées.
+    Question,
+    /// La commande de vérification, quand des écritures n'ont pas été relues.
+    Verification,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -601,13 +608,19 @@ pub enum Choix {
     Non,
 }
 
-static ACCORD: Mutex<Option<(Accord, Sender<Choix>)>> = Mutex::new(None);
+/// Ce que l'utilisateur renvoie : un choix d'accord, ou la réponse à une question.
+enum Retour {
+    Choix(Choix),
+    Texte(String),
+}
+
+static ACCORD: Mutex<Option<(Accord, Sender<Retour>)>> = Mutex::new(None);
 static TOUJOURS: Mutex<BTreeSet<u64>> = Mutex::new(BTreeSet::new());
 /// Les conversations où « Toujours ici » a été donné pour le web, jusqu'à la fermeture.
 static TOUJOURS_WEB: Mutex<BTreeSet<u64>> = Mutex::new(BTreeSet::new());
 static NUMERO_ACCORD: AtomicU64 = AtomicU64::new(1);
 
-fn accord() -> MutexGuard<'static, Option<(Accord, Sender<Choix>)>> {
+fn accord() -> MutexGuard<'static, Option<(Accord, Sender<Retour>)>> {
     ACCORD.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
@@ -630,6 +643,10 @@ struct Reel<'a> {
     /// Les instructions permanentes, lues avec les presets.
     instructions: String,
     reglages: ReglagesAgent,
+    contexte: u64,
+    /// La commande de vérification de la conversation.
+    verification: Option<String>,
+    dossier_travail: Option<PathBuf>,
 }
 
 impl Reel<'_> {
@@ -642,6 +659,22 @@ impl Reel<'_> {
         commande: Option<String>,
         genre: Genre,
     ) -> Choix {
+        match self.attendre(nom, nouveau, lignes, commande, genre, Vec::new()) {
+            Some(Retour::Choix(choix)) => choix,
+            _ => Choix::Non,
+        }
+    }
+
+    /// Montre la demande et attend ; `None` si l'utilisateur arrête.
+    fn attendre(
+        &self,
+        nom: &str,
+        nouveau: bool,
+        lignes: Vec<differences::Ligne>,
+        commande: Option<String>,
+        genre: Genre,
+        choix: Vec<String>,
+    ) -> Option<Retour> {
         let (envoyer, recevoir) = channel();
         let demande = Accord {
             numero: NUMERO_ACCORD.fetch_add(1, Ordering::SeqCst),
@@ -651,18 +684,19 @@ impl Reel<'_> {
             lignes,
             commande,
             genre,
+            choix,
         };
         *accord() = Some((demande, envoyer));
         let _ = self.canal.send(Morceau::Accord);
-        let choix = loop {
+        let retour = loop {
             match recevoir.recv_timeout(Duration::from_millis(200)) {
-                Ok(choix) => break choix,
+                Ok(retour) => break Some(retour),
                 Err(RecvTimeoutError::Timeout) if !ARRET.load(Ordering::SeqCst) => {}
-                Err(_) => break Choix::Non,
+                Err(_) => break None,
             }
         };
         *accord() = None;
-        choix
+        retour
     }
 }
 
@@ -682,6 +716,7 @@ impl Monde for Reel<'_> {
 
     fn accepter(&mut self, nom: &str, avant: Option<&str>, apres: &str) -> bool {
         if toujours().contains(&self.conversation) {
+            self.ecrit_sans_regard();
             return true;
         }
         let choix = self.attendre_accord(
@@ -714,6 +749,86 @@ impl Monde for Reel<'_> {
 
     fn instructions(&self) -> &str {
         &self.instructions
+    }
+
+    fn demander(&mut self, question: &str, choix: &[String]) -> Option<String> {
+        let retour = self.attendre(question, false, Vec::new(), None, Genre::Question, choix.to_vec());
+        match retour {
+            Some(Retour::Texte(texte)) => Some(texte),
+            _ => None,
+        }
+    }
+
+    fn contexte_max(&self) -> u64 {
+        self.contexte
+    }
+
+    fn resumer(&mut self, corps: &Value) -> Result<String, String> {
+        let mut texte = String::new();
+        discussion::repondre(self.cle, corps, |morceau| {
+            if let Some(Morceau::Texte { texte: bout }) = morceau {
+                texte.push_str(&bout);
+            }
+            !ARRET.load(Ordering::SeqCst)
+        })?;
+        journal::consigner(
+            self.dossier,
+            "agent",
+            "conversation résumée : contexte presque plein",
+        );
+        Ok(texte)
+    }
+
+    fn ecrit_sans_regard(&mut self) {
+        if let Some(travail) = &self.dossier_travail
+            && let Err(e) = non_relus::marquer(self.dossier, travail)
+        {
+            journal::consigner(
+                self.dossier,
+                "agent",
+                &format!("marque « non relu » perdue : {e}"),
+            );
+            // Sans la marque, on ne lancera plus rien automatiquement pour ce message.
+            self.verification = None;
+        }
+    }
+
+    fn verifier(&mut self) -> Option<Verification> {
+        let commande = self.verification.clone()?;
+        let dossier = self.dossier_travail.clone()?;
+        // La commande est la tienne, mais elle exécute ce qui est dans le dossier : du code que tu n'as pas relu
+        // ne se lance pas sans toi.
+        if non_relus::a_relire(self.dossier, &dossier) {
+            let choix = self.attendre_accord(
+                "Vérification",
+                false,
+                Vec::new(),
+                Some(commande.clone()),
+                Genre::Verification,
+            );
+            if choix != Choix::Oui || non_relus::relu(self.dossier, &dossier).is_err() {
+                return None;
+            }
+        }
+        let sortie = powershell::executer(&commande, &dossier, self.reglages.delai(), || {
+            ARRET.load(Ordering::SeqCst)
+        })
+        .unwrap_or_else(|e| e);
+        let reussie = sortie.ends_with("[code de sortie 0]");
+        journal::consigner(
+            self.dossier,
+            "agent",
+            if reussie {
+                "vérification réussie"
+            } else {
+                "vérification en échec"
+            },
+        );
+        Some(Verification {
+            commande,
+            reussie,
+            sortie,
+        })
     }
 
     fn artefacts(&self) -> bool {
@@ -875,11 +990,13 @@ fn repondre_et_garder(
         avec_web: choix_linux(dossier).proposer_recherche && web::etat() == Recherche::Prete,
         instructions: presets::lire(dossier)?.instructions,
         reglages: reglages_agent::lire(dossier),
+        contexte: etat_modele().map_or(0, |m| u64::from(m.contexte)),
+        verification: None,
+        dossier_travail: travail.as_ref().map(|t| t.racine().to_path_buf()),
     };
-    let nom_carte = conversations::lister(dossier)?
-        .into_iter()
-        .find(|c| c.id == id)
-        .and_then(|c| c.agent);
+    let conversation = conversations::lister(dossier)?.into_iter().find(|c| c.id == id);
+    monde.verification = conversation.as_ref().and_then(|c| c.verification.clone());
+    let nom_carte = conversation.and_then(|c| c.agent);
     agent::derouler(
         &mut monde,
         fil,
@@ -930,7 +1047,7 @@ pub fn repondre_accord(numero: u64, choix: Choix) {
         && demande.numero == numero
     {
         // La boucle a pu s'arrêter entre-temps : il n'y a alors plus personne à prévenir.
-        let _ = envoyer.send(choix);
+        let _ = envoyer.send(Retour::Choix(choix));
     }
 }
 
@@ -1428,4 +1545,15 @@ pub fn oublier_accords() {
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
         .clear();
+}
+
+#[tauri::command]
+pub fn repondre_question(numero: u64, reponse: String) {
+    if let Some((demande, envoyer)) = accord().as_ref()
+        && demande.numero == numero
+    {
+        let reponse: String = reponse.trim().chars().take(2_000).collect();
+        // La boucle a pu s'arrêter entre-temps : il n'y a alors plus personne à prévenir.
+        let _ = envoyer.send(Retour::Texte(reponse));
+    }
 }

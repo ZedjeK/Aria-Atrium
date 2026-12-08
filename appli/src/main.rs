@@ -102,7 +102,8 @@ fn main() {
             commandes::supprimer_carte,
             commandes::lire_reglages_agent,
             commandes::enregistrer_reglages_agent,
-            commandes::oublier_accords
+            commandes::oublier_accords,
+            commandes::repondre_question
         ],
     );
     // La 0.27 range ses données dans le `data\` du même dossier : le socle le copie avant la reprise, une seule fois.

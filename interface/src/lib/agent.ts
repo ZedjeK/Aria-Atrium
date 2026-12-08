@@ -36,6 +36,7 @@ export function resumeAppel(appel: Appel): string {
     lire_page: `${appel.refuse ? 'Voulait lire' : 'A lu'} la page ${texte(a['adresse']).slice(0, 80)}`,
     charger_competence: `A chargé la compétence /${texte(a['nom']).replace(/^\//, '')}`,
     creer_artefact: `A fabriqué l'artefact « ${texte(a['titre'])} »`,
+    poser_question: `T’a demandé : ${texte(a['question'])}`,
     linux_deposer: `A copié ${chemin} dans Linux`,
     linux_rapporter: `${appel.refuse ? 'Voulait rapporter' : 'A rapporté'} ${chemin} de Linux`,
   };

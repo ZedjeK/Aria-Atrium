@@ -19,6 +19,10 @@ const COPIES: NonZeroUsize = NonZeroUsize::new(5).unwrap();
 pub enum Role {
     User,
     Assistant,
+    /// La vérification lancée par l'appli après des écritures.
+    Verification,
+    /// Le résumé qui remplace, pour le modèle, tout ce qui le précède.
+    Resume,
 }
 
 /// Un outil demandé par le modèle, et ce qu'il a donné.
@@ -94,7 +98,7 @@ pub fn reecrire(dossier: &Dossier, id: u64, messages: Vec<Message>) -> Result<()
 
 /// Le fil sans la dernière réponse.
 pub fn sans_derniere_reponse(mut messages: Vec<Message>) -> Vec<Message> {
-    while messages.last().is_some_and(|m| m.role == Role::Assistant) {
+    while messages.last().is_some_and(|m| m.role != Role::User) {
         messages.pop();
     }
     messages

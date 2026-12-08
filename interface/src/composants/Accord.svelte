@@ -5,11 +5,15 @@
 <script lang="ts">
   import { Bouton, Panneau } from 'aria-interface';
   import type { Accord as Attente } from '../api';
-  import { chat, repondre } from '../lib/chat.svelte';
+  import { chat, repondre, repondreALaQuestion } from '../lib/chat.svelte';
 
   const accord = $derived(chat.accord && chat.accord.conversation === chat.id ? chat.accord : null);
 
+  let autre = $state('');
+
   function titre(a: Attente): string {
+    if (a.genre === 'question') return a.nom;
+    if (a.genre === 'verification') return 'Lancer la vérification ?';
     if (a.genre === 'web') return a.nom === 'Page' ? 'Lire cette page sur Internet ?' : 'Chercher ceci sur le web ?';
     if (a.genre === 'linux') return 'Exécuter cette commande dans le Linux, avec le réseau ?';
     if (a.genre === 'powershell') return 'Exécuter cette commande PowerShell ?';
@@ -22,7 +26,23 @@
     titre={titre(accord)}
     accentue
   >
-    {#if accord.commande !== null}
+    {#if accord.genre === 'question'}
+      <div class="choix">
+        {#each accord.choix as choix (choix)}
+          <Bouton petit onclick={() => void repondreALaQuestion(choix)}>{choix}</Bouton>
+        {/each}
+      </div>
+      <form
+        class="autre"
+        onsubmit={(e) => {
+          e.preventDefault();
+          void repondreALaQuestion(autre);
+          autre = '';
+        }}
+      >
+        <input aria-label="Autre réponse" placeholder="Autre réponse, puis Entrée" bind:value={autre} />
+      </form>
+    {:else if accord.commande !== null}
       <pre class="differences commande">{accord.commande}</pre>
     {:else}
       <pre class="differences">{#each accord.lignes as ligne, i (i)}<span
@@ -31,7 +51,9 @@
 </span>{/each}</pre>
     {/if}
     <div class="actions">
-      {#if accord.genre === 'web'}
+      {#if accord.genre === 'question'}
+        <span>L'agent attend ta réponse ; « Arrêter » met fin à la demande.</span>
+      {:else if accord.genre === 'web'}
         <span>
           Ce texte sortira de ton PC. « Toujours ici » laisse passer les suivants de cette conversation, sans les montrer.
         </span>
@@ -40,7 +62,9 @@
         <Bouton genre="principal" petit onclick={() => void repondre('oui')}>Envoyer</Bouton>
       {:else if accord.commande !== null}
         <span>
-          {accord.genre === 'linux'
+          {accord.genre === 'verification'
+            ? 'Des écritures sont parties sans que tu les voies : cette commande exécuterait ce code.'
+            : accord.genre === 'linux'
             ? 'Avec le réseau, elle et ce qu\'elle lance peuvent envoyer sur Internet ce qui est dans le Linux.'
             : "Lis-la : une commande peut agir hors du dossier de travail, et ne s'annule pas."}
         </span>
@@ -57,6 +81,22 @@
 {/if}
 
 <style>
+  .choix {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .autre input {
+    width: 100%;
+    margin-top: 10px;
+    border: 1px solid var(--ligne);
+    padding: 6px 8px;
+    background: var(--fond);
+    color: var(--texte);
+    font: inherit;
+  }
+
   .differences {
     max-height: 32vh;
     margin: 0;
