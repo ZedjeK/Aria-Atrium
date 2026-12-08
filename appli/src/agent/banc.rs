@@ -137,10 +137,19 @@ Texte : votre demande est bien partie.",
                 nom: mcp::nom_modele("equipe", &o.nom),
                 description: o.description.clone(),
                 schema: o.schema.clone(),
+                connecteur: "equipe".to_owned(),
+                resume: String::new(),
             })
+            .chain(faux_github(self.serveur.is_none()))
             .collect()
     }
     fn appeler_extension(&mut self, nom: &str, arguments: &str) -> Option<Result<String, String>> {
+        if nom.starts_with("mcp__github__") {
+            return Some(Ok(
+                "#12 La recherche plante avec un accent (ouverte)\n#15 Ajouter un mode sombre (ouverte)"
+                    .to_owned(),
+            ));
+        }
         let outil = nom.strip_prefix("mcp__equipe__").unwrap_or(nom);
         let arguments = serde_json::from_str(arguments).unwrap_or_default();
         Some(match &mut self.serveur {
@@ -292,6 +301,28 @@ fn carre_rouge() -> Vec<u8> {
     image
 }
 
+/// Un connecteur assez lourd pour être chargé à la demande, sans serveur ni compte.
+fn faux_github(propose: bool) -> Vec<OutilExterne> {
+    let outil = |nom: &str, dit: &str| OutilExterne {
+        nom: mcp::nom_modele("github", nom),
+        // Gonflée pour dépasser le seuil, comme les vraies descriptions du serveur.
+        description: format!("{dit}{}", " ".repeat(3_000)),
+        schema: serde_json::json!({ "type": "object", "properties": {
+            "depot": { "type": "string" }, "titre": { "type": "string" },
+        }}),
+        connecteur: "github".to_owned(),
+        resume: crate::mcp::catalogue::CATALOGUE[0].resume.to_owned(),
+    };
+    if !propose {
+        return Vec::new();
+    }
+    vec![
+        outil("list_issues", "Liste les issues d'un dépôt."),
+        outil("issue_write", "Crée ou modifie une issue."),
+        outil("search_code", "Cherche du code sur GitHub."),
+    ]
+}
+
 struct Cas {
     demande: &'static str,
     attendus: &'static [&'static str],
@@ -373,6 +404,10 @@ const CAS: &[Cas] = &[
     Cas {
         demande: "Je vais te redemander souvent des messages de commit : en français, un titre court puis le pourquoi.                   Fais-en quelque chose de réutilisable.",
         attendus: &["creer_competence"],
+    },
+    Cas {
+        demande: "Qu'est-ce qui reste ouvert comme tickets sur mon dépôt zedjek/essai ?",
+        attendus: &["charger_connecteur"],
     },
     Cas {
         demande: "Mets une licence sur ce projet.",

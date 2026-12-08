@@ -2,6 +2,7 @@
 //! données ; leurs variables (jetons) sont chiffrées dans `secrets\`. Un serveur est un programme lancé avec les droits
 //! de l'utilisateur : il reste éteint tant qu'il ne l'a pas activé, et ses appels attendent un accord.
 
+pub mod catalogue;
 pub mod commandes;
 pub mod connexion;
 
@@ -54,6 +55,9 @@ pub struct Serveur {
     /// Le réglage de chaque outil, s'il n'est pas « demander ».
     #[serde(default)]
     pub modes: BTreeMap<String, Mode>,
+    /// Ce qu'il sait faire, donné au modèle pour qu'il le charge au bon moment ; vide pour un ajout à la main.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub description: String,
 }
 
 pub type Serveurs = BTreeMap<String, Serveur>;
@@ -259,8 +263,13 @@ pub fn regler(dossier: &Dossier, nom: &str, outil: &str, mode: Mode) -> Result<(
 pub fn retirer(dossier: &Dossier, nom: &str) -> Result<(), String> {
     fermer(nom);
     let mut serveurs = lire(dossier)?;
-    if serveurs.remove(nom).is_none() {
+    let Some(retire) = serveurs.remove(nom) else {
         return Err("ce serveur n'existe plus".to_owned());
+    };
+    // Un connecteur téléchargé par l'appli repart avec son programme. Resté ouvert, il sera réécrit au prochain ajout.
+    let telecharges = catalogue::racine(dossier);
+    if Path::new(&retire.commande).starts_with(&telecharges) {
+        let _ = fs::remove_dir_all(telecharges.join(nom_propre(nom)));
     }
     Coffre::du_dossier(dossier, &Dpapi)
         .supprimer(&secret(nom))

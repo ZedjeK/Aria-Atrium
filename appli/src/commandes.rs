@@ -764,6 +764,7 @@ struct Extension {
     /// Le nom donné au modèle.
     nom: String,
     serveur: String,
+    resume: String,
     outil: mcp::connexion::Outil,
     mode: mcp::Mode,
 }
@@ -798,6 +799,7 @@ fn extensions_actives(dossier: &Dossier) -> Vec<Extension> {
                 outils.push(Extension {
                     nom: au_modele,
                     serveur: nom.clone(),
+                    resume: serveur.description.clone(),
                     outil,
                     mode,
                 });
@@ -1199,6 +1201,8 @@ impl Monde for Reel<'_> {
                 nom: e.nom.clone(),
                 description: e.outil.description.clone(),
                 schema: e.outil.schema.clone(),
+                connecteur: e.serveur.clone(),
+                resume: e.resume.clone(),
             })
             .collect()
     }

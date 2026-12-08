@@ -2,12 +2,14 @@
 
 use std::sync::{Mutex, PoisonError};
 
-use aria_coeur::fenetre::Etat;
+use aria_coeur::fenetre::{Etat, taches};
 use aria_coeur::journal;
 use serde::Serialize;
-use tauri::State;
+use tauri::{AppHandle, State};
 
+use super::catalogue::{self, CATALOGUE};
 use super::{Mode, Propose};
+use crate::liens;
 
 /// Un seul changement de la liste à la fois.
 static VERROU: Mutex<()> = Mutex::new(());
@@ -20,6 +22,22 @@ pub struct ExtensionMontree {
     /// Les noms des variables ; leurs valeurs ne sortent pas du coffre.
     variables: Vec<String>,
     actif: bool,
+}
+
+/// Un connecteur du catalogue, tel qu'on le montre avant de l'ajouter.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ConnecteurMontre {
+    id: &'static str,
+    nom: &'static str,
+    editeur: &'static str,
+    quoi: &'static str,
+    version: &'static str,
+    /// D'où il sera téléchargé, et combien d'octets.
+    source: &'static str,
+    taille: u64,
+    aide_jeton: &'static str,
+    ajoute: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -54,6 +72,58 @@ fn montrees(etat: &Etat) -> Result<Vec<ExtensionMontree>, String> {
             actif: s.actif,
         })
         .collect())
+}
+
+#[tauri::command(async)]
+pub fn catalogue_connecteurs(etat: State<'_, Etat>) -> Result<Vec<ConnecteurMontre>, String> {
+    let branches = super::lire(&etat.dossier)?;
+    Ok(CATALOGUE
+        .iter()
+        .map(|c| ConnecteurMontre {
+            id: c.id,
+            nom: c.nom,
+            editeur: c.editeur,
+            quoi: c.quoi,
+            version: c.version,
+            source: c.adresse,
+            taille: c.taille,
+            aide_jeton: c.aide_jeton,
+            ajoute: branches.contains_key(c.id),
+        })
+        .collect())
+}
+
+/// Télécharge, vérifie et branche un connecteur du catalogue, avec le jeton que l'utilisateur a créé.
+#[tauri::command(async)]
+pub fn installer_connecteur(
+    app: AppHandle,
+    etat: State<'_, Etat>,
+    id: String,
+    jeton: String,
+) -> Result<(), String> {
+    let _verrou = VERROU.lock().unwrap_or_else(PoisonError::into_inner);
+    let connecteur = catalogue::trouver(&id)?;
+    let tache = taches::commencer(&app, "Ajout du connecteur");
+    let resultat = catalogue::installer(
+        &etat.dossier,
+        &id,
+        &jeton,
+        |recu, total| tache.avancer(Some(recu as f64 / total.max(1) as f64), connecteur.nom),
+        || tache.annulee(),
+    );
+    let bilan = match &resultat {
+        Ok(()) => format!("connecteur {} {} ajouté", connecteur.id, connecteur.version),
+        Err(e) => format!("connecteur {} non ajouté : {e}", connecteur.id),
+    };
+    journal::consigner(&etat.dossier, "extension", &bilan);
+    tache.finir(resultat.clone().map(|()| bilan));
+    resultat
+}
+
+/// Ouvre la page où l'utilisateur crée le jeton d'un connecteur.
+#[tauri::command(async)]
+pub fn ouvrir_page_jeton(id: String) -> Result<(), String> {
+    liens::ouvrir(catalogue::trouver(&id)?.page_jeton)
 }
 
 #[tauri::command(async)]

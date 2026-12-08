@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-catalogue-connecteurs"
+description = "Enables the catalogue_connecteurs command without any pre-configured scope."
+commands.allow = ["catalogue_connecteurs"]
+
+[[permission]]
+identifier = "deny-catalogue-connecteurs"
+description = "Denies the catalogue_connecteurs command without any pre-configured scope."
+commands.deny = ["catalogue_connecteurs"]

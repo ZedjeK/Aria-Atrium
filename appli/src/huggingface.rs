@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 use ureq::Agent;
 
 use crate::decouvrir;
+use crate::liens;
 
 const SITE: &str = "https://huggingface.co";
 const SECRET: &str = "huggingface";
@@ -197,7 +198,6 @@ pub fn adresse_directe(adresse: &str, jeton: &str) -> Result<Direct, Refus> {
 }
 
 /// Ouvre une page de Hugging Face dans le navigateur de l'utilisateur.
-#[allow(unsafe_code)]
 pub fn ouvrir_page(adresse: &str) -> Result<(), String> {
     if !adresse
         .strip_prefix(SITE)
@@ -205,30 +205,7 @@ pub fn ouvrir_page(adresse: &str) -> Result<(), String> {
     {
         return Err("adresse refusée".to_owned());
     }
-    #[cfg(windows)]
-    {
-        use windows::Win32::UI::Shell::ShellExecuteW;
-        use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
-        use windows::core::{PCWSTR, w};
-
-        let page: Vec<u16> = adresse.encode_utf16().chain([0]).collect();
-        // SAFETY : les chaînes finissent par un zéro et vivent pendant l'appel.
-        let code = unsafe {
-            ShellExecuteW(
-                None,
-                w!("open"),
-                PCWSTR(page.as_ptr()),
-                PCWSTR::null(),
-                PCWSTR::null(),
-                SW_SHOWNORMAL,
-            )
-        };
-        // Au-delà de 32, c'est parti.
-        if code.0 as isize <= 32 {
-            return Err(format!("impossible d'ouvrir le navigateur : va sur {adresse}"));
-        }
-    }
-    Ok(())
+    liens::ouvrir(adresse)
 }
 
 #[cfg(test)]

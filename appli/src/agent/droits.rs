@@ -84,6 +84,7 @@ impl Droits {
             "creer_artefact" => self.artefacts,
             "charger_competence" => self.competences,
             "creer_competence" => self.creation,
+            super::connecteurs::CHARGER => self.extensions,
             "git_etat" | "github_ci" => self.github,
             "git_branche" | "git_commit" | "github_pr" | "github_fusionner" => self.github && self.ecrire,
             // Demander n'abîme rien : permis dès que l'assistant principal a un outil.

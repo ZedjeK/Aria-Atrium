@@ -494,6 +494,28 @@ export interface OutilExtension {
 
 export const listerExtensions = (): Promise<Extension[]> => invoke<Extension[]>('lister_extensions');
 
+/** Un connecteur du catalogue (appli\src\mcp\catalogue.rs). */
+export interface Connecteur {
+  id: string;
+  nom: string;
+  editeur: string;
+  quoi: string;
+  version: string;
+  /** D'où il sera téléchargé, et combien d'octets. */
+  source: string;
+  taille: number;
+  aideJeton: string;
+  ajoute: boolean;
+}
+
+export const catalogueConnecteurs = (): Promise<Connecteur[]> => invoke<Connecteur[]>('catalogue_connecteurs');
+
+export const installerConnecteur = (id: string, jeton: string): Promise<void> =>
+  invoke<void>('installer_connecteur', { id, jeton });
+
+/** Ouvre dans le navigateur la page où créer le jeton d'un connecteur. */
+export const ouvrirPageJeton = (id: string): Promise<void> => invoke<void>('ouvrir_page_jeton', { id });
+
 /** Ce qu'une configuration collée ajouterait, sans rien lancer. */
 export const apercuExtensions = (texte: string): Promise<Extension[]> =>
   invoke<Extension[]>('apercu_extensions', { texte });
