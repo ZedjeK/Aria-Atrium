@@ -500,11 +500,12 @@ export interface Connecteur {
   nom: string;
   editeur: string;
   quoi: string;
+  prerequis: string;
   version: string;
-  /** D'où il sera téléchargé, et combien d'octets. */
-  source: string;
-  taille: number;
-  aideJeton: string;
+  /** Ce qui sera pris sur Internet ; `taille` en octets, un ordre de grandeur si elle n'est pas exacte. */
+  telechargements: { quoi: string; adresse: string; taille: number; exacte: boolean }[];
+  /** S'il faut un jeton, comment le créer. */
+  aideJeton: string | null;
   ajoute: boolean;
 }
 

@@ -27,6 +27,7 @@ use self::outils::{Action, DemandeFond, DemandeNav, DemandeWeb, NouvelleCompeten
 use crate::competences::{self, Competence};
 use crate::discussion::{self, Morceau};
 use crate::messages::{Appel, Message, Role};
+use crate::pieces::Piece;
 use crate::presets::Preset;
 
 const REFUS_COMMANDE: &str = "L'utilisateur a refusé cette commande. Ne la retente pas sans lui demander.";
@@ -190,6 +191,10 @@ pub trait Monde {
     /// Montre la compétence rédigée et l'enregistre après accord ; `None` : refusée.
     fn creer_competence(&mut self, _nouvelle: &NouvelleCompetence) -> Option<Result<(), String>> {
         Some(Err("pas de compétences ici".to_owned()))
+    }
+    /// Les images rendues par les outils depuis le dernier appel de cette méthode, pour un modèle qui voit.
+    fn images_recues(&mut self) -> Vec<Piece> {
+        Vec::new()
     }
     /// Les outils des extensions actives.
     fn extensions(&self) -> Vec<OutilExterne> {
@@ -865,7 +870,7 @@ pub fn derouler<M: Monde + Send>(
             reflexion: (!reponse.reflexion.is_empty()).then_some(reponse.reflexion),
             date: monde.maintenant(),
             appels,
-            pieces: Vec::new(),
+            pieces: monde.images_recues(),
         });
         monde.garder(&fil)?;
         resultat?;

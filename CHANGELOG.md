@@ -43,7 +43,8 @@ sont dans `docs/releases/`.
 - Une fiche par modèle : contexte, réponses et options de llama.cpp commentées. Elle remplace les presets.
 - Supprimer un modèle : ses fichiers partent à la Corbeille de Windows.
 - Extensions : serveurs MCP locaux, jetons chiffrés, accord par outil.
-- Catalogue de connecteurs (GitHub), version figée et empreinte vérifiée ; outils chargés à la demande.
+- Catalogue de connecteurs (GitHub, Blender), versions figées et empreintes vérifiées ; outils chargés à la demande.
+- Les images renvoyées par un outil sont montrées à un modèle qui voit.
 - Onglet « Terminal » : un vrai PowerShell dans le dossier de la conversation, et un bouton « PowerShell admin ».
 - Commandes en arrière-plan (onglet « Arrière-plan »), et sortie des commandes affichée au fil de l'eau.
 - Navigateur piloté (éteint d'office) : formulaires, accords avant d'envoyer ou de payer, CAPTCHA à ta main, réseau

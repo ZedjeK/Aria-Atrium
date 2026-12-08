@@ -242,10 +242,16 @@ modèle. Les serveurs distants ne sont pas encore pris en charge.
 
 - La configuration « mcpServers » habituelle se colle ; la ligne exacte qui sera lancée est montrée avant l'ajout. Un
   serveur ajouté ainsi arrive éteint. Seul l'utilisateur ajoute un serveur : le modèle n'a aucun outil pour le faire.
-- **Catalogue** (`appli/src/mcp/catalogue.rs`) : un connecteur figé à une version, téléchargé avec taille et SHA-256
-  vérifiés dans `connecteurs\` du dossier de données, ajouté actif avec le jeton que l'utilisateur a créé, et supprimé
-  avec son programme. Aujourd'hui : le serveur officiel de GitHub 2.3.0. Ses outils qui doubleraient les garde-fous de
-  l'agent livreur (branches, envois, demandes et fusions) sont éteints d'office.
+- **Catalogue** (`appli/src/mcp/catalogue.rs`) : des connecteurs figés, rangés dans `connecteurs\` du dossier de
+  données, ajoutés actifs et supprimés avec leurs fichiers.
+  - **GitHub** 2.3.0 (officiel) : une archive, taille et SHA-256 vérifiés, avec le jeton que l'utilisateur a créé. Les
+    outils qui doubleraient les garde-fous de l'agent livreur (branches, envois, demandes et fusions) sont éteints.
+  - **Blender** 1.0.3 (officiel, Blender Lab) : `uv` 0.13.13 (SHA-256), les sources prises par Git à un commit précis,
+    et un environnement Python à part avec des bibliothèques à empreintes (`mcp/blender/bibliotheques.txt`, paquets
+    prêts seulement). Demande Git, Python 3.10 à 3.13 et le module « MCP » dans Blender 5.1 ou plus. Les outils qui
+    lancent un autre Blender sont éteints. `execute_blender_code` exécute tout Python : il reste sur « Demander ».
+- **Images** : jusqu'à deux images rendues par un outil (10 Mo au plus, reconnues à leurs octets) sont gardées avec la
+  conversation et montrées à un modèle qui voit, dans un message à part.
 - **À la demande** : au-delà de 8 000 caractères de descriptions, le modèle ne reçoit que la liste des connecteurs et
   charge celui qu'il lui faut avec `charger_connecteur`. Le serveur GitHub entier en pèse environ 50 000.
 - La liste est dans `extensions.json` ; les variables (`env`, les jetons) sont chiffrées par DPAPI dans `secrets\`. Les
@@ -412,6 +418,7 @@ La 0.27 range tout dans le même dossier, `%USERPROFILE%\.Aria-Pilote`, code com
 | Ce que l'agent demande (depuis le Linux) | Une commande qui veut Internet | Après ton accord, commande par commande |
 | Les sites ouverts dans le navigateur piloté | Agir sur une page à la demande de l'utilisateur | Après accord par site |
 | `github.com` et son serveur de fichiers | Télécharger un connecteur du catalogue | Sur « Télécharger et ajouter » |
+| `projects.blender.org` (par Git), `github.com` (`uv`), `pypi.org` et ses serveurs de fichiers | Installer le connecteur Blender | Sur « Télécharger et ajouter » |
 | `api.github.com`, par le connecteur GitHub et avec son jeton | Ce que les outils du connecteur demandent | À chaque appel accepté |
 | Ce que fait chaque extension | Un serveur MCP est un programme à part : il se connecte où il veut | Quand tu l'as activé ; chaque appel d'outil selon son réglage |
 

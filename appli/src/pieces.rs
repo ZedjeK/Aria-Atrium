@@ -43,6 +43,63 @@ fn dossier_des_pieces(dossier: &Dossier, conversation: u64) -> PathBuf {
         .join("pieces")
 }
 
+/// Une image reçue en base64 d'un outil : décodée, et gardée seulement si c'en est une, de taille raisonnable.
+pub fn image_recue(texte: &str) -> Option<Vec<u8>> {
+    if texte.len() as u64 > IMAGE_MAX / 3 * 4 + 4 {
+        return None;
+    }
+    let octets = debase64(texte)?;
+    type_image(&octets).map(|_| octets)
+}
+
+fn debase64(texte: &str) -> Option<Vec<u8>> {
+    let mut octets = Vec::with_capacity(texte.len() / 4 * 3);
+    let (mut tampon, mut bits) = (0u32, 0u32);
+    for c in texte.bytes().filter(|c| !c.is_ascii_whitespace()) {
+        let valeur = match c {
+            b'A'..=b'Z' => c - b'A',
+            b'a'..=b'z' => c - b'a' + 26,
+            b'0'..=b'9' => c - b'0' + 52,
+            b'+' => 62,
+            b'/' => 63,
+            b'=' => break,
+            _ => return None,
+        };
+        tampon = (tampon << 6) | u32::from(valeur);
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            octets.push(u8::try_from(tampon >> bits).ok()?);
+            tampon &= (1 << bits) - 1;
+        }
+    }
+    Some(octets)
+}
+
+/// Range une image rendue par un outil avec les pièces de la conversation, prête à partir au modèle.
+pub fn garder_image(
+    dossier: &Dossier,
+    conversation: u64,
+    nom: &str,
+    octets: &[u8],
+    date: u64,
+) -> Result<Piece, String> {
+    let genre = type_image(octets).ok_or_else(|| "ce n'est pas une image".to_owned())?;
+    let base = dossier_des_pieces(dossier, conversation);
+    fs::create_dir_all(&base).map_err(|e| format!("{} : {e}", base.display()))?;
+    // Des chiffres et un tiret seulement, comme les autres pièces : `charger` refuse tout autre nom. La taille évite
+    // d'écraser une autre image du même instant.
+    let fichier = format!("{date}-{}", octets.len());
+    ecrire_entier(&base.join(&fichier), octets).map_err(|e| e.to_string())?;
+    Ok(Piece {
+        nom: nom.to_owned(),
+        genre: Genre::Image,
+        fichier,
+        taille: octets.len() as u64,
+        donnees: Some(format!("data:{genre};base64,{}", base64(octets))),
+    })
+}
+
 /// Le type d'une image d'après ses premiers octets : l'extension ne suffit pas.
 fn type_image(octets: &[u8]) -> Option<&'static str> {
     match octets {
@@ -164,6 +221,30 @@ mod tests {
             appels: Vec::new(),
             pieces,
         }]
+    }
+
+    #[test]
+    fn seule_une_vraie_image_rendue_par_un_outil_est_gardee() {
+        // « ‰PNG » puis deux octets, et la même chose en texte ordinaire.
+        let png = image_recue("iVBORwEC").unwrap();
+        assert_eq!(png, [0x89, b'P', b'N', b'G', 1, 2]);
+        assert!(image_recue("Ym9uam91cg==").is_none());
+        assert!(image_recue("pas du base64 !").is_none());
+        let temp = tempfile::tempdir().unwrap();
+        let dossier = Dossier::a(temp.path());
+        let piece = garder_image(&dossier, 3, "mcp__blender__capture", &png, 7).unwrap();
+        assert_eq!(piece.donnees.as_deref(), Some("data:image/png;base64,iVBORwEC"));
+        let mut messages = fil(vec![Piece {
+            donnees: None,
+            ..piece
+        }]);
+        charger(&dossier, 3, &mut messages, true);
+        assert!(
+            messages[0].pieces[0]
+                .donnees
+                .as_deref()
+                .is_some_and(|d| d.starts_with("data:image/png"))
+        );
     }
 
     #[test]
