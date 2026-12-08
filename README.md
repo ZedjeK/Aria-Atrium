@@ -11,19 +11,19 @@
 ## Ce qu'il fait
 
 Refonte en cours sur le socle commun des applis Aria. Cette branche ouvre la fenêtre, s'installe, se met à jour,
-et a ses pages Journal et Paramètres. Tu peux créer des conversations et les classer (épingler, ranger en sections,
-renommer, archiver, chercher). La page « Modèles » installe et met à jour les deux moteurs (llama.cpp et le fork de
+et a ses pages Journal et Paramètres. Tu peux créer des conversations et les classer (épingler, ranger en sections en les
+glissant, renommer, archiver, supprimer, chercher). La page « Réglages » installe et met à jour les deux moteurs (llama.cpp et le fork de
 PrismML), liste tes modèles GGUF là où ils sont et te laisse ajouter un dossier. Tu peux charger un modèle et discuter
 avec lui : réponse au fil de l'eau, réflexion repliée, trois presets. Au premier lancement, elle reprend de la 0.27 tes
 conversations, tes presets, ton modèle par défaut et le contexte réglé par modèle, depuis une copie ; la 0.27 n'est pas
 modifiée. Donne à une conversation un dossier de travail : le modèle y lit et y cherche, montre les différences avant
 d'écrire, n'écrit qu'après ton accord, et chaque écriture s'annule. Il peut aussi proposer des commandes PowerShell, exécutées
-une à une avec ton accord. La page « Linux isolé » lui donne une Debian à part, dans WSL, où il essaie du code sans
+une à une avec ton accord. L'onglet « Linux isolé » des Réglages lui donne une Debian à part, dans WSL, où il essaie du code sans
 toucher à Windows : sans accord tant qu'il n'a pas besoin d'Internet. Elle y installe aussi, si tu veux, la
 recherche web (SearXNG) : le modèle cherche et lit des pages, et tu vois chaque requête avant qu'elle parte. La page
 « Compétences » garde tes méthodes au format SKILL.md : le modèle charge la bonne, ou « /nom » l'impose. Il peut aussi
-fabriquer des pages (maquettes, schémas, petits outils), montrées à côté de la conversation. La page « Réglages »
-ajuste le chargement de chaque modèle, tes presets et tes instructions permanentes. « Découvrir » cherche des modèles
+fabriquer des pages (maquettes, schémas, petits outils), montrées à côté de la conversation. « Réglages »
+ajuste aussi le chargement de chaque modèle, tes presets et tes instructions permanentes. « Découvrir » cherche des modèles
 sur Hugging Face et les télécharge. Des cartes d'agent règlent qui travaille et avec quels droits (lecture seule,
 demande avant d'agir, écritures libres), et « Plan d'abord » le fait proposer avant de changer quoi que ce soit.
 Il peut te poser une question à boutons, relancer ta commande de test après ses écritures, et résume la conversation
@@ -207,8 +207,8 @@ l'empreinte vérifiée est celle que GitHub annonce : elle prouve que le téléc
 est saine. Les anciennes versions restent sur le disque, dans `%USERPROFILE%\.Aria\moteurs`.
 
 Si tu viens de la 0.27 : son dossier est aussi celui de cette version. Dans « Désinstaller », effacer les données
-effacerait donc aussi la 0.27 et les modèles qu'elle contient. Range d'abord tes modèles dans le dossier commun (page
-« Modèles ») : il n'est jamais effacé.
+effacerait donc aussi la 0.27 et les modèles qu'elle contient. Range d'abord tes modèles dans le dossier commun (« Réglages »,
+onglet « Modèles ») : il n'est jamais effacé.
 
 Mises à jour : l'empreinte SHA-256 vérifie que le téléchargement est intact, pas
 d'où il vient. La provenance repose sur le compte GitHub de l'auteur, sur les

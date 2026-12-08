@@ -1,4 +1,4 @@
-// Le modèle chargé, partagé par la barre du haut, la page « Modèles », la conversation et le panneau droit.
+// Le modèle chargé, partagé par la barre du haut, l'onglet « Modèles », la conversation et le panneau droit.
 import { messageErreur } from 'aria-interface';
 import { chargerModele, dechargerModele, etatModele, listerModeles, type Modele, type ModeleCharge } from '../api';
 

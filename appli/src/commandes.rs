@@ -1236,7 +1236,7 @@ pub fn ranger_modeles(etat: State<'_, Etat>) -> Result<String, String> {
     Ok(texte)
 }
 
-/// Ce que la page « Linux isolé » montre.
+/// Ce que l'onglet « Linux isolé » montre.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EtatLinux {

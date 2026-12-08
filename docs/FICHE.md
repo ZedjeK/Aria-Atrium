@@ -83,7 +83,7 @@ corriger gardent d'abord une copie de la conversation dans `sauvegardes\` (cinq 
 
 ## Découvrir (Hugging Face)
 
-Onglet « Découvrir » de la page « Modèles » : les dépôts GGUF qui répondent aux mots, les plus téléchargés d'abord,
+Onglet « Découvrir » de la page « Réglages » : les dépôts GGUF qui répondent aux mots, les plus téléchargés d'abord,
 puis les fichiers d'un dépôt avec leur taille et s'ils tiennent sur la carte. Rien ne part avant « Chercher ».
 
 Le téléchargement va dans `%USERPROFILE%\.Aria\modeles\<auteur>\<dépôt>`, pris à un commit précis, taille et SHA-256
@@ -106,7 +106,7 @@ demande.
 
 ## Linux isolé
 
-Une Debian dans une distribution WSL « Aria-Pilote » à part, créée sur clic (page « Linux isolé ») dans
+Une Debian dans une distribution WSL « Aria-Pilote » à part, créée sur clic (« Réglages », onglet « Linux isolé ») dans
 `%USERPROFILE%\.Aria-Pilote\linux`. L'image est l'officielle de Debian, adresse, taille et SHA-256 fixés dans l'exe.
 La préparation (`appli/src/linux/preparer.sh`) coupe le montage des disques de Windows et le lancement de ses
 programmes, crée le compte `pilote` sans sudo, puis installe Python et git.
@@ -281,7 +281,7 @@ La 0.27 range tout dans le même dossier, `%USERPROFILE%\.Aria-Pilote`, code com
 - **Repris** : contexte réglé par modèle, dossiers de modèles, modèle par défaut (`config.json`), conversations (`data\conversations\`, texte et réflexion), presets (`data\presets.json`) et celui choisi d'office. Copie avant reprise : le socle copie `data\`, l'appli y ajoute `config.json`.
 - **Désinstallation** : effacer les données effacerait aussi la 0.27 et ses modèles, qui sont dans le même dossier. Le README le dit.
 - **Laissés intacts jusqu'à leur version** : personas, fiche « Toi », souvenirs, sauvegardes de l'agent, `mcp.json`, compétences et sous-agents.
-- **Modèles** : lus là où ils sont. La page « Modèles » propose de les ranger dans le dossier commun ; rien ne bouge sans accord, aucun fichier déjà là n'est remplacé, et le dossier est ajouté aux réglages de la 0.27 après une copie de son `config.json`.
+- **Modèles** : lus là où ils sont. L'onglet « Modèles » des Réglages propose de les ranger dans le dossier commun ; rien ne bouge sans accord, aucun fichier déjà là n'est remplacé, et le dossier est ajouté aux réglages de la 0.27 après une copie de son `config.json`.
 
 ## Connexions sortantes
 

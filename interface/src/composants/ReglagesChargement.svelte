@@ -72,7 +72,7 @@
 </ASavoir>
 
 {#if modele.liste.length === 0}
-  <p>Aucun modèle trouvé : voir la page « Modèles ».</p>
+  <p>Aucun modèle trouvé : voir l'onglet « Modèles ».</p>
 {:else}
   <label class="modele">
     Modèle

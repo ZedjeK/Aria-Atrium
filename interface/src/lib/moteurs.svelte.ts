@@ -1,4 +1,4 @@
-// L'état des moteurs, partagé par la barre du haut, la page « Modèles » et le panneau droit.
+// L'état des moteurs, partagé par la barre du haut, l'onglet « Moteurs » et le panneau droit.
 import { messageErreur } from 'aria-interface';
 import {
   basculerMoteur,
@@ -16,7 +16,7 @@ export const moteurs = $state({
   verification: false,
   /** Le moteur en cours d'installation. */
   installation: null as string | null,
-  /** Le dernier bilan ou la dernière erreur, montré sur la page « Modèles ». */
+  /** Le dernier bilan ou la dernière erreur, montré sur l'onglet « Moteurs ». */
   message: '',
   erreur: false,
 });

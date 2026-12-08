@@ -17,8 +17,6 @@
   import Artefacts from './pages/Artefacts.svelte';
   import Competences from './pages/Competences.svelte';
   import Conversations from './pages/Conversations.svelte';
-  import Linux from './pages/Linux.svelte';
-  import Modeles from './pages/Modeles.svelte';
   import Reglages from './pages/Reglages.svelte';
 
   const familles: Famille[] = [
@@ -26,10 +24,8 @@
       titre: 'Travail',
       pages: [
         { id: 'conversations', titre: 'Conversations', large: true },
-        { id: 'modeles', titre: 'Modèles' },
         { id: 'competences', titre: 'Compétences' },
         { id: 'artefacts', titre: 'Artefacts' },
-        { id: 'linux', titre: 'Linux isolé' },
         { id: 'reglages', titre: 'Réglages' },
       ],
     },
@@ -56,16 +52,12 @@
   {#snippet contenu(page, outils)}
     {#if page === 'conversations'}
       <Conversations identite={outils.identite} signaler={outils.signaler} />
-    {:else if page === 'modeles'}
-      <Modeles signaler={outils.signaler} />
     {:else if page === 'competences'}
       <Competences signaler={outils.signaler} />
     {:else if page === 'artefacts'}
       <Artefacts signaler={outils.signaler} />
     {:else if page === 'reglages'}
       <Reglages signaler={outils.signaler} />
-    {:else if page === 'linux'}
-      <Linux signaler={outils.signaler} />
     {/if}
   {/snippet}
 </Fenetre>
