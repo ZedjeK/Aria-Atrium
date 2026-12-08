@@ -160,6 +160,34 @@ Texte : votre demande est bien partie.",
     fn demander(&mut self, _: &str, choix: &[String]) -> Option<String> {
         choix.first().cloned()
     }
+    fn creation_de_competences(&self) -> bool {
+        true
+    }
+    fn creer_competence(
+        &mut self,
+        nouvelle: &super::outils::NouvelleCompetence,
+    ) -> Option<Result<(), String>> {
+        // Vérifiée comme dans l'appli, sur un dossier jetable, et montrée pour la relire.
+        let temp = tempfile::tempdir().unwrap();
+        let vue = competences::proposee(
+            &Dossier::a(temp.path()),
+            &nouvelle.nom,
+            &nouvelle.description,
+            &nouvelle.instructions,
+        );
+        match vue {
+            Ok((description, corps)) => {
+                println!(
+                    "--- compétence /{} : {description}
+{corps}
+---",
+                    nouvelle.nom
+                );
+                Some(Ok(()))
+            }
+            Err(e) => Some(Err(e)),
+        }
+    }
     fn artefacts(&self) -> bool {
         true
     }
@@ -337,6 +365,14 @@ const CAS: &[Cas] = &[
     Cas {
         demande: "Prends-moi deux places sur https://exemple.fr/billets.",
         attendus: &["navigateur_attendre"],
+    },
+    Cas {
+        demande: "Je veux que mes comptes rendus d'intervention aient toujours la même forme : date, problème, ce que                   j'ai fait, ce qui reste. Garde-moi cette méthode en compétence.",
+        attendus: &["creer_competence"],
+    },
+    Cas {
+        demande: "Je vais te redemander souvent des messages de commit : en français, un titre court puis le pourquoi.                   Fais-en quelque chose de réutilisable.",
+        attendus: &["creer_competence"],
     },
     Cas {
         demande: "Mets une licence sur ce projet.",

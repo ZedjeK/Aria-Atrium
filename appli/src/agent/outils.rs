@@ -233,6 +233,25 @@ pub fn definitions(droits: &Droits, agents: &[&Profil]) -> Value {
             &["nom"],
         ));
     }
+    if droits.creation {
+        liste.push(fonction(
+            "creer_competence",
+            "Enregistre une nouvelle compétence : une méthode que l'utilisateur veut réutiliser. Seulement s'il le \
+             demande. Il relit tout avant qu'elle soit gardée.",
+            json!({
+                "nom": { "type": "string", "description": "Court, en minuscules avec des tirets : compte-rendu" },
+                "description": {
+                    "type": "string",
+                    "description": "Une phrase qui dit quand l'utiliser, avec les mots de l'utilisateur"
+                },
+                "instructions": {
+                    "type": "string",
+                    "description": "La méthode : étapes numérotées, forme de la réponse, ce qu'il ne faut pas faire"
+                },
+            }),
+            &["nom", "description", "instructions"],
+        ));
+    }
     if web {
         liste.push(fonction(
             "chercher_web",
@@ -376,6 +395,27 @@ pub fn question_demandee(arguments: &str) -> Result<(String, Vec<String>), Strin
         return Err("il faut une question et au moins deux réponses".to_owned());
     }
     Ok((question.chars().take(400).collect(), choix))
+}
+
+/// Une compétence rédigée par le modèle, à faire relire.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NouvelleCompetence {
+    pub nom: String,
+    pub description: String,
+    pub instructions: String,
+}
+
+pub fn competence_a_creer(arguments: &str) -> Result<NouvelleCompetence, String> {
+    let arguments: Value =
+        serde_json::from_str(arguments).map_err(|e| format!("arguments illisibles : {e}"))?;
+    Ok(NouvelleCompetence {
+        nom: argument(&arguments, "nom")?
+            .trim()
+            .trim_start_matches('/')
+            .to_owned(),
+        description: argument(&arguments, "description")?.to_owned(),
+        instructions: argument(&arguments, "instructions")?.to_owned(),
+    })
 }
 
 /// Le nom de la compétence demandée par l'appel.
