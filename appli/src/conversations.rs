@@ -6,8 +6,10 @@ use std::fs;
 use std::io::ErrorKind;
 use std::path::PathBuf;
 
+use crate::messages;
 use aria_coeur::Dossier;
 use aria_coeur::donnees::ecrire_entier;
+use aria_coeur::sauvegardes;
 use serde::{Deserialize, Serialize};
 
 /// Le numéro du format de l'index : un fichier d'un format plus récent n'est ni lu ni réécrit.
@@ -56,6 +58,9 @@ struct Index {
     /// L'identifiant de la prochaine conversation : un identifiant n'est jamais repris.
     prochain: u64,
     conversations: Vec<Conversation>,
+    /// Les sections créées par l'utilisateur, même vides.
+    #[serde(default)]
+    sections: Vec<String>,
 }
 
 fn chemin(dossier: &Dossier) -> PathBuf {
@@ -71,6 +76,7 @@ fn lire(dossier: &Dossier) -> Result<Index, String> {
                 format: FORMAT,
                 prochain: 1,
                 conversations: Vec::new(),
+                sections: Vec::new(),
             });
         }
         Err(e) => return Err(format!("lecture impossible de {} : {e}", chemin.display())),
@@ -99,8 +105,149 @@ fn nettoyer(texte: &str, max: usize) -> String {
     coupe.trim_end().to_owned()
 }
 
+/// Les conversations. Un fil restauré depuis les sauvegardes, qui n'est plus dans la liste, y revient.
 pub fn lister(dossier: &Dossier) -> Result<Vec<Conversation>, String> {
-    Ok(lire(dossier)?.conversations)
+    let mut index = lire(dossier)?;
+    let orphelins: Vec<u64> = fs::read_dir(dossier.racine().join("conversations"))
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|e| e.file_name().to_str()?.strip_suffix(".json")?.parse().ok())
+        .filter(|id| !index.conversations.iter().any(|c| c.id == *id))
+        .collect();
+    let mut repris = false;
+    for id in orphelins {
+        let Ok(fil) = messages::lire(dossier, id) else {
+            continue;
+        };
+        let Some(premier) = fil.first() else { continue };
+        let titre = nettoyer(premier.contenu.lines().next().unwrap_or_default(), 60);
+        index.conversations.push(Conversation {
+            id,
+            titre: if titre.is_empty() {
+                TITRE_NEUF.to_owned()
+            } else {
+                titre
+            },
+            section: None,
+            epinglee: false,
+            archivee: false,
+            creee: premier.date,
+            dossier: None,
+            agent: None,
+            verification: None,
+        });
+        index.prochain = index.prochain.max(id + 1);
+        repris = true;
+    }
+    if repris {
+        ecrire(dossier, &index)?;
+    }
+    Ok(index.conversations)
+}
+
+/// Supprime une conversation, son fil et ses pièces jointes, après une copie de la liste et du fil. Les fichiers que
+/// l'agent a écrits, et ses artefacts, restent.
+pub fn supprimer(dossier: &Dossier, id: u64) -> Result<Vec<Conversation>, String> {
+    let mut index = lire(dossier)?;
+    if !index.conversations.iter().any(|c| c.id == id) {
+        return Err("cette conversation n'existe plus".to_owned());
+    }
+    let base = dossier.racine().join("conversations");
+    let fil = base.join(format!("{id}.json"));
+    for fichier in [chemin(dossier), fil.clone()] {
+        if fichier.is_file() {
+            sauvegardes::sauvegarder(dossier, &fichier).map_err(|e| e.to_string())?;
+        }
+    }
+    index.conversations.retain(|c| c.id != id);
+    ecrire(dossier, &index)?;
+    if fil.is_file() {
+        fs::remove_file(&fil).map_err(|e| format!("suppression impossible : {e}"))?;
+    }
+    // Le reste n'est que du rangement : une erreur ne ramène pas la conversation.
+    let _ = fs::remove_file(base.join(format!("{id}-modifications.json")));
+    let _ = fs::remove_dir_all(base.join(id.to_string()));
+    Ok(index.conversations)
+}
+
+/// Les sections créées et celles en usage, par ordre alphabétique.
+pub fn sections(dossier: &Dossier) -> Result<Vec<String>, String> {
+    let index = lire(dossier)?;
+    let mut noms = index.sections.clone();
+    for nom in index.conversations.iter().filter_map(|c| c.section.as_ref()) {
+        if !noms.contains(nom) {
+            noms.push(nom.clone());
+        }
+    }
+    noms.sort_by_key(|n| n.to_lowercase());
+    Ok(noms)
+}
+
+/// Un geste sur une section.
+#[derive(Debug, Deserialize)]
+#[serde(tag = "action", rename_all = "camelCase")]
+pub enum ChangementSection {
+    Creer {
+        nom: String,
+    },
+    Renommer {
+        ancien: String,
+        nom: String,
+    },
+    /// Les conversations qu'elle contient ne sont pas touchées : elles n'ont plus de section.
+    Retirer {
+        nom: String,
+    },
+}
+
+pub fn changer_section(dossier: &Dossier, changement: ChangementSection) -> Result<(), String> {
+    let toutes = sections(dossier)?;
+    let mut index = lire(dossier)?;
+    let propre = |nom: &str| {
+        let nom = nettoyer(nom, SECTION_MAX);
+        if nom.is_empty() {
+            return Err("donne un nom à la section".to_owned());
+        }
+        // « homelab » rejoint la section « Homelab » déjà là.
+        Ok(toutes
+            .iter()
+            .find(|s| s.to_lowercase() == nom.to_lowercase())
+            .cloned()
+            .unwrap_or(nom))
+    };
+    match changement {
+        ChangementSection::Creer { nom } => {
+            let nom = propre(&nom)?;
+            if !index.sections.contains(&nom) {
+                index.sections.push(nom);
+            }
+        }
+        ChangementSection::Renommer { ancien, nom } => {
+            // Changer seulement la casse reste un renommage.
+            let nom = if nom.to_lowercase() == ancien.to_lowercase() {
+                nettoyer(&nom, SECTION_MAX)
+            } else {
+                propre(&nom)?
+            };
+            index.sections.retain(|s| *s != ancien && *s != nom);
+            index.sections.push(nom.clone());
+            for c in &mut index.conversations {
+                if c.section.as_deref() == Some(ancien.as_str()) {
+                    c.section = Some(nom.clone());
+                }
+            }
+        }
+        ChangementSection::Retirer { nom } => {
+            index.sections.retain(|s| *s != nom);
+            for c in &mut index.conversations {
+                if c.section.as_deref() == Some(nom.as_str()) {
+                    c.section = None;
+                }
+            }
+        }
+    }
+    ecrire(dossier, &index)
 }
 
 /// Crée une conversation vide ; `maintenant` en millisecondes depuis 1970.
@@ -187,6 +334,7 @@ pub fn classer(dossier: &Dossier, id: u64, changement: Changement) -> Result<Vec
                     .conversations
                     .iter()
                     .filter_map(|c| c.section.as_ref())
+                    .chain(&index.sections)
                     .find(|s| s.to_lowercase() == nom.to_lowercase())
                     .cloned()
                     .unwrap_or(nom)
@@ -200,10 +348,16 @@ pub fn classer(dossier: &Dossier, id: u64, changement: Changement) -> Result<Vec
         .iter_mut()
         .find(|c| c.id == id)
         .ok_or_else(|| "cette conversation n'existe plus".to_owned())?;
+    // Les sections quittée et rejointe restent, même vides : seul « Retirer la section » en enlève une.
+    let mut a_garder = Vec::new();
     match changement {
         Changement::Epingler { valeur } => conversation.epinglee = valeur,
         Changement::Archiver { valeur } => conversation.archivee = valeur,
-        Changement::Ranger { section } => conversation.section = section,
+        Changement::Ranger { section } => {
+            a_garder.extend(conversation.section.take());
+            a_garder.extend(section.clone());
+            conversation.section = section;
+        }
         Changement::Agent { nom } => conversation.agent = nom,
         Changement::Verification { commande } => {
             let commande = commande.map(|c| c.trim().to_owned()).filter(|c| !c.is_empty());
@@ -220,6 +374,11 @@ pub fn classer(dossier: &Dossier, id: u64, changement: Changement) -> Result<Vec
             conversation.titre = titre;
         }
     }
+    for nom in a_garder {
+        if !index.sections.contains(&nom) {
+            index.sections.push(nom);
+        }
+    }
     ecrire(dossier, &index)?;
     Ok(index.conversations)
 }
@@ -232,6 +391,88 @@ mod tests {
         let temp = tempfile::tempdir().unwrap();
         let dossier = Dossier::a(temp.path());
         (temp, dossier)
+    }
+
+    #[test]
+    fn une_section_vide_existe_se_renomme_et_se_retire_sans_perdre_de_conversation() {
+        let temp = tempfile::tempdir().unwrap();
+        let dossier = Dossier::a(temp.path());
+        let id = creer(&dossier, 1).unwrap().id;
+        changer_section(
+            &dossier,
+            ChangementSection::Creer {
+                nom: "  Homelab ".into(),
+            },
+        )
+        .unwrap();
+        changer_section(
+            &dossier,
+            ChangementSection::Creer {
+                nom: "homelab".into(),
+            },
+        )
+        .unwrap();
+        assert_eq!(sections(&dossier).unwrap(), ["Homelab"]);
+        classer(
+            &dossier,
+            id,
+            Changement::Ranger {
+                section: Some("homelab".into()),
+            },
+        )
+        .unwrap();
+        let renommer = ChangementSection::Renommer {
+            ancien: "Homelab".into(),
+            nom: "Maison".into(),
+        };
+        changer_section(&dossier, renommer).unwrap();
+        assert_eq!(lister(&dossier).unwrap()[0].section.as_deref(), Some("Maison"));
+        changer_section(&dossier, ChangementSection::Retirer { nom: "Maison".into() }).unwrap();
+        assert!(sections(&dossier).unwrap().is_empty());
+        assert_eq!(lister(&dossier).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn une_section_videe_reste_la() {
+        let (_temp, dossier) = dossier();
+        let id = creer(&dossier, 1).unwrap().id;
+        classer(
+            &dossier,
+            id,
+            Changement::Ranger {
+                section: Some("Maison".into()),
+            },
+        )
+        .unwrap();
+        classer(&dossier, id, Changement::Ranger { section: None }).unwrap();
+        assert_eq!(sections(&dossier).unwrap(), ["Maison"]);
+    }
+
+    #[test]
+    fn une_conversation_supprimee_revient_quand_son_fil_est_restaure() {
+        let temp = tempfile::tempdir().unwrap();
+        let dossier = Dossier::a(temp.path());
+        let id = creer(&dossier, 1).unwrap().id;
+        let fil = dossier.racine().join("conversations").join(format!("{id}.json"));
+        fs::write(
+            &fil,
+            r#"{"format":1,"messages":[{"role":"user","contenu":"mon serveur","date":5}]}"#,
+        )
+        .unwrap();
+        assert!(supprimer(&dossier, id).unwrap().is_empty());
+        assert!(!fil.exists() && lister(&dossier).unwrap().is_empty());
+        let copie = sauvegardes::lister(&dossier)
+            .into_iter()
+            .find(|c| {
+                c.origine
+                    .as_deref()
+                    .is_some_and(|o| o.ends_with(&format!("{id}.json")))
+            })
+            .unwrap();
+        sauvegardes::restaurer(&dossier, &copie.nom).unwrap();
+        let revenue = lister(&dossier).unwrap();
+        assert_eq!((revenue[0].id, revenue[0].titre.as_str()), (id, "mon serveur"));
+        assert!(creer(&dossier, 2).unwrap().id > id);
     }
 
     #[test]

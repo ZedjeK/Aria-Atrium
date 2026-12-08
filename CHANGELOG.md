@@ -35,6 +35,7 @@ sont dans `docs/releases/`.
   est résumée quand le contexte se remplit.
 - Pièces jointes : images (modèles avec vision) et fichiers texte, par « Joindre » ou glisser-déposer.
 - Carte « github » : branche, commit, demande de fusion, vérifications et fusion, avec les règles imposées par l'appli.
+- Supprimer une conversation (copie gardée), créer et gérer des sections, ranger en glissant.
 
 ### Corrigé avant publication
 

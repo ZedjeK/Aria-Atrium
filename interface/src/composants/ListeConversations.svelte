@@ -1,26 +1,71 @@
 <!--
-  La liste des conversations : « Nouvelle », la recherche, puis les parties repliables. Le bouton « ⋯ » ou un clic
-  droit ouvre les gestes de classement.
+  La liste des conversations : « Nouvelle », « Section », la recherche, puis les parties repliables. Une conversation
+  se range en la glissant sur le titre d'une partie ; le bouton « ⋯ » ou un clic droit ouvre les autres gestes.
+
+  Le glisser suit la souris par les événements de pointeur : celui du navigateur est pris par le dépôt de fichiers.
 -->
 <script lang="ts">
   import { Bouton, Dialogue } from 'aria-interface';
-  import type { Changement, Conversation } from '../api';
-  import { grouper, sections } from '../lib/classement';
+  import type { Changement, ChangementSection, Conversation } from '../api';
+  import { deposer, grouper, sections } from '../lib/classement';
   import { vue } from '../lib/vue.svelte';
 
   interface Props {
     conversations: Conversation[];
     choisie: number | null;
     nouvelle: () => void;
-    classer: (id: number, changement: Changement) => void;
+    classer: (id: number, changement: Changement) => Promise<void> | void;
+    /** Les sections créées, même vides. */
+    creees: string[];
+    gererSection: (changement: ChangementSection) => void;
+    supprimer: (id: number) => void;
   }
 
-  let { conversations, choisie, nouvelle, classer }: Props = $props();
+  let { conversations, choisie, nouvelle, classer, creees, gererSection, supprimer }: Props = $props();
 
-  const groupes = $derived(grouper(conversations, vue.recherche));
+  /** La conversation qu'on glisse, où est la souris, et la partie survolée. */
+  let glisse = $state<{ conversation: Conversation; x: number; y: number; cible: string | null } | null>(null);
+  let appui: { conversation: Conversation; x: number; y: number } | null = null;
+  /** Le clic qui suit un glisser ne doit pas ouvrir la conversation. */
+  let vientDeGlisser = false;
+
+  const groupes = $derived(grouper(conversations, vue.recherche, creees, glisse !== null));
+
+  let menuSection = $state<{ nom: string; x: number; y: number } | null>(null);
+  let aSupprimer = $state<Conversation | null>(null);
+
+  function appuyer(conversation: Conversation, evenement: PointerEvent) {
+    if (evenement.button === 0) appui = { conversation, x: evenement.clientX, y: evenement.clientY };
+  }
+
+  function bouger(evenement: PointerEvent) {
+    const depart = glisse?.conversation ?? appui?.conversation;
+    if (!depart) return;
+    // Un clic qui tremble reste un clic.
+    if (!glisse && appui && Math.hypot(evenement.clientX - appui.x, evenement.clientY - appui.y) < 6) return;
+    const partie = document.elementFromPoint(evenement.clientX, evenement.clientY)?.closest('[data-partie]');
+    glisse = {
+      conversation: depart,
+      x: evenement.clientX,
+      y: evenement.clientY,
+      cible: partie?.getAttribute('data-partie') ?? null,
+    };
+  }
+
+  async function lacher() {
+    const fin = glisse;
+    appui = null;
+    glisse = null;
+    if (!fin) return;
+    vientDeGlisser = true;
+    setTimeout(() => (vientDeGlisser = false));
+    if (fin.cible === null) return;
+    for (const geste of deposer(fin.conversation, fin.cible)) await classer(fin.conversation.id, geste);
+  }
 
   let menu = $state<{ conversation: Conversation; x: number; y: number } | null>(null);
-  let saisie = $state<{ genre: 'titre' | 'section'; id: number; texte: string } | null>(null);
+  /** `id` null : une section créée ou renommée sans conversation. */
+  let saisie = $state<{ genre: 'titre' | 'section'; id: number | null; ancien?: string; texte: string } | null>(null);
 
   function ouvrirMenu(conversation: Conversation, evenement: MouseEvent) {
     evenement.preventDefault();
@@ -46,12 +91,20 @@
   function valider(evenement: SubmitEvent) {
     evenement.preventDefault();
     if (!saisie || !saisie.texte.trim()) return;
-    classer(
-      saisie.id,
-      saisie.genre === 'titre'
-        ? { action: 'renommer', titre: saisie.texte }
-        : { action: 'ranger', section: saisie.texte },
-    );
+    if (saisie.id === null) {
+      gererSection(
+        saisie.ancien === undefined
+          ? { action: 'creer', nom: saisie.texte }
+          : { action: 'renommer', ancien: saisie.ancien, nom: saisie.texte },
+      );
+    } else {
+      void classer(
+        saisie.id,
+        saisie.genre === 'titre'
+          ? { action: 'renommer', titre: saisie.texte }
+          : { action: 'ranger', section: saisie.texte },
+      );
+    }
     saisie = null;
   }
 
@@ -68,34 +121,66 @@
 </script>
 
 <svelte:window
-  onclick={() => (menu = null)}
+  onclick={() => {
+    menu = null;
+    menuSection = null;
+  }}
   onresize={() => (menu = null)}
+  onpointermove={bouger}
+  onpointerup={() => void lacher()}
+  onpointercancel={() => {
+    appui = null;
+    glisse = null;
+  }}
   onkeydown={(e) => {
-    if (e.key === 'Escape') menu = null;
+    if (e.key !== 'Escape') return;
+    menu = null;
+    menuSection = null;
+    appui = null;
+    glisse = null;
   }}
 />
 
 <aside class="liste" aria-label="Conversations">
   <div class="haut">
-    <Bouton petit onclick={nouvelle}>Nouvelle</Bouton>
+    <div class="boutons">
+      <Bouton petit onclick={nouvelle}>Nouvelle</Bouton>
+      <Bouton petit genre="discret" onclick={() => (saisie = { genre: 'section', id: null, texte: '' })}>+ Section</Bouton>
+    </div>
     <input type="search" placeholder="Chercher" aria-label="Chercher une conversation" bind:value={vue.recherche} />
   </div>
 
   <div class="parties">
     {#each groupes as groupe (groupe.cle)}
       {@const replie = vue.replies[groupe.cle] === true && vue.recherche.trim() === ''}
-      <button
-        type="button"
-        class="partie"
-        aria-expanded={!replie}
-        onclick={() => (vue.replies[groupe.cle] = vue.replies[groupe.cle] !== true)}
-      >
-        <span aria-hidden="true">{replie ? '▸' : '▾'}</span>
-        <span class="nom">{groupe.titre}</span>
-        <span class="code">{groupe.conversations.length}</span>
-      </button>
+      <div class="entete" data-partie={groupe.cle} class:cible={glisse?.cible === groupe.cle}>
+        <button
+          type="button"
+          class="partie"
+          aria-expanded={!replie}
+          onclick={() => (vue.replies[groupe.cle] = vue.replies[groupe.cle] !== true)}
+        >
+          <span aria-hidden="true">{replie ? '▸' : '▾'}</span>
+          <span class="nom">{groupe.titre}</span>
+          <span class="code">{groupe.conversations.length}</span>
+        </button>
+        {#if groupe.cle.startsWith('section:')}
+          <button
+            type="button"
+            class="plus"
+            aria-label={`Gérer la section ${groupe.titre}`}
+            aria-haspopup="menu"
+            onclick={(e) => {
+              e.stopPropagation();
+              const cadre = e.currentTarget.getBoundingClientRect();
+              menu = null;
+              menuSection = { nom: groupe.titre, x: cadre.left, y: cadre.bottom };
+            }}>⋯</button
+          >
+        {/if}
+      </div>
       {#if !replie}
-        <ul>
+        <ul data-partie={groupe.cle}>
           {#each groupe.conversations as conversation (conversation.id)}
             <li class:active={conversation.id === choisie}>
               <button
@@ -103,7 +188,10 @@
                 class="titre"
                 title={conversation.titre}
                 aria-current={conversation.id === choisie ? 'true' : undefined}
-                onclick={() => (vue.choisie = conversation.id)}
+                onpointerdown={(e) => appuyer(conversation, e)}
+                onclick={() => {
+                  if (!vientDeGlisser) vue.choisie = conversation.id;
+                }}
                 oncontextmenu={(e) => ouvrirMenu(conversation, e)}>{conversation.titre}</button
               >
               <button
@@ -129,7 +217,7 @@
     <button type="button" role="menuitem" onclick={() => faire({ action: 'epingler', valeur: !courante.epinglee })}>
       {courante.epinglee ? 'Désépingler' : 'Épingler'}
     </button>
-    {#each sections(conversations).filter((s) => s !== courante.section) as section (section)}
+    {#each sections(conversations, creees).filter((s) => s !== courante.section) as section (section)}
       <button type="button" role="menuitem" onclick={() => faire({ action: 'ranger', section })}>
         Ranger dans « {section} »
       </button>
@@ -144,11 +232,79 @@
     <button type="button" role="menuitem" onclick={() => faire({ action: 'archiver', valeur: !courante.archivee })}>
       {courante.archivee ? 'Sortir des archives' : 'Archiver'}
     </button>
+    <button
+      type="button"
+      role="menuitem"
+      class="supprimer"
+      onclick={() => {
+        aSupprimer = courante;
+        menu = null;
+      }}
+    >
+      Supprimer…
+    </button>
   </div>
 {/if}
 
+{#if menuSection}
+  {@const nom = menuSection.nom}
+  <div class="menu" role="menu" style:left={`${menuSection.x}px`} style:top={`${menuSection.y}px`} use:garderVisible>
+    <button
+      type="button"
+      role="menuitem"
+      onclick={() => {
+        saisie = { genre: 'section', id: null, ancien: nom, texte: nom };
+        menuSection = null;
+      }}
+    >
+      Renommer la section…
+    </button>
+    <button
+      type="button"
+      role="menuitem"
+      onclick={() => {
+        gererSection({ action: 'retirer', nom });
+        menuSection = null;
+      }}
+    >
+      Retirer la section
+    </button>
+  </div>
+{/if}
+
+{#if glisse}
+  <div class="fantome" style:left={`${glisse.x + 10}px`} style:top={`${glisse.y + 6}px`} aria-hidden="true">
+    {glisse.conversation.titre}
+  </div>
+{/if}
+
+{#if aSupprimer}
+  {@const cible = aSupprimer}
+  <Dialogue titre="Supprimer la conversation" fermer={() => (aSupprimer = null)}>
+    <p>« {cible.titre} » et ses pièces jointes seront supprimées. Les fichiers écrits par l'agent et ses artefacts restent.</p>
+    <p class="vide">Une copie du fil reste dans les sauvegardes : la restaurer depuis le « Journal » la fait revenir.</p>
+    {#snippet pied()}
+      <Bouton genre="discret" onclick={() => (aSupprimer = null)}>Annuler</Bouton>
+      <Bouton
+        genre="principal"
+        onclick={() => {
+          // Lu avant de fermer : `cible` se vide avec le dialogue.
+          const { id } = cible;
+          aSupprimer = null;
+          supprimer(id);
+        }}
+      >
+        Supprimer
+      </Bouton>
+    {/snippet}
+  </Dialogue>
+{/if}
+
 {#if saisie}
-  <Dialogue titre={saisie.genre === 'titre' ? 'Renommer la conversation' : 'Nouvelle section'} fermer={() => (saisie = null)}>
+  <Dialogue
+    titre={saisie.genre === 'titre' ? 'Renommer la conversation' : saisie.ancien ? 'Renommer la section' : 'Nouvelle section'}
+    fermer={() => (saisie = null)}
+  >
     <form id="saisie-classement" onsubmit={valider}>
       <label>
         {saisie.genre === 'titre' ? 'Titre' : 'Nom de la section'}
@@ -210,7 +366,47 @@
     cursor: pointer;
   }
 
+  .boutons {
+    display: flex;
+    gap: 8px;
+  }
+
+  .entete {
+    display: flex;
+    align-items: flex-end;
+  }
+
+  .entete.cible {
+    background: color-mix(in srgb, var(--cyan) 16%, transparent);
+    outline: 1px dashed var(--cyan);
+  }
+
+  .fantome {
+    position: fixed;
+    z-index: 20;
+    max-width: 220px;
+    overflow: hidden;
+    border: 1px solid var(--cyan);
+    padding: 4px 10px;
+    background: var(--panneau);
+    font-size: 12.5px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  .menu button.supprimer {
+    color: var(--rouge);
+  }
+
+  .titre {
+    touch-action: none;
+    user-select: none;
+  }
+
   .partie {
+    flex: 1;
+    min-width: 0;
     display: flex;
     align-items: center;
     gap: 6px;

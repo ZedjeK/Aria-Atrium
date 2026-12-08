@@ -265,6 +265,11 @@ colonne de la page « Conversations », et le bouton « Panneau » est en tête 
 pose par-dessus quand la page fait moins de 920 px de large. Les conversations sont rangées dans
 `conversations\index.json` du dossier de données.
 
+**Sections** : créées par « + Section » (gardées même vides), renommées ou retirées sans supprimer de conversation ; une
+conversation s'y glisse à la souris (par les événements de pointeur : le glisser du navigateur est pris par le dépôt
+de fichiers). **Supprimer** demande confirmation, copie la liste et le fil dans les sauvegardes, retire le fil et les
+pièces jointes ; restaurer le fil depuis le « Journal » la fait revenir.
+
 **Largeurs** : la page « Conversations » prend toute la fenêtre (écart au contrat, qui arrête une page large à
 1760 px), et la liste comme le panneau droit s'élargissent à la souris ou aux flèches ; un double clic remet la
 largeur d'origine. Les largeurs sont gardées dans le cache de l'interface. La conversation garde au moins 360 px.

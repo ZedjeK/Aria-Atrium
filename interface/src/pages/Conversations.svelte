@@ -5,12 +5,16 @@
   import { onMount } from 'svelte';
   import { Bouton, Panneau, choisirDossier, choisirFichiers, ecouterFichiers, messageErreur, type Identite } from 'aria-interface';
   import {
+    changerSection,
     choisirDossierTravail,
     classerConversation,
     creerConversation,
     listerConversations,
+    listerSections,
+    supprimerConversation,
     retirerDossierTravail,
     type Changement,
+    type ChangementSection,
     type Conversation,
   } from '../api';
   import Fil from '../composants/Fil.svelte';
@@ -39,6 +43,7 @@
   const LARGEUR_ETROITE = 920;
 
   let conversations = $state.raw<Conversation[]>([]);
+  let sectionsCreees = $state.raw<string[]>([]);
   let largeur = $state(0);
 
   const courante = $derived(aMontrer(conversations, vue.choisie));
@@ -155,7 +160,10 @@
     void relire();
     if (modele.liste.length === 0) void lireListe();
     listerConversations()
-      .then((lues) => (conversations = lues))
+      .then(async (lues) => {
+        conversations = lues;
+        sectionsCreees = await listerSections();
+      })
       .catch((e: unknown) => signaler(messageErreur(e), true));
     return () => void depot.then((arreter) => arreter());
   });
@@ -167,6 +175,24 @@
       vue.choisie = creee.id;
       vue.recherche = '';
       vue.replies['sans'] = false;
+    } catch (e) {
+      signaler(messageErreur(e), true);
+    }
+  }
+
+  async function gererSection(changement: ChangementSection) {
+    try {
+      sectionsCreees = await changerSection(changement);
+      await relireListe();
+    } catch (e) {
+      signaler(messageErreur(e), true);
+    }
+  }
+
+  async function supprimer(id: number) {
+    try {
+      conversations = await supprimerConversation(id);
+      if (vue.choisie === id) vue.choisie = null;
     } catch (e) {
       signaler(messageErreur(e), true);
     }
@@ -184,7 +210,15 @@
 </script>
 
 <div class="travail" class:etroit style:grid-template-columns={colonnes} bind:clientWidth={largeur}>
-  <ListeConversations {conversations} choisie={courante?.id ?? null} {nouvelle} {classer} />
+  <ListeConversations
+    {conversations}
+    choisie={courante?.id ?? null}
+    {nouvelle}
+    {classer}
+    creees={sectionsCreees}
+    gererSection={(c) => void gererSection(c)}
+    supprimer={(id) => void supprimer(id)}
+  />
   <Poignee
     nom="de la liste"
     sens={1}

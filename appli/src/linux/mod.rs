@@ -172,6 +172,14 @@ pub fn retirer() -> Result<(), String> {
     }
 }
 
+/// Efface le dossier d'une conversation supprimée. Sans distribution, il n'y a rien à faire.
+pub fn effacer(conversation: u64) {
+    if installee() {
+        // Au pire, un dossier reste dans le Linux : l'identifiant n'est jamais repris.
+        let _ = en_root(&format!("rm -rf -- /travail/{conversation}\n"));
+    }
+}
+
 /// Le dossier d'une conversation dans le Linux.
 fn travail(conversation: u64) -> String {
     format!("/travail/{conversation}")

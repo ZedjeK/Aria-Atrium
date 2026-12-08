@@ -32,7 +32,7 @@ use crate::artefacts::{self, Artefact};
 use crate::cartes::{self, Carte};
 use crate::chargement;
 use crate::competences::{self, Competence};
-use crate::conversations::{self, Changement, Conversation};
+use crate::conversations::{self, Changement, ChangementSection, Conversation};
 use crate::decouvrir::{self, Depot, Fiche};
 use crate::discussion::{self, Morceau};
 use crate::github::{self, Depot as DepotGit, Garde};
@@ -1651,4 +1651,37 @@ pub fn repondre_question(numero: u64, reponse: String) {
         // La boucle a pu s'arrêter entre-temps : il n'y a alors plus personne à prévenir.
         let _ = envoyer.send(Retour::Texte(reponse));
     }
+}
+
+#[tauri::command(async)]
+pub fn supprimer_conversation(etat: State<'_, Etat>, id: u64) -> Result<Vec<Conversation>, String> {
+    if REPOND.load(Ordering::SeqCst) {
+        return Err("attends la fin de la réponse en cours".to_owned());
+    }
+    let liste = {
+        let _verrou = verrou();
+        conversations::supprimer(&etat.dossier, id)?
+    };
+    toujours().remove(&id);
+    journal::consigner(
+        &etat.dossier,
+        "conversation",
+        "conversation supprimée, copie gardée",
+    );
+    std::thread::spawn(move || linux::effacer(id));
+    Ok(liste)
+}
+
+#[tauri::command(async)]
+pub fn lister_sections(etat: State<'_, Etat>) -> Result<Vec<String>, String> {
+    let _verrou = verrou();
+    conversations::sections(&etat.dossier)
+}
+
+/// Rend la liste des sections à jour ; les conversations sont à relire.
+#[tauri::command(async)]
+pub fn changer_section(etat: State<'_, Etat>, changement: ChangementSection) -> Result<Vec<String>, String> {
+    let _verrou = verrou();
+    conversations::changer_section(&etat.dossier, changement)?;
+    conversations::sections(&etat.dossier)
 }
