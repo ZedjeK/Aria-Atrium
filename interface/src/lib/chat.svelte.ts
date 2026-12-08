@@ -32,6 +32,8 @@ export const chat = $state({
   correction: false,
   /** « Plan d'abord » : tant qu'il est enfoncé, l'agent ne change rien. */
   plan: false,
+  /** Les fichiers à joindre à la prochaine demande, par leur chemin. */
+  joints: [] as string[],
   /** Les tokens du contexte occupés après la dernière réponse. */
   occupe: null as number | null,
   presets: [] as Presets['presets'],
@@ -75,6 +77,11 @@ export async function ouvrir(id: number | null): Promise<void> {
   }
 }
 
+/** Ajoute des fichiers à joindre, sans doublon, cinq au plus. */
+export function joindre(chemins: string[]): void {
+  chat.joints = [...new Set([...chat.joints, ...chemins])].slice(0, 5);
+}
+
 export function corriger(): void {
   const derniere = derniereDemande(chat.messages);
   if (!derniere || chat.enCours !== null) return;
@@ -98,7 +105,9 @@ export async function envoyer(id: number, demande: string, envoi: Envoi = 'nouve
   chat.enCours = { id, envoi, demande, texte: '', reflexion: '', relu: false };
   let parti = false;
   try {
-    const fil = await envoyerMessage(id, demande, chat.preset, envoi, chat.plan, (morceau) => {
+    const joints = envoi === 'regenerer' ? [] : $state.snapshot(chat.joints);
+    const message = { id, texte: demande, preset: chat.preset, envoi, plan: chat.plan, joints };
+    const fil = await envoyerMessage(message, (morceau) => {
       parti = true;
       if (!chat.enCours) return;
       if (morceau.genre === 'texte') chat.enCours.texte += morceau.texte;
@@ -109,6 +118,7 @@ export async function envoyer(id: number, demande: string, envoi: Envoi = 'nouve
       else void etape(id);
     });
     if (chat.id === id) chat.messages = fil;
+    chat.joints = [];
     return true;
   } catch (e) {
     chat.erreur = messageErreur(e);

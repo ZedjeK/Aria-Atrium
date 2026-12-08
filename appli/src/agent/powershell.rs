@@ -45,11 +45,10 @@ fn programme() -> PathBuf {
     })
 }
 
-/// La forme qu'attend `-EncodedCommand` : base64 de l'UTF-16.
-fn encoder(texte: &str) -> String {
+/// Des octets en base64.
+pub fn base64(octets: &[u8]) -> String {
     const LETTRES: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let octets: Vec<u8> = texte.encode_utf16().flat_map(u16::to_le_bytes).collect();
-    let mut sortie = String::new();
+    let mut sortie = String::with_capacity(octets.len().div_ceil(3) * 4);
     for bloc in octets.chunks(3) {
         let n = bloc
             .iter()
@@ -64,6 +63,16 @@ fn encoder(texte: &str) -> String {
         }
     }
     sortie
+}
+
+/// La forme qu'attend `-EncodedCommand` : base64 de l'UTF-16.
+fn encoder(texte: &str) -> String {
+    base64(
+        &texte
+            .encode_utf16()
+            .flat_map(u16::to_le_bytes)
+            .collect::<Vec<u8>>(),
+    )
 }
 
 /// Lit un flux dans le tampon commun, en s'arrêtant de garder au-delà de la limite.

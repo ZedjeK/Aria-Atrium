@@ -18,6 +18,7 @@ mod linux;
 mod messages;
 mod modeles;
 mod moteurs;
+mod pieces;
 mod presets;
 mod reglages_agent;
 mod reprise;

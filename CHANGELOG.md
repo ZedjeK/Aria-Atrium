@@ -33,6 +33,7 @@ sont dans `docs/releases/`.
 - Durée des commandes, langue et nombre de résultats de la recherche réglables.
 - L'agent pose des questions à boutons ; ta commande de vérification passe après ses écritures ; la conversation
   est résumée quand le contexte se remplit.
+- Pièces jointes : images (modèles avec vision) et fichiers texte, par « Joindre » ou glisser-déposer.
 
 ### Corrigé avant publication
 

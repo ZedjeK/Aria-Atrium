@@ -34,7 +34,14 @@
 <div class="fil" bind:this={zone} onscroll={suivre}>
   {#each montres as message, i (`${message.date}-${i}`)}
     {#if message.role === 'user'}
-      <p class="demande">{message.contenu}</p>
+      {#if message.contenu}<p class="demande">{message.contenu}</p>{/if}
+      {#if message.pieces?.length}
+        <p class="pieces">
+          {#each message.pieces as piece, n (n)}
+            <span>{piece.genre === 'image' ? 'Image' : 'Fichier'} : {piece.nom}</span>
+          {/each}
+        </p>
+      {/if}
       {#if i === aCorriger}
         <div class="actions droite">
           <button type="button" class="action" onclick={corriger}>Corriger</button>
@@ -106,6 +113,21 @@
 </div>
 
 <style>
+  .pieces {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+    margin: 0;
+    font-size: 12px;
+    color: var(--texte-2);
+  }
+
+  .pieces span {
+    border: 1px solid var(--ligne);
+    padding: 2px 8px;
+  }
+
   .appli {
     border: 1px solid var(--ligne);
     padding: 6px 10px;

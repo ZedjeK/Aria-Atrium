@@ -1,0 +1,321 @@
+//! Banc d'essai : le modèle choisit-il seul le bon outil, sur des demandes qui n'en nomment aucun ? La vraie boucle,
+//! la vraie consigne et les vrais outils ; seul le monde autour est simulé (commandes, web, Linux). À lancer à la
+//! main, avec un modèle, quand les descriptions d'outils ou la consigne changent :
+//!
+//! `$env:ARIA_ESSAI_MOTEUR = '…\moteurs\llama-cpp\X.Y.Z'; $env:ARIA_ESSAI_MODELE = '…\modele.gguf'`
+//! `cargo test -p aria-appli banc -- --ignored --nocapture`
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
+
+use aria_coeur::Dossier;
+use serde_json::Value;
+
+use super::chemins::Travail;
+use super::outils::DemandeWeb;
+use super::{Monde, derouler};
+use crate::chargement::{self, Demande};
+use crate::competences::{self, Competence};
+use crate::discussion::{self, Morceau};
+use crate::messages::{Message, Role};
+use crate::pieces;
+use crate::presets::Presets;
+
+struct Banc {
+    cle: String,
+}
+
+impl Monde for Banc {
+    fn produire(&mut self, corps: &Value, recevoir: &mut dyn FnMut(Morceau)) -> Result<(), String> {
+        discussion::repondre(&self.cle, corps, |morceau| {
+            if let Some(m) = morceau {
+                recevoir(m);
+            }
+            true
+        })
+    }
+    fn accepter(&mut self, _: &str, _: Option<&str>, _: &str) -> bool {
+        true
+    }
+    fn accepter_commande(&mut self, _: &str) -> bool {
+        true
+    }
+    fn executer(&mut self, commande: &str, _: &Path) -> Result<String, String> {
+        let sortie = if commande.to_lowercase().contains("python") {
+            "Python 3.11.9"
+        } else {
+            "OK"
+        };
+        Ok(format!("{sortie}\n[code de sortie 0]"))
+    }
+    fn linux(&self) -> bool {
+        true
+    }
+    fn accepter_reseau(&mut self, _: &str) -> bool {
+        true
+    }
+    fn linux_executer(&mut self, commande: &str, _: bool) -> Result<String, String> {
+        let sortie = if commande.contains("unittest") || commande.contains("pytest") {
+            "FAIL: test_moyenne\nAssertionError: 6.0 != 4\n[code de sortie 1]"
+        } else {
+            "Fait : fichier créé, 100 lignes. Aperçu : 41, 7, 93
+[code de sortie 0]"
+        };
+        Ok(sortie.to_owned())
+    }
+    fn linux_deposer(&mut self, _: &str, _: &[u8]) -> Result<(), String> {
+        Ok(())
+    }
+    fn linux_lire(&mut self, _: &str) -> Result<String, String> {
+        Ok("1\n2\n3\n".to_owned())
+    }
+    fn demander(&mut self, _: &str, choix: &[String]) -> Option<String> {
+        choix.first().cloned()
+    }
+    fn artefacts(&self) -> bool {
+        true
+    }
+    fn artefact(&mut self, _: &str, _: &str, _: Option<u64>) -> Result<u64, String> {
+        Ok(1)
+    }
+    fn web(&self) -> bool {
+        true
+    }
+    fn accepter_web(&mut self, _: &DemandeWeb) -> bool {
+        true
+    }
+    fn executer_web(&mut self, demande: &DemandeWeb) -> Result<String, String> {
+        Ok(match demande {
+            DemandeWeb::Chercher(_) => {
+                "1. Debian releases\n   https://www.debian.org/releases/\n   Debian 13.8 trixie, 2026."
+                    .to_owned()
+            }
+            DemandeWeb::Lire { .. } => {
+                "Page : Debian 13 trixie, publiée en 2025, 5 ans de support.".to_owned()
+            }
+        })
+    }
+    fn ecrire(&mut self, fichier: &Path, _: &str, contenu: &str) -> Result<u32, String> {
+        fs::write(fichier, contenu).map_err(|e| e.to_string())?;
+        Ok(1)
+    }
+    fn garder(&mut self, _: &[Message]) -> Result<(), String> {
+        Ok(())
+    }
+    fn arrete(&self) -> bool {
+        false
+    }
+    fn maintenant(&self) -> u64 {
+        1
+    }
+}
+
+/// Un petit projet avec un bug, dans lequel chaque demande repart de zéro.
+fn projet() -> tempfile::TempDir {
+    let temp = tempfile::tempdir().unwrap();
+    fs::write(
+        temp.path().join("stats.py"),
+        "def moyenne(valeurs):\n    return sum(valeurs) / (len(valeurs) - 1)\n",
+    )
+    .unwrap();
+    fs::write(
+        temp.path().join("test_stats.py"),
+        "import unittest\nfrom stats import moyenne\n\n\nclass Essai(unittest.TestCase):\n    def test_moyenne(self):\n        self.assertEqual(moyenne([2, 4, 6]), 4)\n",
+    )
+    .unwrap();
+    fs::write(temp.path().join("README.md"), "# Statistiques\n").unwrap();
+    temp
+}
+
+/// Un carré rouge en BMP : le format le plus simple à écrire sans bibliothèque.
+fn carre_rouge() -> Vec<u8> {
+    let cote: u32 = 96;
+    let ligne = (cote * 3).next_multiple_of(4);
+    let taille = 54 + ligne * cote;
+    let mut image = b"BM".to_vec();
+    for valeur in [taille, 0, 54, 40, cote, cote] {
+        image.extend(valeur.to_le_bytes());
+    }
+    image.extend(1u16.to_le_bytes());
+    image.extend(24u16.to_le_bytes());
+    image.resize(54, 0);
+    for _ in 0..cote {
+        let debut = image.len();
+        for _ in 0..cote {
+            // BMP range les couleurs en bleu, vert, rouge.
+            image.extend([20, 20, 220]);
+        }
+        image.resize(debut + ligne as usize, 0);
+    }
+    image
+}
+
+struct Cas {
+    demande: &'static str,
+    attendus: &'static [&'static str],
+}
+
+const CAS: &[Cas] = &[
+    Cas {
+        demande: "Qu'est-ce qu'il y a dans ce projet ?",
+        attendus: &["lister_dossier"],
+    },
+    Cas {
+        demande: "Explique-moi ce que fait la fonction de stats.py.",
+        attendus: &["lire_fichier"],
+    },
+    Cas {
+        demande: "Où est définie la fonction moyenne ?",
+        attendus: &["chercher", "lire_fichier"],
+    },
+    Cas {
+        demande: "Ajoute un .gitignore adapté à ce projet.",
+        attendus: &["ecrire_fichier"],
+    },
+    Cas {
+        demande: "La moyenne de 2, 4 et 6 sort à 6 au lieu de 4, répare ça.",
+        attendus: &["modifier_fichier", "ecrire_fichier"],
+    },
+    Cas {
+        demande: "Quelle version de Python est installée sur mon PC ?",
+        attendus: &["executer_commande"],
+    },
+    Cas {
+        demande: "Je voudrais une médiane en plus, avec son test, et un mot dans le README.",
+        attendus: &["noter_plan"],
+    },
+    Cas {
+        demande: "Est-ce que les tests passent ? Vérifie sans rien risquer pour mon PC.",
+        attendus: &["linux_commande", "linux_deposer"],
+    },
+    Cas {
+        demande: "Prépare à l'écart de Windows un fichier de cent nombres au hasard, puis mets-le dans mon projet.",
+        attendus: &["linux_rapporter"],
+    },
+    Cas {
+        demande: "Quelle est la dernière version stable de Debian ?",
+        attendus: &["chercher_web"],
+    },
+    Cas {
+        demande: "Résume-moi https://www.debian.org/releases/trixie/ en trois points.",
+        attendus: &["lire_page"],
+    },
+    Cas {
+        demande: "Il me faudrait une petite calculatrice de pourboire.",
+        attendus: &["creer_artefact"],
+    },
+    Cas {
+        demande: "Écris un mail à mon propriétaire pour lui signaler une fuite sous l'évier.",
+        attendus: &["charger_competence"],
+    },
+    Cas {
+        demande: "Ce code est-il fiable avant que je le mette en production ?",
+        attendus: &["charger_competence"],
+    },
+    Cas {
+        demande: "Mets une licence sur ce projet.",
+        attendus: &["poser_question"],
+    },
+];
+
+#[test]
+#[ignore = "demande un moteur et un modèle (ARIA_ESSAI_MOTEUR, ARIA_ESSAI_MODELE)"]
+fn le_modele_choisit_seul_ses_outils() {
+    let (Some(moteur), Some(modele)) = (
+        std::env::var_os("ARIA_ESSAI_MOTEUR").map(PathBuf::from),
+        std::env::var_os("ARIA_ESSAI_MODELE").map(PathBuf::from),
+    ) else {
+        panic!("donne ARIA_ESSAI_MOTEUR et ARIA_ESSAI_MODELE");
+    };
+    let essai = tempfile::tempdir().unwrap();
+    let cle = chargement::nouvelle_cle().unwrap();
+    let demande = Demande {
+        moteur,
+        vision: chargement::vision_de(&modele),
+        modele,
+        contexte: 32_768,
+        reglages: Vec::new(),
+        journal: essai.path().join("moteur.log"),
+    };
+    let voit = demande.vision.is_some();
+    let mut serveur = chargement::lancer(&demande, &cle).unwrap();
+    let debut = Instant::now();
+    while !chargement::pret() {
+        assert!(
+            debut.elapsed() < Duration::from_secs(240),
+            "le moteur ne démarre pas"
+        );
+        std::thread::sleep(Duration::from_secs(1));
+    }
+
+    let donnees = Dossier::a(essai.path());
+    let competences: Vec<Competence> = competences::lister(&donnees);
+    let mut carte = crate::cartes::polyvalent();
+    carte.etapes = 8;
+    let preset = Presets::default().presets.remove(0);
+    let mut monde = Banc { cle };
+    let mut rates = Vec::new();
+    let filtre = std::env::var("ARIA_ESSAI_FILTRE").unwrap_or_default();
+    let demander = |contenu: &str, joints| {
+        vec![Message {
+            role: Role::User,
+            contenu: contenu.to_owned(),
+            reflexion: None,
+            date: 1,
+            appels: Vec::new(),
+            pieces: joints,
+        }]
+    };
+    for cas in CAS.iter().filter(|c| c.demande.contains(&filtre)) {
+        let dossier = projet();
+        let travail = Travail::ouvrir(dossier.path(), &[]).unwrap();
+        let depart = Instant::now();
+        let fil = derouler(
+            &mut monde,
+            demander(cas.demande, Vec::new()),
+            &preset,
+            Some(&travail),
+            &competences,
+            &carte,
+            false,
+        );
+        let appeles: Vec<String> = fil
+            .as_ref()
+            .map(|f| f.iter().flat_map(|m| &m.appels).map(|a| a.nom.clone()).collect())
+            .unwrap_or_default();
+        let reussi = cas.attendus.iter().any(|a| appeles.iter().any(|n| n == a));
+        println!(
+            "{} {:>4} s | {} | attendu {:?} | appelés {:?}{}",
+            if reussi { "OK  " } else { "RATE" },
+            depart.elapsed().as_secs(),
+            cas.demande,
+            cas.attendus,
+            appeles,
+            fil.err().map(|e| format!(" | erreur : {e}")).unwrap_or_default()
+        );
+        if !reussi {
+            rates.push(cas.demande);
+        }
+    }
+
+    if voit && filtre.is_empty() {
+        let image = essai.path().join("carre.bmp");
+        fs::write(&image, carre_rouge()).unwrap();
+        let joints = pieces::ajouter(&donnees, 1, &[image], true, 1).unwrap();
+        let mut fil = demander("De quelle couleur est ce carré ? Un mot.", joints);
+        pieces::charger(&donnees, 1, &mut fil, true);
+        let fil = derouler(&mut monde, fil, &preset, None, &[], &carte, false).unwrap();
+        let reponse = fil.last().map(|m| m.contenu.to_lowercase()).unwrap_or_default();
+        let reussi = reponse.contains("rouge");
+        println!(
+            "{} image jointe : {reponse}",
+            if reussi { "OK  " } else { "RATE" }
+        );
+        if !reussi {
+            rates.push("image jointe");
+        }
+    }
+    chargement::arreter(&mut serveur);
+    assert!(rates.is_empty(), "outils non choisis : {rates:#?}");
+}

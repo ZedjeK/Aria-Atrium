@@ -3,7 +3,7 @@
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { Bouton, Panneau, choisirDossier, messageErreur, type Identite } from 'aria-interface';
+  import { Bouton, Panneau, choisirDossier, choisirFichiers, ecouterFichiers, messageErreur, type Identite } from 'aria-interface';
   import {
     choisirDossierTravail,
     classerConversation,
@@ -20,7 +20,7 @@
   import { abreger } from '../lib/abreger';
   import { carteDe, cartes, chargerCartes } from '../lib/cartes.svelte';
   import { nomDossier } from '../lib/agent';
-  import { annulerCorrection, arreter, chargerPresets, chat, envoyer, ouvrir } from '../lib/chat.svelte';
+  import { annulerCorrection, arreter, chargerPresets, chat, envoyer, joindre, ouvrir } from '../lib/chat.svelte';
   import { aMontrer } from '../lib/classement';
   import { propositions } from '../lib/competences';
   import { chargerCompetences, competences } from '../lib/competences.svelte';
@@ -71,7 +71,7 @@
   /** Les listes se relisent après une réponse : une conversation neuve a pris son titre. */
   async function demander() {
     const texte = chat.saisie.trim();
-    if (!texte || !pret || chat.enCours !== null) return;
+    if ((!texte && chat.joints.length === 0) || !pret || chat.enCours !== null) return;
     if (!courante) await nouvelle();
     if (!courante) return;
     const correction = chat.correction;
@@ -111,6 +111,14 @@
     if (courante) await classer(courante.id, { action: 'agent', nom });
   }
 
+  async function choisirJoints() {
+    try {
+      joindre(await choisirFichiers({ titre: 'Joindre des images ou des fichiers texte', plusieurs: true }));
+    } catch (e) {
+      signaler(messageErreur(e), true);
+    }
+  }
+
   async function retirerTravail() {
     if (!courante) return;
     try {
@@ -140,6 +148,7 @@
   }
 
   onMount(() => {
+    const depot = ecouterFichiers('fichiers-deposes', joindre);
     void chargerPresets();
     chargerCartes().catch((e: unknown) => signaler(messageErreur(e), true));
     chargerCompetences().catch((e: unknown) => signaler(messageErreur(e), true));
@@ -148,6 +157,7 @@
     listerConversations()
       .then((lues) => (conversations = lues))
       .catch((e: unknown) => signaler(messageErreur(e), true));
+    return () => void depot.then((arreter) => arreter());
   });
 
   async function nouvelle() {
@@ -218,6 +228,21 @@
           <button type="button" class="action" onclick={annulerCorrection}>Annuler</button>
         </p>
       {/if}
+      <div class="joints">
+        <button type="button" class="action" disabled={chat.enCours !== null} onclick={() => void choisirJoints()}>
+          + Joindre
+        </button>
+        {#each chat.joints as chemin (chemin)}
+          <span class="joint" title={chemin}>
+            {nomDossier(chemin)}
+            <button
+              type="button"
+              aria-label={`Retirer ${nomDossier(chemin)}`}
+              onclick={() => (chat.joints = chat.joints.filter((c) => c !== chemin))}>×</button
+            >
+          </span>
+        {/each}
+      </div>
       <div class="travail-de">
         {#if courante?.dossier}
           <span class="code" title={courante.dossier}>Dossier : {nomDossier(courante.dossier)}</span>
@@ -294,7 +319,13 @@
           <!-- Tant qu'un accord attend, le bouton orange est le sien. -->
           <Bouton genre={chat.accord ? 'secondaire' : 'principal'} onclick={() => void arreter()}>Arrêter</Bouton>
         {:else}
-          <Bouton genre="principal" desactive={!pret || !chat.saisie.trim()} onclick={() => void demander()}>Envoyer</Bouton>
+          <Bouton
+            genre="principal"
+            desactive={!pret || (!chat.saisie.trim() && chat.joints.length === 0)}
+            onclick={() => void demander()}
+          >
+            Envoyer
+          </Bouton>
         {/if}
       </div>
     </Panneau>
@@ -431,6 +462,31 @@
     margin-top: 6px;
     color: var(--texte-2);
     font-size: 12.5px;
+  }
+
+  .joints {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    font-size: 12.5px;
+  }
+
+  .joint {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border: 1px solid var(--ligne);
+    padding: 2px 4px 2px 8px;
+    color: var(--texte-2);
+  }
+
+  .joint button {
+    border: 0;
+    background: none;
+    color: var(--texte-2);
+    cursor: pointer;
   }
 
   .travail-de {

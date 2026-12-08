@@ -123,6 +123,8 @@ export interface ModeleCharge {
   moteur: string;
   contexte: number;
   pret: boolean;
+  /** Le modèle comprend les images. */
+  vision: boolean;
 }
 
 export const etatModele = (): Promise<ModeleCharge | null> => invoke<ModeleCharge | null>('etat_modele');
@@ -144,7 +146,15 @@ export interface Appel {
   refuse: boolean;
 }
 
+/** Une pièce jointe d'une demande (appli\\src\\pieces.rs). */
+export interface Piece {
+  nom: string;
+  genre: 'texte' | 'image';
+  taille: number;
+}
+
 export interface Message {
+  pieces?: Piece[];
   /** « verification » et « resume » sont ajoutés par l'appli. */
   role: 'user' | 'assistant' | 'verification' | 'resume';
   contenu: string;
@@ -172,17 +182,21 @@ export type Envoi = 'nouveau' | 'corriger' | 'regenerer';
 
 /** Envoie la demande au modèle chargé ; rend le fil complet une fois la réponse finie ou arrêtée. */
 export function envoyerMessage(
-  id: number,
-  texte: string,
-  preset: string,
-  envoi: Envoi,
-  /** « Plan d'abord » : l'agent ne change rien. */
-  plan: boolean,
+  demande: {
+    id: number;
+    texte: string;
+    preset: string;
+    envoi: Envoi;
+    /** « Plan d'abord » : l'agent ne change rien. */
+    plan: boolean;
+    /** Les fichiers désignés par « Joindre » ou déposés sur la fenêtre. */
+    joints: string[];
+  },
   recevoir: (morceau: Morceau) => void,
 ): Promise<Message[]> {
   const canal = new Channel<Morceau>();
   canal.onmessage = recevoir;
-  return invoke<Message[]>('envoyer_message', { id, texte, preset, envoi, plan, canal });
+  return invoke<Message[]>('envoyer_message', { demande, canal });
 }
 
 export const arreterReponse = (): Promise<void> => invoke<void>('arreter_reponse');

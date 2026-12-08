@@ -42,6 +42,7 @@ use crate::modeles::chargement_regle::Chargement;
 use crate::modeles::{self, Modele, Source, deplacement};
 use crate::moteurs::publication::{self, LLAMA, MOTEURS, Moteur, PRISM, Publication};
 use crate::moteurs::{self, EtatMoteur};
+use crate::pieces;
 use crate::presets::{self, Preset};
 use crate::reglages_agent::{self, ReglagesAgent};
 
@@ -312,6 +313,8 @@ pub struct ModeleCharge {
     moteur: String,
     contexte: u32,
     pret: bool,
+    /// Le modèle comprend les images.
+    vision: bool,
 }
 
 struct Actif {
@@ -416,6 +419,7 @@ pub fn charger_modele(
         moteur: format!("{} {}", moteur.nom, publication::afficher(moteur, version)),
         contexte,
         pret: false,
+        vision: demande.vision.is_some(),
     };
     let cle = chargement::nouvelle_cle()?;
     let numero = {
@@ -500,24 +504,46 @@ pub enum Envoi {
     Regenerer,
 }
 
-/// Envoie le fil au modèle chargé, transmet la réponse au fil de l'eau et l'enregistre, même interrompue. Rend le fil
-/// complet.
-#[tauri::command(async)]
-pub fn envoyer_message(
-    etat: State<'_, Etat>,
+/// Ce que la saisie envoie.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Envoyee {
     id: u64,
     texte: String,
     preset: String,
     envoi: Envoi,
+    /// « Plan d'abord » : l'agent ne change rien.
     plan: bool,
+    /// Les fichiers désignés par « Joindre » ou déposés sur la fenêtre.
+    joints: Vec<PathBuf>,
+}
+
+/// Envoie le fil au modèle chargé, transmet la réponse au fil de l'eau et l'enregistre, même interrompue. Rend le fil
+/// complet.
+#[tauri::command(async)]
+pub fn envoyer_message(
+    app: AppHandle,
+    etat: State<'_, Etat>,
+    demande: Envoyee,
     canal: Channel<Morceau>,
 ) -> Result<Vec<Message>, String> {
+    let Envoyee {
+        id,
+        texte,
+        preset,
+        envoi,
+        plan,
+        joints,
+    } = demande;
     let preset = presets::lire(&etat.dossier)?
         .presets
         .into_iter()
         .find(|p| p.id == preset)
         .ok_or_else(|| "preset inconnu".to_owned())?;
-    if envoi != Envoi::Regenerer && texte.trim().is_empty() {
+    if joints.iter().any(|c| !fichiers::accorde(&app, c)) {
+        return Err("joins tes fichiers par le bouton « Joindre » ou en les déposant".to_owned());
+    }
+    if envoi != Envoi::Regenerer && texte.trim().is_empty() && joints.is_empty() {
         return Err("écris ta demande d'abord".to_owned());
     }
     // Un moteur arrêté a rendu son port : un autre programme pourrait l'avoir pris, et recevrait la demande et la clé.
@@ -534,13 +560,27 @@ pub fn envoyer_message(
         return Err("une réponse est déjà en cours".to_owned());
     }
     ARRET.store(false, Ordering::SeqCst);
-    let resultat = repondre_et_garder(&etat.dossier, id, texte, (envoi, plan), &preset, &cle, &canal);
+    let resultat = repondre_et_garder(
+        &etat.dossier,
+        id,
+        (texte, joints),
+        (envoi, plan),
+        &preset,
+        &cle,
+        &canal,
+    );
     REPOND.store(false, Ordering::SeqCst);
     resultat
 }
 
 /// Le fil à envoyer au modèle, enregistré quand il porte une demande nouvelle ou corrigée.
-fn preparer(dossier: &Dossier, id: u64, texte: String, envoi: Envoi) -> Result<Vec<Message>, String> {
+fn preparer(
+    dossier: &Dossier,
+    id: u64,
+    texte: String,
+    envoi: Envoi,
+    mut joints: Vec<pieces::Piece>,
+) -> Result<Vec<Message>, String> {
     let _verrou = verrou();
     if envoi == Envoi::Regenerer {
         let fil = messages::sans_derniere_reponse(messages::lire(dossier, id)?);
@@ -550,8 +590,14 @@ fn preparer(dossier: &Dossier, id: u64, texte: String, envoi: Envoi) -> Result<V
         return Ok(fil);
     }
     if envoi == Envoi::Corriger {
-        let fil = messages::sans_dernier_echange(messages::lire(dossier, id)?);
-        messages::reecrire(dossier, id, fil)?;
+        let ancien = messages::lire(dossier, id)?;
+        // Corriger sans rien joindre de nouveau garde les pièces de la demande d'avant.
+        if joints.is_empty()
+            && let Some(m) = ancien.iter().rfind(|m| m.role == Role::User)
+        {
+            joints = m.pieces.clone();
+        }
+        messages::reecrire(dossier, id, messages::sans_dernier_echange(ancien))?;
     }
     conversations::titrer_si_neuve(dossier, id, &texte)?;
     messages::ajouter(
@@ -563,6 +609,7 @@ fn preparer(dossier: &Dossier, id: u64, texte: String, envoi: Envoi) -> Result<V
             reflexion: None,
             date: maintenant(),
             appels: Vec::new(),
+            pieces: joints,
         },
     )
 }
@@ -972,14 +1019,22 @@ fn travail_de(dossier: &Dossier, id: u64) -> Result<Option<Travail>, String> {
 fn repondre_et_garder(
     dossier: &Dossier,
     id: u64,
-    texte: String,
+    (texte, joints): (String, Vec<PathBuf>),
     (envoi, plan): (Envoi, bool),
     preset: &Preset,
     cle: &str,
     canal: &Channel<Morceau>,
 ) -> Result<Vec<Message>, String> {
     let travail = travail_de(dossier, id)?;
-    let fil = preparer(dossier, id, texte, envoi)?;
+    let voit = etat_modele().is_some_and(|m| m.vision);
+    // Les pièces sont vérifiées et copiées avant de toucher à la conversation.
+    let nouvelles = if envoi == Envoi::Regenerer {
+        Vec::new()
+    } else {
+        pieces::ajouter(dossier, id, &joints, voit, maintenant())?
+    };
+    let mut fil = preparer(dossier, id, texte, envoi, nouvelles)?;
+    pieces::charger(dossier, id, &mut fil, voit);
     let mut monde = Reel {
         dossier,
         conversation: id,
