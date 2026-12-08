@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-ouvrir-powershell-admin"
+description = "Enables the ouvrir_powershell_admin command without any pre-configured scope."
+commands.allow = ["ouvrir_powershell_admin"]
+
+[[permission]]
+identifier = "deny-ouvrir-powershell-admin"
+description = "Denies the ouvrir_powershell_admin command without any pre-configured scope."
+commands.deny = ["ouvrir_powershell_admin"]

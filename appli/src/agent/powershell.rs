@@ -35,7 +35,7 @@ pub fn verifier(commande: &str) -> Result<(), String> {
 }
 
 /// PowerShell 7 s'il est installé pour tout le PC, sinon celui de Windows : jamais un `powershell` trouvé en chemin.
-fn programme() -> PathBuf {
+pub fn programme() -> PathBuf {
     let sept = std::env::var_os("ProgramFiles")
         .map(|p| PathBuf::from(p).join("PowerShell").join("7").join("pwsh.exe"))
         .filter(|p| p.is_file());

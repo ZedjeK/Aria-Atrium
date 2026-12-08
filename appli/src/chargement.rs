@@ -202,9 +202,15 @@ fn extraire_raison(texte: &str) -> String {
 
 /// Rattache le moteur au job de l'appli, que Windows ferme avec elle en arrêtant ce qu'il contient.
 #[cfg(windows)]
-#[allow(unsafe_code)]
 pub fn rattacher(enfant: &Child) -> Result<(), String> {
     use std::os::windows::io::AsRawHandle;
+    rattacher_poignee(windows::Win32::Foundation::HANDLE(enfant.as_raw_handle()))
+}
+
+/// La même chose pour un processus lancé sans passer par la bibliothèque standard. La poignée doit être valide.
+#[cfg(windows)]
+#[allow(unsafe_code)]
+pub fn rattacher_poignee(poignee: windows::Win32::Foundation::HANDLE) -> Result<(), String> {
     use std::sync::OnceLock;
 
     use windows::Win32::Foundation::HANDLE;
@@ -235,9 +241,9 @@ pub fn rattacher(enfant: &Child) -> Result<(), String> {
     let job = job
         .clone()
         .map_err(|e| format!("arrêt avec l'appli impossible : {e}"))?;
-    // SAFETY : les deux poignées sont valides : le job vit tant que l'appli, l'enfant tant que `enfant`.
+    // SAFETY : le job vit tant que l'appli ; la poignée du processus est valide, à la charge de l'appelant.
     unsafe {
-        AssignProcessToJobObject(HANDLE(job as *mut _), HANDLE(enfant.as_raw_handle()))
+        AssignProcessToJobObject(HANDLE(job as *mut _), poignee)
             .map_err(|e| format!("arrêt avec l'appli impossible : {e}"))
     }
 }

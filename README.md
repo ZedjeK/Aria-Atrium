@@ -27,7 +27,7 @@ garde aussi une fiche par modèle (contexte, réponses, options de llama.cpp com
 sur Hugging Face et les télécharge. Le modèle appelle lui-même ses agents (explorateur,
 chercheur, relecteur, livreur GitHub) ; ce qu'ils peuvent changer se coche sur le dossier de travail.
 Tu peux lui brancher des serveurs MCP locaux (« Réglages », onglet « Extensions ») : chaque appel te demande ton
-accord, sauf les outils que tu autorises. Il peut te poser une question à boutons, relancer ta commande de test après ses écritures, et résume la conversation
+accord, sauf les outils que tu autorises. Le panneau droit a ton propre terminal PowerShell, que le modèle ne voit pas. Il peut te poser une question à boutons, relancer ta commande de test après ses écritures, et résume la conversation
 quand le contexte se remplit. Tu peux joindre des images (si le modèle voit) et des fichiers texte.
 Avec « Livrer sur GitHub », l'agent livreur mène un changement jusqu'à la fusion sur le dépôt du
 dossier (il faut `git` et `gh` connecté). La version publiée reste la 0.27, sur la branche

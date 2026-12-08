@@ -1,5 +1,5 @@
 <!--
-  Le panneau droit : ce que la conversation utilise, le plan de l'agent, et ce qu'il a écrit.
+  Le panneau droit : ce que la conversation utilise, le plan de l'agent, ce qu'il a écrit, et ton terminal.
 -->
 <script lang="ts">
   import { Bouton, Panneau, SousOnglets, messageErreur, type Identite } from 'aria-interface';
@@ -18,6 +18,7 @@
   import { moteurs } from '../lib/moteurs.svelte';
   import { vue } from '../lib/vue.svelte';
   import Cadre from './Artefact.svelte';
+  import Terminal from './Terminal.svelte';
 
   interface Props {
     identite: Identite | null;
@@ -40,6 +41,7 @@
     { id: 'plan', titre: 'Plan' },
     { id: 'modifications', titre: 'Modifs' },
     { id: 'artefact', titre: 'Artefact' },
+    { id: 'terminal', titre: 'Terminal' },
   ];
   let artefacts = $state.raw<Artefact[]>([]);
   const ici = $derived(artefacts.filter((a) => a.conversation === chat.id));
@@ -205,6 +207,14 @@
           </ul>
         {/if}
       </Panneau>
+    {:else if vue.onglet === 'terminal'}
+      {#if chat.id !== null}
+        <Terminal conversation={chat.id} {signaler} />
+      {:else}
+        <Panneau titre="Terminal">
+          <p>Crée une conversation : le terminal s'ouvrira dans son dossier de travail.</p>
+        </Panneau>
+      {/if}
     {:else if vue.onglet === 'artefact'}
       {#if montre}
         {#if ici.length > 1}

@@ -23,6 +23,7 @@ mod pieces;
 mod presets;
 mod reglages_agent;
 mod reprise;
+mod terminal;
 
 use std::path::PathBuf;
 
@@ -68,6 +69,11 @@ fn main() {
             commandes::envoyer_message,
             commandes::arreter_reponse,
             commandes::lire_instructions,
+            terminal::terminal_ouvrir,
+            terminal::terminal_ecrire,
+            terminal::terminal_taille,
+            terminal::terminal_fermer,
+            terminal::ouvrir_powershell_admin,
             mcp::commandes::lister_extensions,
             mcp::commandes::apercu_extensions,
             mcp::commandes::ajouter_extensions,
