@@ -21,7 +21,8 @@ d'écrire, n'écrit qu'après ton accord, et chaque écriture s'annule. Il peut 
 une à une avec ton accord. L'onglet « Linux isolé » des Réglages lui donne une Debian à part, dans WSL, où il essaie du code sans
 toucher à Windows : sans accord tant qu'il n'a pas besoin d'Internet. Elle y installe aussi, si tu veux, la
 recherche web (SearXNG) : le modèle cherche et lit des pages, et tu vois chaque requête avant qu'elle parte. La page
-« Compétences » garde tes méthodes au format SKILL.md : le modèle charge la bonne, ou « /nom » l'impose. Il peut aussi
+« Compétences » garde tes méthodes au format SKILL.md : le modèle charge la bonne, ou « /nom » l'impose, et il en rédige
+de nouvelles quand tu le lui demandes. Il peut aussi
 fabriquer des pages (maquettes, schémas, petits outils), montrées à côté de la conversation. « Réglages »
 garde aussi une fiche par modèle (contexte, réponses, options de llama.cpp commentées) et tes instructions permanentes. « Découvrir » cherche des modèles
 sur Hugging Face et les télécharge. Le modèle appelle lui-même ses agents (explorateur,
@@ -192,7 +193,8 @@ seule ; après des écritures non relues, elle te demande d'abord.
 Agents : avec « Écrire sans demander », le modèle et ses agents écrivent dans le dossier sans accord ; chaque écriture
 se défait dans l'onglet « Modifs ». Un agent peut se tromper ou inventer : son rapport se vérifie. Les commandes PowerShell demandent toujours.
 
-Compétences : le modèle suit ce qu'elles disent. Relis une compétence venue d'ailleurs avant de l'enregistrer.
+Compétences : le modèle suit ce qu'elles disent. Relis en entier une compétence venue d'ailleurs, ou rédigée par le
+modèle, avant de l'enregistrer.
 
 Extensions MCP : un serveur est un programme qui tourne avec tes droits, hors de tout bac à sable ; il lit et écrit ce
 qu'il veut et se connecte où il veut, que le modèle l'appelle ou non. N'ajoute que ceux en qui tu as confiance. Ses

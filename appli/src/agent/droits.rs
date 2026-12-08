@@ -19,6 +19,8 @@ pub struct Possible {
     pub extensions: bool,
     /// « Proposer le navigateur au modèle » est coché.
     pub navigateur: bool,
+    /// Une nouvelle compétence peut être proposée à l'utilisateur.
+    pub creation: bool,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -43,6 +45,8 @@ pub struct Droits {
     pub extensions: bool,
     /// Le navigateur piloté ; les agents n'y ont pas accès.
     pub navigateur: bool,
+    /// Proposer une nouvelle compétence ; les agents ne le peuvent pas.
+    pub creation: bool,
 }
 
 impl Droits {
@@ -64,6 +68,7 @@ impl Droits {
             principal: profil.principal,
             extensions: profil.principal && possible.extensions,
             navigateur: profil.principal && possible.navigateur,
+            creation: profil.principal && possible.creation,
         }
     }
 
@@ -78,6 +83,7 @@ impl Droits {
             "chercher_web" | "lire_page" => self.web,
             "creer_artefact" => self.artefacts,
             "charger_competence" => self.competences,
+            "creer_competence" => self.creation,
             "git_etat" | "github_ci" => self.github,
             "git_branche" | "git_commit" | "github_pr" | "github_fusionner" => self.github && self.ecrire,
             // Demander n'abîme rien : permis dès que l'assistant principal a un outil.
@@ -96,7 +102,13 @@ impl Droits {
     }
 
     pub fn quelque_chose(&self) -> bool {
-        self.dossier || self.web || self.artefacts || self.competences || self.extensions || self.navigateur
+        self.dossier
+            || self.web
+            || self.artefacts
+            || self.competences
+            || self.extensions
+            || self.navigateur
+            || self.creation
     }
 }
 
@@ -133,6 +145,7 @@ mod tests {
             sans_demander: true,
             extensions: true,
             navigateur: true,
+            creation: true,
         }
     }
 
@@ -153,6 +166,7 @@ mod tests {
         assert!(!principal.permet("github_pr") && principal.permet("lancer_agent"));
         assert!(principal.permet("mcp__a__b") && !relecteur.permet("mcp__a__b"));
         assert!(principal.permet("navigateur_cliquer") && !relecteur.permet("navigateur_cliquer"));
+        assert!(principal.permet("creer_competence") && !relecteur.permet("creer_competence"));
     }
 
     #[test]

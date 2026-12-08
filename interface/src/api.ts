@@ -231,7 +231,18 @@ export interface Accord {
   /** La commande à exécuter, quand ce n'est pas une écriture. */
   commande: string | null;
   /** « linux » : commande avec réseau ; « web » : ce qui sort du PC. */
-  genre: 'ecriture' | 'powershell' | 'linux' | 'web' | 'question' | 'verification' | 'extension' | 'site' | 'engagement' | 'main';
+  genre:
+    | 'ecriture'
+    | 'powershell'
+    | 'linux'
+    | 'web'
+    | 'question'
+    | 'verification'
+    | 'extension'
+    | 'site'
+    | 'engagement'
+    | 'main'
+    | 'competence';
   /** Les réponses proposées d'une question. */
   choix: string[];
 }

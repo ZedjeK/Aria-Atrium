@@ -155,6 +155,11 @@ créer, importer (le texte est montré avant d'être enregistré), activer, supp
 Le modèle reçoit la liste des actives (nom et description) et charge celle qui correspond avec `charger_competence`.
 Une demande qui commence par « /nom » reçoit ses instructions, sans que le message gardé change.
 
+**Créées par le modèle** : à la demande de l'utilisateur, il en rédige une avec `creer_competence`. La fiche entière
+(nom, quand l'utiliser, instructions) est montrée avant d'être enregistrée, à chaque fois : une page ou un fichier piégé
+pourrait tenter d'en glisser une. Un nom déjà pris et les caractères invisibles sont refusés ; les agents n'ont pas cet
+outil.
+
 Avec un dossier de travail, les 4 000 premiers octets de son `MEMOIRE.md` sont donnés au modèle comme notes du projet,
 pas comme des ordres : chaque action reste soumise aux mêmes accords.
 

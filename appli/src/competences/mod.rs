@@ -154,15 +154,8 @@ pub fn activer(dossier: &Dossier, nom: &str, active: bool) -> Result<(), String>
     ecrire_entier(&dossier.racine().join("competences.json"), &texte).map_err(|e| e.to_string())
 }
 
-/// Crée ou remplace une compétence à toi. `neuve` refuse d'en écraser une du même nom. Les autres lignes de
-/// l'en-tête d'un fichier existant sont gardées, et une copie de l'ancien est faite avant.
-pub fn enregistrer(
-    dossier: &Dossier,
-    nom: &str,
-    description: &str,
-    corps: &str,
-    neuve: bool,
-) -> Result<(), String> {
+/// Ce qu'une compétence doit respecter. Rend la description sur une ligne et les instructions telles qu'écrites.
+fn controler(nom: &str, description: &str, corps: &str) -> Result<(String, String), String> {
     if !nom_valide(nom) {
         return Err(
             "le nom n'accepte que des minuscules, des chiffres et des tirets (40 au plus)".to_owned(),
@@ -178,6 +171,43 @@ pub fn enregistrer(
             corps.chars().count()
         ));
     }
+    Ok((description, corps.replace("\r\n", "\n").trim().to_owned()))
+}
+
+/// Un caractère qu'on ne voit pas à la relecture mais que le modèle lirait.
+fn invisible(c: char) -> bool {
+    (c.is_control() && !matches!(c, '\n' | '\t'))
+        || matches!(c, '\u{200b}' | '\u{202a}'..='\u{202e}' | '\u{2060}'..='\u{2069}' | '\u{e0000}'..='\u{e007f}')
+}
+
+/// Vérifie une compétence rédigée par le modèle avant de la montrer : un nom libre, et rien d'invisible. Rend la
+/// description et les instructions exactement comme elles seront montrées puis enregistrées.
+pub fn proposee(
+    dossier: &Dossier,
+    nom: &str,
+    description: &str,
+    corps: &str,
+) -> Result<(String, String), String> {
+    let (description, corps) = controler(nom, description, corps)?;
+    if lister(dossier).iter().any(|c| c.nom == nom) {
+        return Err(format!("le nom « {nom} » est déjà pris : choisis-en un autre"));
+    }
+    if description.chars().chain(corps.chars()).any(invisible) {
+        return Err("des caractères invisibles sont dans le texte : réécris-le sans eux".to_owned());
+    }
+    Ok((description, corps))
+}
+
+/// Crée ou remplace une compétence à toi. `neuve` refuse d'en écraser une du même nom. Les autres lignes de
+/// l'en-tête d'un fichier existant sont gardées, et une copie de l'ancien est faite avant.
+pub fn enregistrer(
+    dossier: &Dossier,
+    nom: &str,
+    description: &str,
+    corps: &str,
+    neuve: bool,
+) -> Result<(), String> {
+    let (description, corps) = controler(nom, description, corps)?;
     let cible = fichier(dossier, nom);
     let mut autres = Vec::new();
     if cible.is_file() {
@@ -202,7 +232,7 @@ pub fn enregistrer(
         texte.push('\n');
     }
     texte.push_str("---\n");
-    texte.push_str(corps.replace("\r\n", "\n").trim());
+    texte.push_str(&corps);
     texte.push('\n');
     ecrire_entier(&cible, texte.as_bytes()).map_err(|e| e.to_string())?;
     sauvegardes::elaguer(dossier, &cible, COPIES);
@@ -300,6 +330,32 @@ mod tests {
         assert_eq!(sauvegardes::lister(&dossier).len(), 1);
         supprimer(&dossier, "x").unwrap();
         assert!(!cible.exists() && lister(&dossier).iter().all(|c| c.nom != "x"));
+    }
+
+    #[test]
+    fn une_competence_proposee_n_ecrase_rien_et_ne_cache_rien() {
+        let temp = tempfile::tempdir().unwrap();
+        let dossier = Dossier::a(temp.path());
+        assert_eq!(
+            proposee(
+                &dossier,
+                "compte-rendu",
+                " Mes\ncomptes rendus ",
+                "1. Date\r\n2. Actions\n"
+            )
+            .unwrap(),
+            ("Mes comptes rendus".to_owned(), "1. Date\n2. Actions".to_owned())
+        );
+        // Un nom livré avec l'appli est pris aussi.
+        assert!(
+            proposee(&dossier, "redaction", "d", "c")
+                .unwrap_err()
+                .contains("déjà pris")
+        );
+        for cache in ["Fais\u{200b}ceci", "a\u{202e}b", "x\u{e0041}", "y\u{7}"] {
+            assert!(proposee(&dossier, "neuve", "d", cache).is_err(), "{cache:?}");
+        }
+        assert!(proposee(&dossier, "../x", "d", "c").is_err());
     }
 
     #[test]

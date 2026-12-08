@@ -26,7 +26,7 @@ use tauri::{AppHandle, Manager, State};
 use crate::agent::chemins::Travail;
 use crate::agent::modifications::{self, Modification};
 use crate::agent::non_relus;
-use crate::agent::outils::{DemandeFond, DemandeNav, DemandeWeb};
+use crate::agent::outils::{DemandeFond, DemandeNav, DemandeWeb, NouvelleCompetence};
 use crate::agent::{self, Monde, OutilExterne, Verification, differences, powershell};
 use crate::arriere_plan;
 use crate::artefacts::{self, Artefact};
@@ -706,6 +706,8 @@ enum Genre {
     Web,
     /// Une question de l'agent, avec ses réponses proposées.
     Question,
+    /// Une compétence rédigée par le modèle, à relire avant de la garder.
+    Competence,
     /// La commande de vérification, quand des écritures n'ont pas été relues.
     Verification,
     /// L'outil d'un serveur branché par l'utilisateur.
@@ -1136,6 +1138,34 @@ impl Monde for Reel<'_> {
 
     fn navigateur(&self) -> bool {
         self.reglages.navigateur
+    }
+
+    fn creation_de_competences(&self) -> bool {
+        true
+    }
+
+    fn creer_competence(&mut self, nouvelle: &NouvelleCompetence) -> Option<Result<(), String>> {
+        let nom = nouvelle.nom.as_str();
+        let (description, corps) =
+            match competences::proposee(self.dossier, nom, &nouvelle.description, &nouvelle.instructions) {
+                Ok(vue) => vue,
+                Err(e) => return Some(Err(e)),
+            };
+        // Tout ce qui sera enregistré est montré : le modèle le suivra ensuite.
+        let montre = format!("Quand l'utiliser : {description}\n\n{corps}");
+        let titre = format!("Enregistrer la compétence « /{nom} » ?");
+        if self.attendre_accord(&titre, true, Vec::new(), Some(montre), Genre::Competence) != Choix::Oui {
+            return None;
+        }
+        let garde = competences::enregistrer(self.dossier, nom, &description, &corps, true);
+        if garde.is_ok() {
+            journal::consigner(
+                self.dossier,
+                "competence",
+                &format!("/{nom} rédigée par le modèle et acceptée"),
+            );
+        }
+        Some(garde)
     }
 
     fn naviguer(&mut self, demande: &DemandeNav) -> Option<Result<String, String>> {

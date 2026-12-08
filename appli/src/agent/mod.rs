@@ -22,7 +22,7 @@ use serde_json::Value;
 use self::chemins::Travail;
 use self::droits::{Droits, Possible, disponibles};
 use self::equipe::{LIVREUR, PRINCIPAL, Profil};
-use self::outils::{Action, DemandeFond, DemandeNav, DemandeWeb};
+use self::outils::{Action, DemandeFond, DemandeNav, DemandeWeb, NouvelleCompetence};
 use crate::competences::{self, Competence};
 use crate::discussion::{self, Morceau};
 use crate::messages::{Appel, Message, Role};
@@ -178,6 +178,14 @@ pub trait Monde {
     fn naviguer(&mut self, _demande: &DemandeNav) -> Option<Result<String, String>> {
         Some(Err("pas de navigateur ici".to_owned()))
     }
+    /// Le modèle peut-il proposer une nouvelle compétence ?
+    fn creation_de_competences(&self) -> bool {
+        false
+    }
+    /// Montre la compétence rédigée et l'enregistre après accord ; `None` : refusée.
+    fn creer_competence(&mut self, _nouvelle: &NouvelleCompetence) -> Option<Result<(), String>> {
+        Some(Err("pas de compétences ici".to_owned()))
+    }
     /// Les outils des extensions actives.
     fn extensions(&self) -> Vec<OutilExterne> {
         Vec::new()
@@ -218,6 +226,9 @@ fn memoire(travail: &Travail) -> String {
 
 const ARTEFACT: &str = " Quand une page sert mieux qu'un texte (maquette, schéma, tableau, petit outil), fabrique-la avec \
     creer_artefact ; pour la modifier, redonne la page entière avec son numéro.";
+
+const CREATION: &str = " Quand l'utilisateur veut garder une méthode pour la réutiliser (une compétence), rédige-la \
+    et enregistre-la avec creer_competence ; s'il manque ce qu'elle doit faire, demande-le d'abord.";
 
 /// La consigne donnée au modèle quand il a des outils, selon ses droits.
 pub fn consigne(travail: Option<&Travail>, droits: &Droits, actives: &[&Competence]) -> String {
@@ -411,6 +422,24 @@ fn executer(
         appel.resultat = outils::artefact_demande(&appel.arguments)
             .and_then(|(titre, contenu, numero)| monde.artefact(&titre, &contenu, numero))
             .map_or_else(erreur, |numero| format!("Artefact n° {numero} affiché."));
+        return;
+    }
+    if appel.nom == "creer_competence" {
+        appel.resultat = match outils::competence_a_creer(&appel.arguments) {
+            Err(e) => erreur(e),
+            Ok(nouvelle) => match monde.creer_competence(&nouvelle) {
+                Some(Ok(())) => format!(
+                    "Compétence « /{} » enregistrée : elle sera proposée dès la prochaine demande.",
+                    nouvelle.nom
+                ),
+                Some(Err(e)) => erreur(e),
+                None => {
+                    appel.refuse = true;
+                    "L'utilisateur n'a pas voulu de cette compétence : demande-lui ce qu'il faut changer."
+                        .to_owned()
+                }
+            },
+        };
         return;
     }
     if appel.nom == "charger_competence" {
@@ -708,6 +737,7 @@ pub fn derouler<M: Monde + Send>(
         sans_demander: monde.sans_demander(),
         extensions: false,
         navigateur: monde.navigateur(),
+        creation: monde.creation_de_competences(),
     };
     let externes = monde.extensions();
     let possible = Possible {
@@ -733,6 +763,9 @@ pub fn derouler<M: Monde + Send>(
         }
         if droits.navigateur {
             dite.push_str(NAVIGATEUR);
+        }
+        if droits.creation {
+            dite.push_str(CREATION);
         }
         if droits.extensions {
             dite.push_str(EXTENSIONS);

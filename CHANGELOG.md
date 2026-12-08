@@ -24,6 +24,7 @@ sont dans `docs/releases/`.
 - Recherche web (SearXNG dans le Linux isolé) : chercher et lire des pages, chaque requête acceptée, avec
   « Toujours ici » pour la conversation.
 - Compétences au format SKILL.md : créer, importer, activer ; le modèle les charge, « /nom » les impose.
+- Le modèle rédige une compétence à ta demande ; tu la relis avant qu'elle soit enregistrée.
 - Le MEMOIRE.md du dossier de travail est donné au modèle comme notes du projet.
 - Artefacts : le modèle fabrique des pages interactives, montrées dans un cadre isolé.
 - Réglages : instructions permanentes.

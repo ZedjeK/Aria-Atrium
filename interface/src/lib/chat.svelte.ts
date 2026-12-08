@@ -12,6 +12,7 @@ import {
   type Message,
 } from '../api';
 import { suivreAgent, type AgentEnCours } from './agent';
+import { chargerCompetences } from './competences.svelte';
 import { ajouterSortie } from './duree';
 import { derniereDemande } from './fil';
 import { relire } from './modele.svelte';
@@ -111,6 +112,8 @@ export async function envoyer(id: number, demande: string, envoi: Envoi = 'nouve
     });
     if (chat.id === id) chat.messages = fil;
     chat.joints = [];
+    // Le modèle a pu en créer une : « / » doit la proposer.
+    void chargerCompetences().catch(() => {});
     return true;
   } catch (e) {
     chat.erreur = messageErreur(e);
