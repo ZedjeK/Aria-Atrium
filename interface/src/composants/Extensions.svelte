@@ -4,16 +4,20 @@
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { ASavoir, Bouton, Dialogue, Panneau, messageErreur } from 'aria-interface';
+  import { ASavoir, Bouton, Dialogue, Panneau, TacheEnCours, messageErreur, octetsLisibles, taches } from 'aria-interface';
   import {
     activerExtension,
     ajouterExtensions,
     apercuExtensions,
+    catalogueConnecteurs,
+    installerConnecteur,
     journalExtension,
+    ouvrirPageJeton,
     listerExtensions,
     outilsExtension,
     reglerOutilExtension,
     retirerExtension,
+    type Connecteur,
     type Extension,
     type ModeOutil,
     type OutilExtension,
@@ -35,6 +39,30 @@
   let ouvert = $state<string | null>(null);
   let outils = $state.raw<OutilExtension[] | null>(null);
   let dit = $state('');
+  let catalogue = $state.raw<Connecteur[]>([]);
+  /** Le connecteur qu'on s'apprête à ajouter, et le jeton en cours de saisie. */
+  let choisi = $state.raw<Connecteur | null>(null);
+  let jeton = $state('');
+  const enCours = $derived(Object.values(taches).filter((t) => t.libelle === 'Ajout du connecteur'));
+
+  const relire = async () => {
+    [liste, catalogue] = await Promise.all([listerExtensions(), catalogueConnecteurs()]);
+  };
+
+  function fermerAjout() {
+    choisi = null;
+    jeton = '';
+  }
+
+  function installer(connecteur: Connecteur) {
+    const saisi = jeton;
+    fermerAjout();
+    void faire(async () => {
+      await installerConnecteur(connecteur.id, saisi);
+      await relire();
+      signaler(`${connecteur.nom} ajouté et activé : demande-le au modèle.`);
+    });
+  }
 
   async function faire(geste: () => Promise<void>) {
     try {
@@ -71,7 +99,7 @@
       outils = (outils ?? []).map((o) => (o.nom === outil.nom ? { ...o, mode } : o));
     });
 
-  onMount(() => void faire(async () => void (liste = await listerExtensions())));
+  onMount(() => void faire(relire));
 </script>
 
 <ASavoir>
@@ -79,6 +107,26 @@
   droits, sans bac à sable : n'ajoute que ceux en qui tu as confiance. Mets les jetons dans « env » : ils sont chiffrés ;
   les arguments, eux, restent en clair.
 </ASavoir>
+
+{#each enCours as tache (tache.id)}
+  <TacheEnCours {tache} {signaler} />
+{/each}
+
+<Panneau titre="Catalogue">
+  {#each catalogue as c (c.id)}
+    <div class="serveur">
+      <div class="ligne">
+        <strong>{c.nom}</strong>
+        {#if c.ajoute}
+          <span class="discret">Déjà ajouté</span>
+        {:else}
+          <Bouton petit onclick={() => (choisi = c)}>Ajouter</Bouton>
+        {/if}
+      </div>
+      <p class="discret">{c.quoi}</p>
+    </div>
+  {/each}
+</Panneau>
 
 <Panneau titre="Tes serveurs">
   {#if liste.length === 0}
@@ -181,11 +229,35 @@
   </Dialogue>
 {/if}
 
+{#if choisi}
+  {@const c = choisi}
+  <Dialogue titre={`Ajouter ${c.nom}`} fermer={fermerAjout}>
+    <ASavoir>{c.quoi}</ASavoir>
+    <Panneau titre="Ce qui sera téléchargé" accentue>
+      <p>{c.editeur}, version {c.version}, {octetsLisibles(c.taille)}, empreinte vérifiée.</p>
+      <p class="code">{c.source}</p>
+      <p class="discret">Ce programme tournera sur ton PC avec tes droits, et recevra le jeton.</p>
+    </Panneau>
+    <Panneau titre="Ton jeton">
+      <p class="discret">{c.aideJeton} Il est gardé chiffré sur ce PC.</p>
+      <Bouton petit onclick={() => void faire(() => ouvrirPageJeton(c.id))}>Créer un jeton</Bouton>
+      <input type="password" autocomplete="off" aria-label="Jeton" placeholder="Colle-le ici" bind:value={jeton} />
+    </Panneau>
+    {#snippet pied()}
+      <Bouton genre="discret" onclick={fermerAjout}>Annuler</Bouton>
+      <Bouton genre="principal" desactive={!jeton.trim()} onclick={() => installer(c)}>Télécharger et ajouter</Bouton>
+    {/snippet}
+  </Dialogue>
+{/if}
+
 {#if aRetirer}
   {@const nom = aRetirer}
   <Dialogue titre={`Retirer ${nom}`} fermer={() => (aRetirer = null)}>
     <Panneau titre="Ce qui sera supprimé" accentue>
-      <p>Ce serveur de ta liste, et ses variables chiffrées. Le programme lui-même n'est pas désinstallé.</p>
+      <p>
+        Ce serveur de ta liste et ses variables chiffrées. Un programme que Pilote a téléchargé part avec ; les autres ne
+        sont pas désinstallés.
+      </p>
     </Panneau>
     {#snippet pied()}
       <Bouton genre="discret" onclick={() => (aRetirer = null)}>Annuler</Bouton>
@@ -194,7 +266,10 @@
         onclick={() => {
           const cible = nom;
           aRetirer = null;
-          void faire(async () => void (liste = await retirerExtension(cible)));
+          void faire(async () => {
+            await retirerExtension(cible);
+            await relire();
+          });
         }}
       >
         Retirer
@@ -247,7 +322,13 @@
     font-size: 12.5px;
   }
 
+  input[type='password'] {
+    width: 100%;
+    margin-top: 10px;
+  }
+
   select,
+  input[type='password'],
   textarea {
     border: 1px solid var(--ligne);
     padding: 6px 8px;

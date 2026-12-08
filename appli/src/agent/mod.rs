@@ -5,6 +5,7 @@
 #[cfg(test)]
 mod banc;
 pub mod chemins;
+pub mod connecteurs;
 pub mod differences;
 pub mod droits;
 pub mod equipe;
@@ -44,6 +45,10 @@ pub struct OutilExterne {
     pub nom: String,
     pub description: String,
     pub schema: Value,
+    /// L'extension qui l'offre.
+    pub connecteur: String,
+    /// Ce qu'elle sait faire, pour la charger au bon moment ; vide pour une extension ajoutée à la main.
+    pub resume: String,
 }
 
 const EXTENSIONS: &str = " Les outils dont le nom commence par mcp__ viennent de serveurs que l'utilisateur a branchés. \
@@ -751,6 +756,7 @@ pub fn derouler<M: Monde + Send>(
         Vec::new()
     };
     let outille = droits.quelque_chose();
+    let differes = droits.extensions && connecteurs::a_la_demande(&externes);
     let instructions = monde.instructions().to_owned();
     let agent = (outille || !instructions.is_empty()).then(|| {
         let mut dite = if outille {
@@ -770,6 +776,9 @@ pub fn derouler<M: Monde + Send>(
         if droits.extensions {
             dite.push_str(EXTENSIONS);
         }
+        if differes {
+            dite.push_str(&connecteurs::annonce(&externes));
+        }
         if !agents.is_empty() {
             dite.push_str(EQUIPE);
         }
@@ -783,15 +792,7 @@ pub fn derouler<M: Monde + Send>(
             dite.push_str("\n\nInstructions de l'utilisateur :\n");
             dite.push_str(&instructions);
         }
-        let mut definitions = outils::definitions(&droits, &agents);
-        if let Some(liste) = definitions.as_array_mut() {
-            liste.extend(externes.iter().map(|o| {
-                serde_json::json!({ "type": "function", "function": {
-                    "name": o.nom, "description": o.description, "parameters": o.schema,
-                }})
-            }));
-        }
-        (dite.trim().to_owned(), definitions)
+        (dite.trim().to_owned(), outils::definitions(&droits, &agents))
     });
     let equipe = Equipe {
         travail,
@@ -805,9 +806,27 @@ pub fn derouler<M: Monde + Send>(
     let mut a_verifier = false;
     let mut corrections = 0;
     for _ in 0..etapes {
+        // Les outils des connecteurs s'ajoutent à chaque tour : ils changent quand le modèle en charge un.
+        let outils_du_tour = agent.as_ref().map(|(_, base)| {
+            let mut definitions = base.clone();
+            if let Some(liste) = definitions.as_array_mut() {
+                let charges = differes.then(|| connecteurs::charges(&fil, &externes));
+                liste.extend(
+                    externes
+                        .iter()
+                        .filter(|o| charges.as_ref().is_none_or(|c| c.contains(&o.connecteur)))
+                        .map(connecteurs::definition),
+                );
+                if charges.is_some_and(|c| c.len() < connecteurs::liste(&externes).len()) {
+                    liste.push(connecteurs::outil_de_chargement(&externes));
+                }
+            }
+            definitions
+        });
         let agent = agent
             .as_ref()
-            .map(|(consigne, outils)| (consigne.as_str(), outils));
+            .map(|(consigne, _)| consigne.as_str())
+            .zip(outils_du_tour.as_ref());
         let corps = discussion::demande(&avec_competences(&fil, competences), preset, agent);
         let mut reponse = Reponse::default();
         let resultat = monde.produire(&corps, &mut |morceau| reponse.recevoir(morceau));
@@ -826,6 +845,9 @@ pub fn derouler<M: Monde + Send>(
             for appel in &mut appels {
                 if monde.arrete() || resultat.is_err() {
                     appel.resultat = "Interrompu avant l'exécution.".to_owned();
+                } else if appel.nom == connecteurs::CHARGER && droits.permet(&appel.nom) {
+                    appel.resultat = connecteurs::charger(&externes, &appel.arguments)
+                        .unwrap_or_else(|e| format!("Erreur : {e}"));
                 } else if appel.nom == "lancer_agent" && droits.permet(&appel.nom) {
                     lancer(monde, &equipe, appel);
                 } else {
@@ -974,6 +996,8 @@ mod tests {
                     nom: "mcp__meteo__prevision".into(),
                     description: "La météo".into(),
                     schema: serde_json::json!({ "type": "object" }),
+                    connecteur: "meteo".into(),
+                    resume: String::new(),
                 })
                 .into_iter()
                 .collect()

@@ -241,7 +241,13 @@ Onglet « Extensions » des Réglages : des serveurs MCP **locaux** (transport s
 modèle. Les serveurs distants ne sont pas encore pris en charge.
 
 - La configuration « mcpServers » habituelle se colle ; la ligne exacte qui sera lancée est montrée avant l'ajout. Un
-  serveur arrive éteint. Rien d'autre que ce collage n'ajoute un serveur : le modèle n'a aucun outil pour le faire.
+  serveur ajouté ainsi arrive éteint. Seul l'utilisateur ajoute un serveur : le modèle n'a aucun outil pour le faire.
+- **Catalogue** (`appli/src/mcp/catalogue.rs`) : un connecteur figé à une version, téléchargé avec taille et SHA-256
+  vérifiés dans `connecteurs\` du dossier de données, ajouté actif avec le jeton que l'utilisateur a créé, et supprimé
+  avec son programme. Aujourd'hui : le serveur officiel de GitHub 2.3.0. Ses outils qui doubleraient les garde-fous de
+  l'agent livreur (branches, envois, demandes et fusions) sont éteints d'office.
+- **À la demande** : au-delà de 8 000 caractères de descriptions, le modèle ne reçoit que la liste des connecteurs et
+  charge celui qu'il lui faut avec `charger_connecteur`. Le serveur GitHub entier en pèse environ 50 000.
 - La liste est dans `extensions.json` ; les variables (`env`, les jetons) sont chiffrées par DPAPI dans `secrets\`. Les
   arguments restent en clair.
 - Protocole : la version 2026-07-28 (sonde `server/discover`), sinon la poignée de main `initialize` des serveurs
@@ -405,6 +411,8 @@ La 0.27 range tout dans le même dossier, `%USERPROFILE%\.Aria-Pilote`, code com
 | Les moteurs de recherche de SearXNG, et les pages lues (depuis le Linux) | Chercher et lire | Après ton accord sur la requête ou l'adresse |
 | Ce que l'agent demande (depuis le Linux) | Une commande qui veut Internet | Après ton accord, commande par commande |
 | Les sites ouverts dans le navigateur piloté | Agir sur une page à la demande de l'utilisateur | Après accord par site |
+| `github.com` et son serveur de fichiers | Télécharger un connecteur du catalogue | Sur « Télécharger et ajouter » |
+| `api.github.com`, par le connecteur GitHub et avec son jeton | Ce que les outils du connecteur demandent | À chaque appel accepté |
 | Ce que fait chaque extension | Un serveur MCP est un programme à part : il se connecte où il veut | Quand tu l'as activé ; chaque appel d'outil selon son réglage |
 
 Chaque nouvelle destination s'écrit ici avant son code.

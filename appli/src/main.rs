@@ -16,6 +16,7 @@ mod decouvrir;
 mod discussion;
 mod github;
 mod huggingface;
+mod liens;
 mod linux;
 mod mcp;
 mod messages;
@@ -83,6 +84,9 @@ fn main() {
             terminal::terminal_taille,
             terminal::terminal_fermer,
             terminal::ouvrir_powershell_admin,
+            mcp::commandes::catalogue_connecteurs,
+            mcp::commandes::installer_connecteur,
+            mcp::commandes::ouvrir_page_jeton,
             mcp::commandes::lister_extensions,
             mcp::commandes::apercu_extensions,
             mcp::commandes::ajouter_extensions,
