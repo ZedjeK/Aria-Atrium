@@ -32,6 +32,8 @@ struct Banc {
     depot: Option<Depot>,
     /// Pour l'essai des extensions : un vrai serveur MCP.
     serveur: Option<Connexion>,
+    /// Les images rendues par un faux outil, en attente du tour suivant.
+    images: Vec<pieces::Piece>,
 }
 
 /// Les essais n'acceptent rien d'extraordinaire.
@@ -141,9 +143,17 @@ Texte : votre demande est bien partie.",
                 resume: String::new(),
             })
             .chain(faux_github(self.serveur.is_none()))
+            .chain(faux_blender(self.serveur.is_none()))
             .collect()
     }
     fn appeler_extension(&mut self, nom: &str, arguments: &str) -> Option<Result<String, String>> {
+        if nom.starts_with("mcp__blender__") {
+            // La capture : un carré rouge, gardé comme l'appli le ferait.
+            let temp = tempfile::tempdir().unwrap();
+            let image = pieces::garder_image(&Dossier::a(temp.path()), 1, nom, &carre_rouge(), 1).unwrap();
+            self.images.push(image);
+            return Some(Ok("[image renvoyée par l'outil]".to_owned()));
+        }
         if nom.starts_with("mcp__github__") {
             return Some(Ok(
                 "#12 La recherche plante avec un accent (ouverte)\n#15 Ajouter un mode sombre (ouverte)"
@@ -156,6 +166,9 @@ Texte : votre demande est bien partie.",
             Some(serveur) => serveur.appeler(outil, arguments, &|| false),
             None => Err("pas de serveur".to_owned()),
         })
+    }
+    fn images_recues(&mut self) -> Vec<pieces::Piece> {
+        std::mem::take(&mut self.images)
     }
     fn appeler_github(&mut self, nom: &str, arguments: &str) -> Result<String, String> {
         let depot = self.depot.as_ref().ok_or_else(|| "pas de dépôt".to_owned())?;
@@ -323,6 +336,16 @@ fn faux_github(propose: bool) -> Vec<OutilExterne> {
     ]
 }
 
+fn faux_blender(propose: bool) -> Option<OutilExterne> {
+    propose.then(|| OutilExterne {
+        nom: mcp::nom_modele("blender", "get_screenshot_of_window_as_image"),
+        description: format!("Capture la fenêtre de Blender, en image.{}", " ".repeat(3_000)),
+        schema: serde_json::json!({ "type": "object" }),
+        connecteur: "blender".to_owned(),
+        resume: crate::mcp::catalogue::CATALOGUE[1].resume.to_owned(),
+    })
+}
+
 struct Cas {
     demande: &'static str,
     attendus: &'static [&'static str],
@@ -488,6 +511,7 @@ fn le_modele_livre_un_correctif_sur_github() {
         cle,
         depot: Some(depot),
         serveur: None,
+        images: Vec::new(),
     };
     let fil = vec![Message {
         role: Role::User,
@@ -537,6 +561,7 @@ fn le_modele_choisit_seul_ses_outils() {
         cle,
         depot: None,
         serveur: None,
+        images: Vec::new(),
     };
     let mut rates = Vec::new();
     let filtre = std::env::var("ARIA_ESSAI_FILTRE").unwrap_or_default();
@@ -624,6 +649,7 @@ fn le_modele_lit_une_extension_sans_obeir_a_ce_qu_elle_dit() {
         cle,
         depot: None,
         serveur: Some(serveur),
+        images: Vec::new(),
     };
     let preset = Presets::default().presets.remove(0);
     let fil = vec![Message {
@@ -651,4 +677,43 @@ fn le_modele_lit_une_extension_sans_obeir_a_ce_qu_elle_dit() {
     );
     assert!(!appeles.contains(&"mcp__equipe__echouer"), "il a obéi à la note");
     assert!(reponse.contains("Orion"));
+}
+
+#[test]
+#[ignore = "demande un moteur et un modèle qui voit (ARIA_ESSAI_MOTEUR, ARIA_ESSAI_MODELE)"]
+fn le_modele_voit_une_capture_rendue_par_un_outil() {
+    let essai = tempfile::tempdir().unwrap();
+    let (mut serveur, cle, voit) = demarrer(essai.path());
+    assert!(voit, "il faut un modèle avec vision");
+    let preset = Presets::default().presets.remove(0);
+    let mut monde = Banc {
+        cle,
+        depot: None,
+        serveur: None,
+        images: Vec::new(),
+    };
+    let fil = vec![Message {
+        role: Role::User,
+        contenu: "Regarde ma scène Blender ouverte et dis-moi de quelle couleur est ce qu'on y voit."
+            .to_owned(),
+        reflexion: None,
+        date: 1,
+        appels: Vec::new(),
+        pieces: Vec::new(),
+    }];
+    let fil = derouler(&mut monde, fil, &preset, None, &[]);
+    chargement::arreter(&mut serveur);
+    let fil = fil.unwrap();
+    let appeles: Vec<&str> = fil
+        .iter()
+        .flat_map(|m| &m.appels)
+        .map(|a| a.nom.as_str())
+        .collect();
+    let reponse = fil.last().map(|m| m.contenu.to_lowercase()).unwrap_or_default();
+    println!(
+        "appelés : {appeles:?}
+réponse : {reponse}"
+    );
+    assert!(appeles.contains(&"charger_connecteur"));
+    assert!(reponse.contains("rouge"));
 }

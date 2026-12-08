@@ -32,12 +32,20 @@ pub struct ConnecteurMontre {
     nom: &'static str,
     editeur: &'static str,
     quoi: &'static str,
+    prerequis: &'static str,
     version: &'static str,
-    /// D'où il sera téléchargé, et combien d'octets.
-    source: &'static str,
-    taille: u64,
-    aide_jeton: &'static str,
+    telechargements: Vec<TelechargementMontre>,
+    /// S'il faut un jeton, comment le créer.
+    aide_jeton: Option<&'static str>,
     ajoute: bool,
+}
+
+#[derive(Debug, Serialize)]
+pub struct TelechargementMontre {
+    quoi: &'static str,
+    adresse: &'static str,
+    taille: u64,
+    exacte: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -84,10 +92,18 @@ pub fn catalogue_connecteurs(etat: State<'_, Etat>) -> Result<Vec<ConnecteurMont
             nom: c.nom,
             editeur: c.editeur,
             quoi: c.quoi,
+            prerequis: c.prerequis,
             version: c.version,
-            source: c.adresse,
-            taille: c.taille,
-            aide_jeton: c.aide_jeton,
+            telechargements: catalogue::telechargements(c)
+                .into_iter()
+                .map(|t| TelechargementMontre {
+                    quoi: t.quoi,
+                    adresse: t.adresse,
+                    taille: t.taille,
+                    exacte: t.exacte,
+                })
+                .collect(),
+            aide_jeton: c.jeton.as_ref().map(|j| j.aide),
             ajoute: branches.contains_key(c.id),
         })
         .collect())
@@ -123,7 +139,12 @@ pub fn installer_connecteur(
 /// Ouvre la page où l'utilisateur crée le jeton d'un connecteur.
 #[tauri::command(async)]
 pub fn ouvrir_page_jeton(id: String) -> Result<(), String> {
-    liens::ouvrir(catalogue::trouver(&id)?.page_jeton)
+    let jeton = catalogue::trouver(&id)?.jeton.as_ref();
+    liens::ouvrir(
+        jeton
+            .ok_or_else(|| "ce connecteur ne demande pas de jeton".to_owned())?
+            .page,
+    )
 }
 
 #[tauri::command(async)]

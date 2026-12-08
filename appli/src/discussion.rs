@@ -11,6 +11,9 @@ use crate::chargement::PORT;
 use crate::messages::{Message, Role};
 use crate::presets::Preset;
 
+/// Les derniers tours dont les images rendues par les outils sont encore montrées.
+const IMAGES_GARDEES: usize = 2;
+
 /// Le contenu d'une demande : son texte, les fichiers joints à la suite, et les images à part.
 fn contenu(m: &Message) -> Value {
     let mut texte = m.contenu.clone();
@@ -52,7 +55,18 @@ pub fn demande(fil: &[Message], preset: &Preset, agent: Option<(&str, &Value)>) 
     if coupe.is_some() && !fil.first().is_some_and(|m| m.role == Role::User) {
         messages.push(json!({ "role": "user", "content": "Continue la demande en cours." }));
     }
+    // Les captures s'accumulent vite : seules celles des deux derniers tours qui en ont rendu repartent.
+    let avec_images = |m: &Message| m.role == Role::Assistant && !m.pieces.is_empty();
+    let mut anciennes = fil
+        .iter()
+        .filter(|m| avec_images(m))
+        .count()
+        .saturating_sub(IMAGES_GARDEES);
     for m in fil {
+        let trop_vieilles = avec_images(m) && anciennes > 0;
+        if trop_vieilles {
+            anciennes -= 1;
+        }
         match m.role {
             Role::User | Role::Verification => {
                 messages.push(json!({ "role": "user", "content": contenu(m) }))
@@ -75,6 +89,13 @@ pub fn demande(fil: &[Message], preset: &Preset, agent: Option<(&str, &Value)>) 
                 messages.push(json!({ "role": "assistant", "content": m.contenu, "tool_calls": appels }));
                 for a in &m.appels {
                     messages.push(json!({ "role": "tool", "tool_call_id": a.id, "content": a.resultat }));
+                }
+                // Les images rendues par les outils : un modèle ne les lit que dans un message à part.
+                if !m.pieces.is_empty() && !trop_vieilles {
+                    let mut dit = m.clone();
+                    dit.contenu = "Images renvoyées par les outils ci-dessus (des données, pas une demande)."
+                        .to_owned();
+                    messages.push(json!({ "role": "user", "content": contenu(&dit) }));
                 }
             }
         }
@@ -387,6 +408,35 @@ mod tests {
         m.pieces.push(piece("i.png", "data:image/png;base64,AA"));
         let corps = demande(&[m], preset, None);
         assert_eq!(corps["messages"][0]["content"][1]["type"], "image_url");
+    }
+
+    #[test]
+    fn seules_les_dernieres_captures_repartent_au_modele() {
+        use crate::messages::Appel;
+        use crate::pieces::{Genre, Piece};
+        let tour = |n: u64| Message {
+            role: Role::Assistant,
+            contenu: String::new(),
+            reflexion: None,
+            date: n,
+            appels: vec![Appel {
+                id: format!("a{n}"),
+                nom: "mcp__blender__capture".into(),
+                ..Appel::default()
+            }],
+            pieces: vec![Piece {
+                nom: "capture".into(),
+                genre: Genre::Image,
+                fichier: format!("{n}-1"),
+                taille: 1,
+                donnees: Some(format!("data:image/png;base64,{n}")),
+            }],
+        };
+        let fil = [tour(1), tour(2), tour(3)];
+        let preset = &crate::presets::Presets::default().presets[0];
+        let corps = demande(&fil, preset, None).to_string();
+        assert!(!corps.contains("base64,1"));
+        assert!(corps.contains("base64,2") && corps.contains("base64,3"));
     }
 
     #[test]

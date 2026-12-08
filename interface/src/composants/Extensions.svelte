@@ -234,18 +234,28 @@
   <Dialogue titre={`Ajouter ${c.nom}`} fermer={fermerAjout}>
     <ASavoir>{c.quoi}</ASavoir>
     <Panneau titre="Ce qui sera téléchargé" accentue>
-      <p>{c.editeur}, version {c.version}, {octetsLisibles(c.taille)}, empreinte vérifiée.</p>
-      <p class="code">{c.source}</p>
-      <p class="discret">Ce programme tournera sur ton PC avec tes droits, et recevra le jeton.</p>
+      <p>{c.editeur}, version {c.version}.</p>
+      {#each c.telechargements as t (t.adresse)}
+        <p>{t.quoi} : {t.exacte ? '' : 'environ '}{octetsLisibles(t.taille)}</p>
+        <p class="code discret">{t.adresse}</p>
+      {/each}
+      <p class="discret">Il faut : {c.prerequis}</p>
+      <p class="discret">
+        Ce programme tournera sur ton PC avec tes droits{c.aideJeton === null ? '' : ', et recevra le jeton'}.
+      </p>
     </Panneau>
-    <Panneau titre="Ton jeton">
-      <p class="discret">{c.aideJeton} Il est gardé chiffré sur ce PC.</p>
-      <Bouton petit onclick={() => void faire(() => ouvrirPageJeton(c.id))}>Créer un jeton</Bouton>
-      <input type="password" autocomplete="off" aria-label="Jeton" placeholder="Colle-le ici" bind:value={jeton} />
-    </Panneau>
+    {#if c.aideJeton !== null}
+      <Panneau titre="Ton jeton">
+        <p class="discret">{c.aideJeton} Il est gardé chiffré sur ce PC.</p>
+        <Bouton petit onclick={() => void faire(() => ouvrirPageJeton(c.id))}>Créer un jeton</Bouton>
+        <input type="password" autocomplete="off" aria-label="Jeton" placeholder="Colle-le ici" bind:value={jeton} />
+      </Panneau>
+    {/if}
     {#snippet pied()}
       <Bouton genre="discret" onclick={fermerAjout}>Annuler</Bouton>
-      <Bouton genre="principal" desactive={!jeton.trim()} onclick={() => installer(c)}>Télécharger et ajouter</Bouton>
+      <Bouton genre="principal" desactive={c.aideJeton !== null && !jeton.trim()} onclick={() => installer(c)}>
+        Télécharger et ajouter
+      </Bouton>
     {/snippet}
   </Dialogue>
 {/if}

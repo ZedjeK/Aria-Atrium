@@ -11,6 +11,8 @@ use std::time::{Duration, Instant};
 use serde::Serialize;
 use serde_json::{Value, json};
 
+use crate::pieces;
+
 const MODERNE: &str = "2026-07-28";
 const HERITEE: &str = "2025-11-25";
 const SONDE: Duration = Duration::from_secs(20);
@@ -20,6 +22,8 @@ const REPONSE: Duration = Duration::from_secs(30);
 const APPEL: Duration = Duration::from_secs(120);
 const LIGNE_MAX: u64 = 4 * 1024 * 1024;
 const OUTILS_MAX: usize = 200;
+/// Au plus par appel : chaque image prend du contexte.
+const IMAGES_MAX: usize = 2;
 /// Ce qu'un résultat d'outil peut prendre dans le contexte.
 const RESULTAT_MAX: usize = 20_000;
 /// Le code d'une version de protocole refusée.
@@ -67,6 +71,8 @@ pub struct Connexion {
     pub outils: Vec<Outil>,
     /// Le serveur ne répondra plus : à rouvrir.
     pub morte: bool,
+    /// Les images du dernier appel.
+    pub images: Vec<Vec<u8>>,
 }
 
 impl Drop for Connexion {
@@ -130,6 +136,7 @@ impl Connexion {
             moderne: true,
             outils: Vec::new(),
             morte: false,
+            images: Vec::new(),
         };
         connexion.presenter()?;
         connexion.outils = connexion.lister()?;
@@ -296,6 +303,7 @@ impl Connexion {
         arreter: &dyn Fn() -> bool,
     ) -> Result<String, String> {
         let parametres = json!({ "name": outil, "arguments": arguments });
+        self.images.clear();
         let resultat = self
             .demander("tools/call", parametres, APPEL, arreter)
             .map_err(|e| e.dit())?;
@@ -305,12 +313,27 @@ impl Connexion {
             );
         }
         let texte = en_texte(&resultat);
+        self.images = images_de(&resultat);
         if resultat.get("isError") == Some(&json!(true)) {
             Err(texte)
         } else {
             Ok(texte)
         }
     }
+}
+
+/// Les images d'un résultat, décodées. Ce qui n'est pas vraiment une image, ou trop gros, est laissé.
+fn images_de(resultat: &Value) -> Vec<Vec<u8>> {
+    resultat
+        .get("content")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter(|bloc| bloc.get("type") == Some(&json!("image")))
+        .filter_map(|bloc| bloc.get("data")?.as_str())
+        .filter_map(pieces::image_recue)
+        .take(IMAGES_MAX)
+        .collect()
 }
 
 fn en_texte(resultat: &Value) -> String {
@@ -329,6 +352,7 @@ fn en_texte(resultat: &Value) -> String {
                 .unwrap_or("[ressource]")
                 .to_owned(),
             Some("resource_link") => format!("[lien : {}]", texte("/uri").unwrap_or_default()),
+            Some("image") => "[image renvoyée par l'outil]".to_owned(),
             Some(autre) => format!("[contenu « {autre} » non lu]"),
             None => continue,
         });

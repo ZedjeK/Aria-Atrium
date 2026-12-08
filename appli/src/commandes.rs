@@ -980,10 +980,32 @@ struct Reel<'a> {
     sans_demander: bool,
     extensions: Vec<Extension>,
     dossier_travail: Option<PathBuf>,
+    /// Le modèle chargé comprend les images.
+    voit: bool,
+    /// Les images rendues par les outils pendant ce tour.
+    images: Vec<pieces::Piece>,
 }
 
 impl Reel<'_> {
     /// Montre une demande d'accord et attend la réponse ; « Arrêter » vaut un refus.
+    /// Garde les images d'un outil pour les montrer au modèle, s'il voit ; sinon le dit dans le résultat.
+    fn montrer_images(&mut self, outil: &str, images: &[Vec<u8>], mut texte: String) -> String {
+        if images.is_empty() {
+            return texte;
+        }
+        if !self.voit {
+            texte.push_str("\n(Ce modèle ne voit pas les images : elle n'est pas montrée.)");
+            return texte;
+        }
+        for octets in images {
+            match pieces::garder_image(self.dossier, self.conversation, outil, octets, maintenant()) {
+                Ok(piece) => self.images.push(piece),
+                Err(e) => journal::consigner(self.dossier, "extension", &format!("image non gardée : {e}")),
+            }
+        }
+        texte
+    }
+
     fn attendre_accord(
         &self,
         nom: &str,
@@ -1230,13 +1252,22 @@ impl Monde for Reel<'_> {
             }
         }
         let _ = self.canal.send(Morceau::Etape);
+        let mut images = Vec::new();
         let resultat = mcp::connexion(self.dossier, &extension.serveur).and_then(|connexion| {
             let mut connexion = connexion.lock().unwrap_or_else(PoisonError::into_inner);
-            connexion.appeler(&extension.outil.nom, arguments, &|| ARRET.load(Ordering::SeqCst))
+            let resultat =
+                connexion.appeler(&extension.outil.nom, arguments, &|| ARRET.load(Ordering::SeqCst));
+            images = std::mem::take(&mut connexion.images);
+            resultat
         });
+        let resultat = resultat.map(|texte| self.montrer_images(&extension.nom, &images, texte));
         let bilan = format!("{} : {} appelé", extension.serveur, extension.outil.nom);
         journal::consigner(self.dossier, "extension", &bilan);
         Some(resultat)
+    }
+
+    fn images_recues(&mut self) -> Vec<pieces::Piece> {
+        std::mem::take(&mut self.images)
     }
 
     fn appeler_github(&mut self, nom: &str, arguments: &str) -> Result<String, String> {
@@ -1521,6 +1552,8 @@ fn repondre_et_garder(
         sans_demander: false,
         extensions: extensions_actives(dossier),
         dossier_travail: travail.as_ref().map(|t| t.racine().to_path_buf()),
+        voit,
+        images: Vec::new(),
     };
     let conversation = conversations::lister(dossier)?.into_iter().find(|c| c.id == id);
     monde.verification = conversation.as_ref().and_then(|c| c.verification.clone());
