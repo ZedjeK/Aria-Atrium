@@ -1,5 +1,5 @@
 <!--
-  L'onglet « Moteurs » de la page « Modèles » : ce qui est installé, ce qui est publié, installer, revenir.
+  L'onglet « Moteurs » : ce qui est installé, ce qui est publié, installer, revenir.
 -->
 <script lang="ts">
   import { ASavoir, Bandeau, Bouton, Dialogue, Panneau, TacheEnCours, octetsLisibles, taches } from 'aria-interface';

@@ -1,5 +1,5 @@
 <!--
-  L'onglet « Mes modèles » : les GGUF trouvés, lus là où ils sont, et les dossiers où l'appli cherche.
+  L'onglet « Modèles » : les GGUF trouvés, lus là où ils sont, et les dossiers où l'appli cherche.
 -->
 <script lang="ts">
   import { onMount } from 'svelte';

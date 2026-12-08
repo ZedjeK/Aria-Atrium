@@ -145,7 +145,7 @@
         <p>
           {linux.etat?.installee
             ? 'Prêt : ses commandes y sont libres et sans réseau ; le réseau attend ton accord.'
-            : 'Pas installé : voir la page « Linux isolé ».'}
+            : 'Pas installé : voir « Réglages », onglet « Linux isolé ».'}
         </p>
         <p>
           Recherche web :

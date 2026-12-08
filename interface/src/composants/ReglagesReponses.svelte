@@ -1,5 +1,5 @@
 <!--
-  L'onglet « Réponses » : les instructions permanentes et les presets.
+  L'onglet « Instructions » : les instructions permanentes et les presets.
 -->
 <script lang="ts">
   import { onMount } from 'svelte';

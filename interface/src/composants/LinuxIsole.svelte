@@ -1,5 +1,5 @@
 <!--
-  La page « Linux isolé » : la distribution où l'agent essaie ce qu'il écrit, à l'écart de Windows.
+  L'onglet « Linux isolé » : la distribution où l'agent essaie ce qu'il écrit, à l'écart de Windows.
 -->
 <script lang="ts">
   import { ASavoir, Bouton, Dialogue, Panneau, TacheEnCours, taches } from 'aria-interface';
@@ -18,8 +18,6 @@
   const recherche = $derived(Object.values(taches).filter((t) => t.libelle === 'Recherche web'));
   let aConfirmer = $state(false);
 </script>
-
-<h1>Linux isolé</h1>
 
 <ASavoir>
   Une Debian à part, dans WSL, où l'agent peut essayer du code sans toucher à Windows : tes disques n'y sont pas montés
