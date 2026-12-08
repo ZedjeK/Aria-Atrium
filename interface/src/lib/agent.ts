@@ -37,6 +37,12 @@ export function resumeAppel(appel: Appel): string {
     charger_competence: `A chargé la compétence /${texte(a['nom']).replace(/^\//, '')}`,
     creer_artefact: `A fabriqué l'artefact « ${texte(a['titre'])} »`,
     poser_question: `T’a demandé : ${texte(a['question'])}`,
+    git_etat: 'A regardé l’état du dépôt',
+    git_branche: `A créé la branche ${texte(a['nom'])}`,
+    git_commit: `A commité « ${texte(a['message']).split('\n')[0]?.slice(0, 80)} »`,
+    github_pr: `A ouvert la demande de fusion « ${texte(a['titre'])} »`,
+    github_ci: 'A attendu les vérifications',
+    github_fusionner: 'A fusionné la demande',
     linux_deposer: `A copié ${chemin} dans Linux`,
     linux_rapporter: `${appel.refuse ? 'Voulait rapporter' : 'A rapporté'} ${chemin} de Linux`,
   };

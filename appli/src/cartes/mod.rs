@@ -1,6 +1,6 @@
 //! Les cartes d'agent : qui travaille, avec quels droits. L'en-tête est imposé par l'appli (autonomie, outils,
 //! étapes) ; le texte est suivi par le modèle. Les tiennes sont dans `agents\<nom>\AGENT.md` du dossier de données ;
-//! trois sont livrées, et une des tiennes du même nom les remplace.
+//! quatre sont livrées, et une des tiennes du même nom les remplace.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -14,8 +14,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::competences::{CORPS_MAX, decouper, lire_borne, nom_valide, valeur};
 
-const LIVREES: [(&str, &str); 3] = [
+const LIVREES: [(&str, &str); 4] = [
     ("chercheur", include_str!("chercheur.md")),
+    ("github", include_str!("github.md")),
     ("polyvalent", include_str!("polyvalent.md")),
     ("relecteur", include_str!("relecteur.md")),
 ];
@@ -68,9 +69,10 @@ pub enum Famille {
     Artefacts,
     Competences,
     Memoire,
+    Github,
 }
 
-const FAMILLES: [(Famille, &str); 7] = [
+const FAMILLES: [(Famille, &str); 8] = [
     (Famille::Fichiers, "fichiers"),
     (Famille::Powershell, "powershell"),
     (Famille::Linux, "linux"),
@@ -78,6 +80,7 @@ const FAMILLES: [(Famille, &str); 7] = [
     (Famille::Artefacts, "artefacts"),
     (Famille::Competences, "competences"),
     (Famille::Memoire, "memoire"),
+    (Famille::Github, "github"),
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -228,7 +231,9 @@ mod tests {
         assert_eq!(toutes[0].nom, D_OFFICE);
         let de = |nom: &str| toutes.iter().find(|c| c.nom == nom).unwrap();
         assert_eq!(de("polyvalent").autonomie, Autonomie::Demander);
-        assert_eq!(de("polyvalent").outils.len(), FAMILLES.len());
+        // GitHub, qui publie, ne vient pas avec la carte d'office.
+        assert_eq!(de("polyvalent").outils.len(), FAMILLES.len() - 1);
+        assert!(de("github").outils.contains(&Famille::Github));
         assert_eq!(de("relecteur").autonomie, Autonomie::Lecture);
         assert!(!de("relecteur").outils.contains(&Famille::Powershell));
         assert!(!de("chercheur").outils.contains(&Famille::Fichiers));

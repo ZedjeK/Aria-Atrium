@@ -410,7 +410,7 @@ export const telechargerModele = (depot: string, commit: string, version: string
 
 /** Une carte d'agent (appli\src\cartes) : l'appli impose ses droits, le modèle suit son texte. */
 export type Autonomie = 'lecture' | 'demander' | 'ecriture';
-export type Famille = 'fichiers' | 'powershell' | 'linux' | 'web' | 'artefacts' | 'competences' | 'memoire';
+export type Famille = 'fichiers' | 'powershell' | 'linux' | 'web' | 'artefacts' | 'competences' | 'memoire' | 'github';
 
 export interface Carte {
   nom: string;

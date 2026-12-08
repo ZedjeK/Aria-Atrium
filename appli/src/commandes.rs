@@ -35,6 +35,7 @@ use crate::competences::{self, Competence};
 use crate::conversations::{self, Changement, Conversation};
 use crate::decouvrir::{self, Depot, Fiche};
 use crate::discussion::{self, Morceau};
+use crate::github::{self, Depot as DepotGit, Garde};
 use crate::linux;
 use crate::linux::web::{self, Recherche};
 use crate::messages::{self, Message, Role};
@@ -693,6 +694,8 @@ struct Reel<'a> {
     contexte: u64,
     /// La commande de vérification de la conversation.
     verification: Option<String>,
+    /// Le dépôt GitHub du dossier de travail, si la carte s'en sert.
+    depot: Option<DepotGit>,
     dossier_travail: Option<PathBuf>,
 }
 
@@ -747,6 +750,17 @@ impl Reel<'_> {
     }
 }
 
+impl Garde for Reel<'_> {
+    fn accepter(&mut self, quoi: &str) -> bool {
+        let commande = Some(quoi.to_owned());
+        self.attendre_accord("GitHub", false, Vec::new(), commande, Genre::PowerShell) == Choix::Oui
+    }
+
+    fn arrete(&self) -> bool {
+        ARRET.load(Ordering::SeqCst)
+    }
+}
+
 impl Monde for Reel<'_> {
     fn produire(&mut self, corps: &Value, recevoir: &mut dyn FnMut(Morceau)) -> Result<(), String> {
         discussion::repondre(self.cle, corps, |morceau| {
@@ -792,6 +806,27 @@ impl Monde for Reel<'_> {
         })?;
         journal::consigner(self.dossier, "agent", "une commande exécutée, avec accord");
         Ok(sortie)
+    }
+
+    fn github(&self) -> bool {
+        self.depot.is_some()
+    }
+
+    fn appeler_github(&mut self, nom: &str, arguments: &str) -> Result<String, String> {
+        let depot = self
+            .depot
+            .clone()
+            .ok_or_else(|| "pas de dépôt GitHub ici".to_owned())?;
+        let _ = self.canal.send(Morceau::Etape);
+        let resultat = github::appeler(&depot, nom, arguments, self);
+        if !matches!(nom, "git_etat" | "github_ci") {
+            let bilan = match &resultat {
+                Ok(texte) => format!("{} : {texte}", depot.nom),
+                Err(e) => format!("{} : {nom} refusé ou raté : {e}", depot.nom),
+            };
+            journal::consigner(self.dossier, "github", &bilan);
+        }
+        resultat
     }
 
     fn instructions(&self) -> &str {
@@ -1047,18 +1082,23 @@ fn repondre_et_garder(
         reglages: reglages_agent::lire(dossier),
         contexte: etat_modele().map_or(0, |m| u64::from(m.contexte)),
         verification: None,
+        depot: None,
         dossier_travail: travail.as_ref().map(|t| t.racine().to_path_buf()),
     };
     let conversation = conversations::lister(dossier)?.into_iter().find(|c| c.id == id);
     monde.verification = conversation.as_ref().and_then(|c| c.verification.clone());
     let nom_carte = conversation.and_then(|c| c.agent);
+    let carte = cartes::choisie(dossier, nom_carte.as_deref());
+    if carte.outils.contains(&cartes::Famille::Github) {
+        monde.depot = travail.as_ref().and_then(|t| DepotGit::ouvrir(t.racine()).ok());
+    }
     agent::derouler(
         &mut monde,
         fil,
         preset,
         travail.as_ref(),
         &competences::lister(dossier),
-        &cartes::choisie(dossier, nom_carte.as_deref()),
+        &carte,
         plan,
     )?;
     // Le disque fait foi : une réponse vide en régénérant laisse l'ancienne.

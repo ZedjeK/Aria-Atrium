@@ -14,6 +14,7 @@ mod competences;
 mod conversations;
 mod decouvrir;
 mod discussion;
+mod github;
 mod linux;
 mod messages;
 mod modeles;

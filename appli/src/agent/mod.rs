@@ -18,7 +18,7 @@ use std::path::Path;
 use serde_json::Value;
 
 use self::chemins::Travail;
-use self::droits::Droits;
+use self::droits::{Droits, Possible};
 use self::outils::{Action, DemandeWeb};
 use crate::cartes::Carte;
 use crate::competences::{self, Competence};
@@ -88,6 +88,14 @@ pub trait Monde {
     /// Lance la vérification que l'utilisateur a donnée pour ce dossier ; `None` s'il n'y en a pas, ou s'il refuse.
     fn verifier(&mut self) -> Option<Verification> {
         None
+    }
+    /// Le dossier de travail est-il un dépôt GitHub utilisable ?
+    fn github(&self) -> bool {
+        false
+    }
+    /// Un outil git ou GitHub ; l'appli en impose les règles.
+    fn appeler_github(&mut self, _nom: &str, _arguments: &str) -> Result<String, String> {
+        Err("pas de dépôt GitHub ici".to_owned())
     }
     /// Les instructions permanentes de l'utilisateur.
     fn instructions(&self) -> &str {
@@ -185,6 +193,12 @@ pub fn consigne(travail: Option<&Travail>, droits: &Droits, actives: &[&Competen
              exécute, linux_rapporter ramène un résultat dans le dossier.",
         );
     }
+    if droits.github {
+        dite.push_str(
+            " Ce dossier est un dépôt GitHub : pour livrer un changement, sers-toi de git_branche, git_commit, \
+             github_pr, github_ci puis github_fusionner, jamais de commandes git à la main.",
+        );
+    }
     dite.push_str(&suite);
     dite
 }
@@ -272,6 +286,12 @@ fn executer(
     // La liste donnée au modèle ne suffit pas : un appel qu'il inventerait est refusé ici aussi.
     if !droits.permet(&appel.nom) {
         appel.resultat = SANS_DROIT.to_owned();
+        return;
+    }
+    if appel.nom.starts_with("git_") || appel.nom.starts_with("github_") {
+        appel.resultat = monde
+            .appeler_github(&appel.nom, &appel.arguments)
+            .unwrap_or_else(erreur);
         return;
     }
     if appel.nom == "poser_question" {
@@ -436,11 +456,14 @@ pub fn derouler(
     let droits = Droits::accorder(
         carte,
         plan,
-        travail.is_some(),
-        monde.linux(),
-        monde.web(),
-        monde.artefacts(),
-        !actives.is_empty(),
+        Possible {
+            dossier: travail.is_some(),
+            linux: monde.linux(),
+            web: monde.web(),
+            artefacts: monde.artefacts(),
+            competences: !actives.is_empty(),
+            github: travail.is_some() && monde.github(),
+        },
     );
     let outille = droits.quelque_chose();
     let instructions = monde.instructions().to_owned();
@@ -600,6 +623,13 @@ mod tests {
             fs::write(fichier, contenu).map_err(|e| e.to_string())?;
             self.ecrits.push((fichier.to_path_buf(), contenu.to_owned()));
             Ok(1)
+        }
+        fn github(&self) -> bool {
+            true
+        }
+        fn appeler_github(&mut self, nom: &str, _: &str) -> Result<String, String> {
+            self.lancees.push(nom.to_owned());
+            Ok("fait".to_owned())
         }
         fn instructions(&self) -> &str {
             &self.instructions
@@ -923,7 +953,14 @@ mod tests {
         let travail = Travail::ouvrir(temp.path(), &[]).unwrap();
         let dite = consigne(
             Some(&travail),
-            &Droits::accorder(&cartes::polyvalent(), false, true, false, false, false, false),
+            &Droits::accorder(
+                &cartes::polyvalent(),
+                false,
+                Possible {
+                    dossier: true,
+                    ..Possible::default()
+                },
+            ),
             &[],
         );
         assert!(dite.contains("avec make") && dite.contains("pas des ordres"));
@@ -1152,6 +1189,35 @@ mod tests {
                 .any(|m| m.role == Role::Verification && m.contenu.contains("échec"))
         );
         assert_eq!(fil.last().map(|m| m.role), Some(Role::Assistant));
+    }
+
+    #[test]
+    fn les_outils_github_viennent_de_la_carte_et_pas_en_lecture() {
+        let publie = || appel("github_pr", r#"{"titre":"t","description":"d"}"#);
+        let github = crate::cartes::lister(&aria_coeur::Dossier::a(tempfile::tempdir().unwrap().path()))
+            .into_iter()
+            .find(|c| c.nom == "github")
+            .unwrap();
+        let (monde, _f, _t) = avec_la_carte(&github, false, publie());
+        assert_eq!(monde.lancees, ["github_pr"]);
+        // La carte d'office ne publie pas, et « Plan d'abord » non plus.
+        for (carte, plan) in [(&cartes::polyvalent(), false), (&github, true)] {
+            let (monde, fil, _t) = avec_la_carte(carte, plan, publie());
+            assert!(monde.lancees.is_empty() && fil[0].appels[0].resultat.contains("pas disponible"));
+        }
+    }
+
+    #[test]
+    fn l_agent_n_ecrit_jamais_dans_git() {
+        let (_m, fil, temp) = avec_la_carte(
+            &cartes::polyvalent(),
+            false,
+            appel(
+                "ecrire_fichier",
+                r#"{"chemin":".Git/hooks/pre-commit","contenu":"x"}"#,
+            ),
+        );
+        assert!(fil[0].appels[0].resultat.contains(".git est refusé") && !temp.path().join(".git").exists());
     }
 
     #[test]

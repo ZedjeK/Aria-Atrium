@@ -64,6 +64,10 @@ fn fonction(nom: &str, description: &str, proprietes: Value, requis: &[&str]) ->
     }})
 }
 
+fn texte_simple(description: &str) -> Value {
+    json!({ "type": "string", "description": description })
+}
+
 /// La description des outils envoyée au modèle : ceux du dossier de travail, avec le Linux, les compétences et le web.
 pub fn definitions(droits: &Droits) -> Value {
     let Droits {
@@ -114,6 +118,52 @@ pub fn definitions(droits: &Droits) -> Value {
             }),
             &["adresse"],
         ));
+    }
+    if droits.github {
+        let rien = json!({});
+        for (nom, description, proprietes, requis) in [
+            (
+                "git_etat",
+                "Donne le dépôt, la branche courante et les fichiers modifiés.",
+                rien.clone(),
+                &[][..],
+            ),
+            (
+                "git_branche",
+                "Crée une branche depuis la branche par défaut à jour, et s'y place.",
+                json!({ "nom": texte_simple("Court, par exemple fix/moyenne") }),
+                &["nom"][..],
+            ),
+            (
+                "git_commit",
+                "Commite les fichiers nommés sur la branche courante, jamais la branche par défaut.",
+                json!({
+                    "message": texte_simple("Ce qui change et pourquoi"),
+                    "fichiers": { "type": "array", "items": { "type": "string" }, "description": "Chemins relatifs" },
+                }),
+                &["message", "fichiers"][..],
+            ),
+            (
+                "github_pr",
+                "Pousse la branche et ouvre la demande de fusion (ou met à jour celle qui existe).",
+                json!({ "titre": texte_simple("Titre"), "description": texte_simple("Quoi, pourquoi, vérifié, non vérifié") }),
+                &["titre", "description"][..],
+            ),
+            (
+                "github_ci",
+                "Attend la fin des vérifications de la demande de fusion et dit leur résultat.",
+                rien.clone(),
+                &[][..],
+            ),
+            (
+                "github_fusionner",
+                "Fusionne la demande quand toutes les vérifications ont réussi.",
+                rien.clone(),
+                &[][..],
+            ),
+        ] {
+            liste.push(fonction(nom, description, proprietes, requis));
+        }
     }
     liste.push(fonction(
         "poser_question",
@@ -424,6 +474,9 @@ fn preparer_ecriture(
     let fichier = travail.resoudre(nom)?;
     if fichier == travail.racine() || fichier.is_dir() {
         return Err("il faut le nom d'un fichier".to_owned());
+    }
+    if travail.dans_git(&fichier) {
+        return Err("écrire dans .git est refusé : sers-toi des outils git".to_owned());
     }
     let avant = if fichier.exists() {
         Some(lire_texte(&fichier)?)
