@@ -27,7 +27,7 @@ on en est ; il se met à jour à chaque lot.
 | 8. Voix | Dictée (whisper.cpp) et lecture en français ; licences à vérifier avant d'embarquer quoi que ce soit | à faire | accord pour les modèles téléchargés |
 | 9. Sous-agents et tâches longues | Quatre agents appelés par le modèle, en parallèle en lecture : fait. Restent les notifications | en partie | des essais |
 | 10. PowerShell administrateur | Sur plan validé : une décision dans Aria-Modele d'abord (fiche, « Écarts au contrat ») | à faire | ta décision |
-| 10 bis. Navigateur piloté | Pour les formulaires et les pages à CAPTCHA : l'Edge du PC dans une fenêtre visible, avec un profil à part ; l'utilisateur valide lui-même un CAPTCHA puis le modèle reprend, et peut prendre la main à tout moment ; accord avant tout envoi, publication, suppression ou achat ; mots de passe et cartes tapés par lui, jamais lus par le modèle ; réseau local bloqué sauf exceptions ajoutées. La recherche reste à SearXNG. Référence : le navigateur de la 0.27 | à faire | confirmer ce cadre |
+| 10 bis. Navigateur piloté | Pour les formulaires et les pages à CAPTCHA : une fenêtre visible de l'appli, avec un profil à part ; l'utilisateur valide lui-même un CAPTCHA puis le modèle reprend, et peut prendre la main à tout moment ; accord avant tout envoi, publication, suppression ou achat ; mots de passe et cartes tapés par lui, jamais lus par le modèle ; réseau local bloqué sauf exceptions ajoutées. La recherche reste à SearXNG. Référence : le navigateur de la 0.27 | fait, à essayer | des essais sur de vrais sites |
 | 11. Version d'essai | Socle à jour, README, licences, notes, zip `1.0.0-essai.N` | à faire | publier le socle, valider et publier la version |
 
 ## Restent hors du plan tant qu'ils ne sont pas demandés

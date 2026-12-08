@@ -35,6 +35,102 @@ pub enum DemandeWeb {
     Lire { adresse: String, debut: u64 },
 }
 
+/// Ce qu'on demande au navigateur piloté.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DemandeNav {
+    Ouvrir(String),
+    Lire,
+    Cliquer(u32),
+    Saisir {
+        element: u32,
+        texte: String,
+        valider: bool,
+    },
+    Choisir {
+        element: u32,
+        option: String,
+    },
+    /// Passer la main à l'utilisateur, avec la raison.
+    Attendre(String),
+}
+
+pub fn demande_navigateur(nom: &str, arguments: &str) -> Result<DemandeNav, String> {
+    let arguments: Value =
+        serde_json::from_str(arguments).map_err(|e| format!("arguments illisibles : {e}"))?;
+    let element = || {
+        arguments
+            .get("element")
+            .and_then(Value::as_u64)
+            .and_then(|n| u32::try_from(n).ok())
+            .ok_or_else(|| "il manque « element »".to_owned())
+    };
+    Ok(match nom {
+        "navigateur_ouvrir" => DemandeNav::Ouvrir(argument(&arguments, "adresse")?.to_owned()),
+        "navigateur_lire" => DemandeNav::Lire,
+        "navigateur_cliquer" => DemandeNav::Cliquer(element()?),
+        "navigateur_saisir" => DemandeNav::Saisir {
+            element: element()?,
+            texte: argument(&arguments, "texte")?.to_owned(),
+            valider: arguments.get("valider").and_then(Value::as_bool).unwrap_or(false),
+        },
+        "navigateur_choisir" => DemandeNav::Choisir {
+            element: element()?,
+            option: argument(&arguments, "option")?.to_owned(),
+        },
+        "navigateur_attendre" => DemandeNav::Attendre(argument(&arguments, "raison")?.to_owned()),
+        _ => return Err("outil inconnu".to_owned()),
+    })
+}
+
+fn du_navigateur() -> Vec<Value> {
+    let element =
+        json!({ "type": "integer", "description": "Le numéro de l'élément dans la dernière lecture" });
+    vec![
+        fonction(
+            "navigateur_ouvrir",
+            "Ouvre une page dans le navigateur piloté, que l'utilisateur voit, et rend son texte et ses éléments \
+             numérotés. Pour agir sur un site (remplir un formulaire, cliquer) ou lire une page qui bloque lire_page.",
+            json!({ "adresse": texte_simple("Adresse http ou https") }),
+            &["adresse"],
+        ),
+        fonction(
+            "navigateur_lire",
+            "Relit la page affichée dans le navigateur.",
+            json!({}),
+            &[],
+        ),
+        fonction(
+            "navigateur_cliquer",
+            "Clique un élément de la page. Un envoi, un achat ou une suppression demandent son accord.",
+            json!({ "element": element }),
+            &["element"],
+        ),
+        fonction(
+            "navigateur_saisir",
+            "Écrit dans un champ de la page, à la place de son contenu.",
+            json!({
+                "element": element,
+                "texte": texte_simple("Ce qu'il faut écrire"),
+                "valider": { "type": "boolean", "description": "Appuyer sur Entrée ensuite" },
+            }),
+            &["element", "texte"],
+        ),
+        fonction(
+            "navigateur_choisir",
+            "Choisit une valeur dans une liste déroulante de la page.",
+            json!({ "element": element, "option": texte_simple("Le choix, tel qu'il est écrit") }),
+            &["element", "option"],
+        ),
+        fonction(
+            "navigateur_attendre",
+            "Passe la main à l'utilisateur dans le navigateur et attend qu'il la rende : vérification humaine \
+             (CAPTCHA), mot de passe, carte bancaire, connexion à un compte.",
+            json!({ "raison": texte_simple("Ce qu'il doit faire, en une phrase") }),
+            &["raison"],
+        ),
+    ]
+}
+
 /// Ce qu'on demande aux commandes d'arrière-plan.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DemandeFond {
@@ -154,6 +250,9 @@ pub fn definitions(droits: &Droits, agents: &[&Profil]) -> Value {
             }),
             &["adresse"],
         ));
+    }
+    if droits.navigateur {
+        liste.extend(du_navigateur());
     }
     if droits.github {
         let rien = json!({});

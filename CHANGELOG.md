@@ -43,6 +43,8 @@ sont dans `docs/releases/`.
 - Extensions : serveurs MCP locaux, jetons chiffrés, accord par outil.
 - Onglet « Terminal » : un vrai PowerShell dans le dossier de la conversation, et un bouton « PowerShell admin ».
 - Commandes en arrière-plan (onglet « Arrière-plan »), et sortie des commandes affichée au fil de l'eau.
+- Navigateur piloté (éteint d'office) : formulaires, accords avant d'envoyer ou de payer, CAPTCHA à ta main, réseau
+  local bloqué.
 
 ### Corrigé avant publication
 

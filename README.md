@@ -27,7 +27,7 @@ garde aussi une fiche par modèle (contexte, réponses, options de llama.cpp com
 sur Hugging Face et les télécharge. Le modèle appelle lui-même ses agents (explorateur,
 chercheur, relecteur, livreur GitHub) ; ce qu'ils peuvent changer se coche sur le dossier de travail.
 Tu peux lui brancher des serveurs MCP locaux (« Réglages », onglet « Extensions ») : chaque appel te demande ton
-accord, sauf les outils que tu autorises. Le panneau droit a ton propre terminal PowerShell, que le modèle ne voit pas. Il peut te poser une question à boutons, relancer ta commande de test après ses écritures, et résume la conversation
+accord, sauf les outils que tu autorises. Tu peux lui ouvrir un navigateur qu'il pilote sous tes yeux, pour les formulaires ; tu fais les CAPTCHA et les mots de passe. Le panneau droit a ton propre terminal PowerShell, que le modèle ne voit pas. Il peut te poser une question à boutons, relancer ta commande de test après ses écritures, et résume la conversation
 quand le contexte se remplit. Tu peux joindre des images (si le modèle voit) et des fichiers texte.
 Avec « Livrer sur GitHub », l'agent livreur mène un changement jusqu'à la fusion sur le dépôt du
 dossier (il faut `git` et `gh` connecté). La version publiée reste la 0.27, sur la branche
@@ -196,6 +196,11 @@ Extensions MCP : un serveur est un programme qui tourne avec tes droits, hors de
 qu'il veut et se connecte où il veut, que le modèle l'appelle ou non. N'ajoute que ceux en qui tu as confiance. Ses
 jetons sont chiffrés par Windows, ce qui ne protège pas d'un autre programme lancé sous ton compte. Ce qu'il renvoie
 peut tromper le modèle.
+
+Navigateur piloté (éteint d'office) : le modèle agit sur de vrais sites, avec les connexions que tu y as ouvertes. Il
+demande avant d'envoyer, payer ou supprimer, en reconnaissant les formulaires et les mots des boutons : un bouton qui
+agit sans en avoir l'air peut passer sans demander, alors garde un œil sur la fenêtre. Une page peut aussi tromper le
+modèle. Les CAPTCHA, c'est toi qui les fais. Google peut refuser la connexion à un compte dans cette fenêtre.
 
 Artefacts : leurs scripts tournent dès l'affichage, dans un cadre sans accès à tes fichiers, à l'appli ni au réseau.
 Ce cadre ne ferme pas WebRTC : une page piégée pourrait par là faire sortir ce qu'elle contient. Méfie-toi d'une page

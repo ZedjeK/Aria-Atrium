@@ -62,6 +62,7 @@ dependencies = [
  "tempfile",
  "time",
  "ureq",
+ "webview2-com",
  "windows",
  "zip",
 ]

@@ -15,6 +15,8 @@
     if (a.genre === 'question') return a.nom;
     if (a.genre === 'verification') return 'Lancer la vérification ?';
     if (a.genre === 'extension') return `Appeler ${a.nom} ?`;
+    if (a.genre === 'site' || a.genre === 'engagement') return a.nom;
+    if (a.genre === 'main') return 'À toi, dans le navigateur';
     if (a.genre === 'web') return a.nom === 'Page' ? 'Lire cette page sur Internet ?' : 'Chercher ceci sur le web ?';
     if (a.genre === 'linux') return 'Exécuter cette commande dans le Linux, avec le réseau ?';
     if (a.genre === 'powershell') return 'Exécuter cette commande PowerShell ?';
@@ -61,6 +63,19 @@
         <Bouton genre="discret" petit onclick={() => void repondre('non')}>Refuser</Bouton>
         <Bouton petit onclick={() => void repondre('toujours')}>Toujours ici</Bouton>
         <Bouton genre="principal" petit onclick={() => void repondre('oui')}>Envoyer</Bouton>
+      {:else if accord.genre === 'site'}
+        <span>« Toujours ici » laisse le modèle ouvrir et remplir ce site pour cette conversation.</span>
+        <Bouton genre="discret" petit onclick={() => void repondre('non')}>Refuser</Bouton>
+        <Bouton petit onclick={() => void repondre('toujours')}>Toujours ici</Bouton>
+        <Bouton genre="principal" petit onclick={() => void repondre('oui')}>Autoriser</Bouton>
+      {:else if accord.genre === 'engagement'}
+        <span>Ce geste engage et ne s'annule peut-être pas. Regarde la fenêtre du navigateur avant d'accepter.</span>
+        <Bouton genre="discret" petit onclick={() => void repondre('non')}>Refuser</Bouton>
+        <Bouton genre="principal" petit onclick={() => void repondre('oui')}>Faire</Bouton>
+      {:else if accord.genre === 'main'}
+        <span>Fais-le dans la fenêtre du navigateur : le modèle attend et ne voit pas ce que tu tapes.</span>
+        <Bouton genre="discret" petit onclick={() => void repondre('non')}>Abandonner</Bouton>
+        <Bouton genre="principal" petit onclick={() => void repondre('oui')}>C'est fait</Bouton>
       {:else if accord.genre === 'extension'}
         <span>
           Ce serveur reçoit ceci et agit avec tes droits. « Toujours ici » laisse passer cet outil dans cette conversation.

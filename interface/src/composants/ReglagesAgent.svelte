@@ -3,8 +3,14 @@
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { ASavoir, Bouton, Panneau, messageErreur } from 'aria-interface';
-  import { enregistrerReglagesAgent, lireReglagesAgent, oublierAccords, type ReglagesAgent } from '../api';
+  import { ASavoir, Bouton, Dialogue, Panneau, messageErreur } from 'aria-interface';
+  import {
+    enregistrerReglagesAgent,
+    lireReglagesAgent,
+    oublierAccords,
+    viderNavigateur,
+    type ReglagesAgent,
+  } from '../api';
 
   interface Props {
     signaler: (texte: string, erreur?: boolean) => void;
@@ -13,6 +19,19 @@
   let { signaler }: Props = $props();
 
   let reglages = $state<ReglagesAgent | null>(null);
+  /** Les adresses locales permises, une par ligne. */
+  let adresses = $state('');
+  let aVider = $state(false);
+
+  const enregistrerNavigateur = () =>
+    faire(async () => {
+      if (!reglages) return;
+      const voulues = adresses.split('\n').map((a) => a.trim()).filter(Boolean);
+      reglages = await enregistrerReglagesAgent({ ...$state.snapshot(reglages), exceptions: voulues });
+      adresses = reglages.exceptions.join('\n');
+      const refusees = voulues.length - reglages.exceptions.length;
+      signaler(refusees > 0 ? `Enregistré. ${refusees} adresse(s) refusée(s) : un nom d’hôte et au besoin un port.` : 'Enregistré.', refusees > 0);
+    });
 
   async function faire(geste: () => Promise<void>) {
     try {
@@ -26,6 +45,7 @@
     () =>
       void faire(async () => {
         reglages = await lireReglagesAgent();
+        adresses = reglages.exceptions.join('\n');
       }),
   );
 </script>
@@ -84,7 +104,66 @@
   </div>
 </Panneau>
 
+{#if reglages}
+  <Panneau titre="Navigateur piloté">
+    <p>
+      Une seconde fenêtre où le modèle agit sur les sites, sous tes yeux. Il demande avant d'ouvrir un site, d'envoyer, de
+      payer ou de supprimer ; CAPTCHA, mots de passe et paiements, c'est toi qui les fais. Ton réseau local est bloqué.
+    </p>
+    <label class="coche">
+      <input type="checkbox" bind:checked={reglages.navigateur} />
+      Proposer le navigateur au modèle
+    </label>
+    <label>
+      Adresses locales permises, une par ligne
+      <textarea rows="3" spellcheck="false" placeholder="nas.local:5000" bind:value={adresses}></textarea>
+    </label>
+    <div class="actions">
+      <Bouton genre="discret" onclick={() => (aVider = true)}>Vider le profil</Bouton>
+      <Bouton onclick={() => void enregistrerNavigateur()}>Enregistrer</Bouton>
+    </div>
+  </Panneau>
+{/if}
+
+{#if aVider}
+  <Dialogue titre="Vider le profil du navigateur" fermer={() => (aVider = false)}>
+    <Panneau titre="Ce qui sera supprimé" accentue>
+      <p>Les cookies, les connexions ouvertes et l'historique du navigateur piloté. Ton Opera n'est pas touché.</p>
+    </Panneau>
+    {#snippet pied()}
+      <Bouton genre="discret" onclick={() => (aVider = false)}>Annuler</Bouton>
+      <Bouton
+        genre="principal"
+        onclick={() => {
+          aVider = false;
+          void faire(async () => {
+            await viderNavigateur();
+            signaler('Profil du navigateur vidé.');
+          });
+        }}
+      >
+        Vider
+      </Bouton>
+    {/snippet}
+  </Dialogue>
+{/if}
+
 <style>
+  .coche {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  textarea {
+    width: 100%;
+    border: 1px solid var(--ligne);
+    padding: 6px 8px;
+    background: var(--fond);
+    color: var(--texte);
+    font: inherit;
+  }
+
   label {
     display: flex;
     flex-direction: column;
