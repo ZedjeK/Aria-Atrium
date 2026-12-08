@@ -40,6 +40,7 @@ sont dans `docs/releases/`.
 - Menu allégé : modèles, moteurs et Linux isolé sont dans « Réglages ».
 - Une fiche par modèle : contexte, réponses et options de llama.cpp commentées. Elle remplace les presets.
 - Supprimer un modèle : ses fichiers partent à la Corbeille de Windows.
+- Extensions : serveurs MCP locaux, jetons chiffrés, accord par outil.
 
 ### Corrigé avant publication
 

@@ -26,7 +26,8 @@ fabriquer des pages (maquettes, schémas, petits outils), montrées à côté de
 garde aussi une fiche par modèle (contexte, réponses, options de llama.cpp commentées) et tes instructions permanentes. « Découvrir » cherche des modèles
 sur Hugging Face et les télécharge. Le modèle appelle lui-même ses agents (explorateur,
 chercheur, relecteur, livreur GitHub) ; ce qu'ils peuvent changer se coche sur le dossier de travail.
-Il peut te poser une question à boutons, relancer ta commande de test après ses écritures, et résume la conversation
+Tu peux lui brancher des serveurs MCP locaux (« Réglages », onglet « Extensions ») : chaque appel te demande ton
+accord, sauf les outils que tu autorises. Il peut te poser une question à boutons, relancer ta commande de test après ses écritures, et résume la conversation
 quand le contexte se remplit. Tu peux joindre des images (si le modèle voit) et des fichiers texte.
 Avec « Livrer sur GitHub », l'agent livreur mène un changement jusqu'à la fusion sur le dépôt du
 dossier (il faut `git` et `gh` connecté). La version publiée reste la 0.27, sur la branche
@@ -190,6 +191,11 @@ Agents : avec « Écrire sans demander », le modèle et ses agents écrivent da
 se défait dans l'onglet « Modifs ». Un agent peut se tromper ou inventer : son rapport se vérifie. Les commandes PowerShell demandent toujours.
 
 Compétences : le modèle suit ce qu'elles disent. Relis une compétence venue d'ailleurs avant de l'enregistrer.
+
+Extensions MCP : un serveur est un programme qui tourne avec tes droits, hors de tout bac à sable ; il lit et écrit ce
+qu'il veut et se connecte où il veut, que le modèle l'appelle ou non. N'ajoute que ceux en qui tu as confiance. Ses
+jetons sont chiffrés par Windows, ce qui ne protège pas d'un autre programme lancé sous ton compte. Ce qu'il renvoie
+peut tromper le modèle.
 
 Artefacts : leurs scripts tournent dès l'affichage, dans un cadre sans accès à tes fichiers, à l'appli ni au réseau.
 Ce cadre ne ferme pas WebRTC : une page piégée pourrait par là faire sortir ce qu'elle contient. Méfie-toi d'une page

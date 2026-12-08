@@ -229,7 +229,7 @@ export interface Accord {
   /** La commande à exécuter, quand ce n'est pas une écriture. */
   commande: string | null;
   /** « linux » : commande avec réseau ; « web » : ce qui sort du PC. */
-  genre: 'ecriture' | 'powershell' | 'linux' | 'web' | 'question' | 'verification';
+  genre: 'ecriture' | 'powershell' | 'linux' | 'web' | 'question' | 'verification' | 'extension';
   /** Les réponses proposées d'une question. */
   choix: string[];
 }
@@ -435,3 +435,44 @@ export const apercuSuppressionModele = (chemin: string): Promise<{ nom: string; 
 /** Met le modèle à la Corbeille de Windows ; rend la liste à jour. */
 export const supprimerModele = (chemin: string): Promise<Inventaire> =>
   invoke<Inventaire>('supprimer_modele', { chemin });
+
+/** Un serveur MCP branché (appli\src\mcp). */
+export interface Extension {
+  nom: string;
+  /** La ligne exacte qui est lancée. */
+  commande: string;
+  /** Les noms de ses variables ; les valeurs restent chiffrées. */
+  variables: string[];
+  actif: boolean;
+}
+
+export type ModeOutil = 'demander' | 'toujours' | 'non';
+
+export interface OutilExtension {
+  nom: string;
+  description: string;
+  mode: ModeOutil;
+}
+
+export const listerExtensions = (): Promise<Extension[]> => invoke<Extension[]>('lister_extensions');
+
+/** Ce qu'une configuration collée ajouterait, sans rien lancer. */
+export const apercuExtensions = (texte: string): Promise<Extension[]> =>
+  invoke<Extension[]>('apercu_extensions', { texte });
+
+export const ajouterExtensions = (texte: string): Promise<Extension[]> =>
+  invoke<Extension[]>('ajouter_extensions', { texte });
+
+export const activerExtension = (nom: string, actif: boolean): Promise<Extension[]> =>
+  invoke<Extension[]>('activer_extension', { nom, actif });
+
+export const retirerExtension = (nom: string): Promise<Extension[]> =>
+  invoke<Extension[]>('retirer_extension', { nom });
+
+export const outilsExtension = (nom: string): Promise<OutilExtension[]> =>
+  invoke<OutilExtension[]>('outils_extension', { nom });
+
+export const reglerOutilExtension = (nom: string, outil: string, mode: ModeOutil): Promise<void> =>
+  invoke<void>('regler_outil_extension', { nom, outil, mode });
+
+export const journalExtension = (nom: string): Promise<string> => invoke<string>('journal_extension', { nom });

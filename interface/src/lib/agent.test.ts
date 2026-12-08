@@ -91,3 +91,9 @@ describe('les agents', () => {
     expect([enCours[0]?.fini, enCours[0]?.gestes]).toEqual([true, 1]);
   });
 });
+
+describe('les extensions', () => {
+  it('dit quel serveur a été appelé', () => {
+    expect(resumeAppel(appel('mcp__meteo__prevision', {}))).toBe('A appelé prevision (meteo)');
+  });
+});

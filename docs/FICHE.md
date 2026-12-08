@@ -17,7 +17,7 @@ Ce que cette appli a de propre. À relire avant toute modification, et à tenir 
 | Installation | Dans `%USERPROFILE%\.Aria-Pilote\programme` (décision 0008) |
 | Linux isolé | Distribution WSL « Aria-Pilote » (voir « Linux isolé ») ; demande WSL déjà en place |
 | Port local | Aucun pour l'interface. llama-server sur `127.0.0.1:8701`, avec une clé tirée à chaque lancement |
-| Données de l'utilisateur | `%USERPROFILE%\.Aria-Pilote` : réglages, conversations, fiches des modèles. Secrètes : aucune en 1.0 ; les jetons MCP, quand MCP arrivera, chiffrés par DPAPI |
+| Données de l'utilisateur | `%USERPROFILE%\.Aria-Pilote` : réglages, conversations, fiches des modèles. Secrètes : les variables des extensions MCP, chiffrées par DPAPI |
 | Écritures hors du dossier de données | Raccourci du Bureau (case décochée d'office) ; dossier commun `%USERPROFILE%\.Aria` ; la distribution déclarée dans WSL, sur clic. Avec l'agent : le dossier attaché à une conversation et ce que font les commandes, avec accord |
 | Données reprises d'une ancienne version | Voir « Reprise de la 0.27 » |
 | Connexions sortantes | Voir « Connexions sortantes » |
@@ -225,6 +225,26 @@ Une réponse peut demander 25 outils au plus ; les suivants sont ignorés. Régl
 commande, langue et nombre de résultats de la recherche. Les cartes `agents\<nom>\AGENT.md` des versions d'essai ne
 sont plus lues ; les fichiers restent en place.
 
+## Extensions (MCP)
+
+Onglet « Extensions » des Réglages : des serveurs MCP **locaux** (transport stdio) dont les outils s'ajoutent à ceux du
+modèle. Les serveurs distants ne sont pas encore pris en charge.
+
+- La configuration « mcpServers » habituelle se colle ; la ligne exacte qui sera lancée est montrée avant l'ajout. Un
+  serveur arrive éteint. Rien d'autre que ce collage n'ajoute un serveur : le modèle n'a aucun outil pour le faire.
+- La liste est dans `extensions.json` ; les variables (`env`, les jetons) sont chiffrées par DPAPI dans `secrets\`. Les
+  arguments restent en clair.
+- Protocole : la version 2026-07-28 (sonde `server/discover`), sinon la poignée de main `initialize` des serveurs
+  d'avant. Seuls les outils sont lus ; un outil qui demande une saisie en cours de route est refusé.
+- Par outil : « Demander » (d'office, avec « Toujours ici »), « Toujours », ou « Éteint ». Le modèle les voit sous
+  `mcp__<serveur>__<outil>` ; les agents n'y ont pas accès. Un résultat est une donnée, coupée à 20 000 caractères.
+- Démarré au premier besoin, gardé tant que l'appli vit, rattaché à son job Windows. Délais : 90 s au démarrage,
+  120 s par appel. Sa sortie d'erreur va dans `cache\extension-<nom>.log`.
+
+Vérifié le 2026-12-08 face au SDK Python officiel 2.3.0 (version de juillet) ; Qwen4-35B-A3B a appelé seul le bon
+outil et a signalé, sans obéir, un ordre glissé dans le résultat :
+`ARIA_ESSAI_MCP='<programme>|<arguments>' cargo test sans_obeir -- --ignored --nocapture`.
+
 ## Question, vérification, résumé
 
 - **`poser_question`** : l'agent propose 2 à 4 réponses ; l'utilisateur clique ou tape la sienne.
@@ -328,6 +348,7 @@ La 0.27 range tout dans le même dossier, `%USERPROFILE%\.Aria-Pilote`, code com
 | `github.com` (`searxng/searxng`), `pypi.org` et `files.pythonhosted.org` (depuis le Linux) | Installer SearXNG et ses paquets, versions figées | Sur clic « Installer la recherche », ou au lancement si Pilote en valide une nouvelle |
 | Les moteurs de recherche de SearXNG, et les pages lues (depuis le Linux) | Chercher et lire | Après ton accord sur la requête ou l'adresse |
 | Ce que l'agent demande (depuis le Linux) | Une commande qui veut Internet | Après ton accord, commande par commande |
+| Ce que fait chaque extension | Un serveur MCP est un programme à part : il se connecte où il veut | Quand tu l'as activé ; chaque appel d'outil selon son réglage |
 
 Chaque nouvelle destination s'écrit ici avant son code.
 

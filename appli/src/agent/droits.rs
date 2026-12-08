@@ -15,6 +15,8 @@ pub struct Possible {
     pub github: bool,
     /// « Écrire sans demander » est coché pour ce dossier.
     pub sans_demander: bool,
+    /// Des extensions actives offrent des outils.
+    pub extensions: bool,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -35,6 +37,8 @@ pub struct Droits {
     pub sans_accord: bool,
     /// L'assistant principal : questions à l'utilisateur et appel des agents.
     pub principal: bool,
+    /// Les outils des serveurs branchés par l'utilisateur ; les agents n'y ont pas accès.
+    pub extensions: bool,
 }
 
 impl Droits {
@@ -54,6 +58,7 @@ impl Droits {
             github: dossier && possible.github && a(Famille::Github),
             sans_accord: ecrire && possible.sans_demander,
             principal: profil.principal,
+            extensions: profil.principal && possible.extensions,
         }
     }
 
@@ -73,12 +78,14 @@ impl Droits {
             // Demander n'abîme rien : permis dès que l'assistant principal a un outil.
             "poser_question" => self.principal && self.quelque_chose(),
             "lancer_agent" => self.principal && (self.dossier || self.web),
+            // Seuls ceux qui ont été proposés existent ; chacun a son accord à l'exécution.
+            nom if nom.starts_with(crate::mcp::PREFIXE) => self.extensions,
             _ => false,
         }
     }
 
     pub fn quelque_chose(&self) -> bool {
-        self.dossier || self.web || self.artefacts || self.competences
+        self.dossier || self.web || self.artefacts || self.competences || self.extensions
     }
 }
 
@@ -113,6 +120,7 @@ mod tests {
             competences: true,
             github: true,
             sans_demander: true,
+            extensions: true,
         }
     }
 
@@ -131,6 +139,7 @@ mod tests {
         // L'assistant principal ne publie jamais lui-même.
         let principal = Droits::accorder(&PRINCIPAL, tout());
         assert!(!principal.permet("github_pr") && principal.permet("lancer_agent"));
+        assert!(principal.permet("mcp__a__b") && !relecteur.permet("mcp__a__b"));
     }
 
     #[test]

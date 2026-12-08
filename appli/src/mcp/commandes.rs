@@ -1,0 +1,170 @@
+//! Les commandes de l'onglet « Extensions ».
+
+use std::sync::{Mutex, PoisonError};
+
+use aria_coeur::fenetre::Etat;
+use aria_coeur::journal;
+use serde::Serialize;
+use tauri::State;
+
+use super::{Mode, Propose};
+
+/// Un seul changement de la liste à la fois.
+static VERROU: Mutex<()> = Mutex::new(());
+
+#[derive(Debug, Serialize)]
+pub struct ExtensionMontree {
+    nom: String,
+    /// La ligne exacte qui sera lancée.
+    commande: String,
+    /// Les noms des variables ; leurs valeurs ne sortent pas du coffre.
+    variables: Vec<String>,
+    actif: bool,
+}
+
+#[derive(Debug, Serialize)]
+pub struct OutilMontre {
+    nom: String,
+    description: String,
+    mode: Mode,
+}
+
+/// La commande et ses arguments, ceux qui ont une espace entre guillemets.
+fn ligne(commande: &str, arguments: &[String]) -> String {
+    std::iter::once(commande)
+        .chain(arguments.iter().map(String::as_str))
+        .map(|mot| {
+            if mot.is_empty() || mot.contains(' ') {
+                format!("\"{mot}\"")
+            } else {
+                mot.to_owned()
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+fn montrees(etat: &Etat) -> Result<Vec<ExtensionMontree>, String> {
+    Ok(super::lire(&etat.dossier)?
+        .into_iter()
+        .map(|(nom, s)| ExtensionMontree {
+            nom,
+            commande: ligne(&s.commande, &s.arguments),
+            variables: s.variables,
+            actif: s.actif,
+        })
+        .collect())
+}
+
+#[tauri::command(async)]
+pub fn lister_extensions(etat: State<'_, Etat>) -> Result<Vec<ExtensionMontree>, String> {
+    montrees(&etat)
+}
+
+/// Ce qu'une configuration collée ajouterait, sans rien enregistrer ni lancer.
+#[tauri::command(async)]
+pub fn apercu_extensions(texte: String) -> Result<Vec<ExtensionMontree>, String> {
+    Ok(super::interpreter(&texte)?
+        .into_iter()
+        .map(|p: Propose| ExtensionMontree {
+            commande: ligne(&p.commande, &p.arguments),
+            variables: p.variables.into_keys().collect(),
+            nom: p.nom,
+            actif: false,
+        })
+        .collect())
+}
+
+#[tauri::command(async)]
+pub fn ajouter_extensions(etat: State<'_, Etat>, texte: String) -> Result<Vec<ExtensionMontree>, String> {
+    let _verrou = VERROU.lock().unwrap_or_else(PoisonError::into_inner);
+    let proposes = super::interpreter(&texte)?;
+    let noms = proposes
+        .iter()
+        .map(|p| p.nom.as_str())
+        .collect::<Vec<_>>()
+        .join(", ");
+    super::ajouter(&etat.dossier, proposes)?;
+    journal::consigner(
+        &etat.dossier,
+        "extension",
+        &format!("ajoutées, éteintes : {noms}"),
+    );
+    montrees(&etat)
+}
+
+#[tauri::command(async)]
+pub fn activer_extension(
+    etat: State<'_, Etat>,
+    nom: String,
+    actif: bool,
+) -> Result<Vec<ExtensionMontree>, String> {
+    let _verrou = VERROU.lock().unwrap_or_else(PoisonError::into_inner);
+    super::activer(&etat.dossier, &nom, actif)?;
+    let quoi = if actif { "activée" } else { "éteinte" };
+    journal::consigner(&etat.dossier, "extension", &format!("{nom} {quoi}"));
+    montrees(&etat)
+}
+
+#[tauri::command(async)]
+pub fn retirer_extension(etat: State<'_, Etat>, nom: String) -> Result<Vec<ExtensionMontree>, String> {
+    let _verrou = VERROU.lock().unwrap_or_else(PoisonError::into_inner);
+    super::retirer(&etat.dossier, &nom)?;
+    journal::consigner(
+        &etat.dossier,
+        "extension",
+        &format!("{nom} retirée, secrets effacés"),
+    );
+    montrees(&etat)
+}
+
+/// Les outils d'une extension active : la démarre au besoin.
+#[tauri::command(async)]
+pub fn outils_extension(etat: State<'_, Etat>, nom: String) -> Result<Vec<OutilMontre>, String> {
+    let serveurs = super::lire(&etat.dossier)?;
+    let serveur = serveurs
+        .get(&nom)
+        .filter(|s| s.actif)
+        .ok_or_else(|| "active d'abord cette extension".to_owned())?;
+    let connexion = super::connexion(&etat.dossier, &nom)?;
+    let connexion = connexion.lock().unwrap_or_else(PoisonError::into_inner);
+    Ok(connexion
+        .outils
+        .iter()
+        .map(|o| OutilMontre {
+            nom: o.nom.clone(),
+            description: o.description.clone(),
+            mode: serveur.modes.get(&o.nom).copied().unwrap_or_default(),
+        })
+        .collect())
+}
+
+#[tauri::command(async)]
+pub fn regler_outil_extension(
+    etat: State<'_, Etat>,
+    nom: String,
+    outil: String,
+    mode: Mode,
+) -> Result<(), String> {
+    let _verrou = VERROU.lock().unwrap_or_else(PoisonError::into_inner);
+    super::regler(&etat.dossier, &nom, &outil, mode)
+}
+
+/// La fin de ce que le serveur a écrit sur sa sortie d'erreur.
+#[tauri::command(async)]
+pub fn journal_extension(etat: State<'_, Etat>, nom: String) -> String {
+    super::journal(&etat.dossier, &nom)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn la_ligne_montree_dit_ou_commence_chaque_argument() {
+        assert_eq!(
+            ligne("npx", &["-y".into(), "C:/Mes Documents".into(), String::new()]),
+            "npx -y \"C:/Mes Documents\" \"\""
+        );
+    }
+}

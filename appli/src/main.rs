@@ -15,6 +15,7 @@ mod decouvrir;
 mod discussion;
 mod github;
 mod linux;
+mod mcp;
 mod messages;
 mod modeles;
 mod moteurs;
@@ -67,6 +68,14 @@ fn main() {
             commandes::envoyer_message,
             commandes::arreter_reponse,
             commandes::lire_instructions,
+            mcp::commandes::lister_extensions,
+            mcp::commandes::apercu_extensions,
+            mcp::commandes::ajouter_extensions,
+            mcp::commandes::activer_extension,
+            mcp::commandes::retirer_extension,
+            mcp::commandes::outils_extension,
+            mcp::commandes::regler_outil_extension,
+            mcp::commandes::journal_extension,
             commandes::definir_modele_defaut,
             commandes::nettoyer_moteur,
             commandes::ranger_modeles,
