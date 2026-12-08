@@ -105,7 +105,10 @@ fn main() {
             commandes::lire_reglages_agent,
             commandes::enregistrer_reglages_agent,
             commandes::oublier_accords,
-            commandes::repondre_question
+            commandes::repondre_question,
+            commandes::supprimer_conversation,
+            commandes::lister_sections,
+            commandes::changer_section
         ],
     );
     // La 0.27 range ses données dans le `data\` du même dossier : le socle le copie avant la reprise, une seule fois.

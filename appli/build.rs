@@ -64,6 +64,9 @@ const COMMANDES_APPLI: &[&str] = &[
     "enregistrer_reglages_agent",
     "oublier_accords",
     "repondre_question",
+    "supprimer_conversation",
+    "lister_sections",
+    "changer_section",
 ];
 
 fn main() {

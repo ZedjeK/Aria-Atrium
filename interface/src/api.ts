@@ -444,3 +444,18 @@ export const oublierAccords = (): Promise<void> => invoke<void>('oublier_accords
 
 export const repondreQuestion = (numero: number, reponse: string): Promise<void> =>
   invoke<void>('repondre_question', { numero, reponse });
+
+/** Un geste sur une section de la liste. Retirer une section ne supprime aucune conversation. */
+export type ChangementSection =
+  | { action: 'creer'; nom: string }
+  | { action: 'renommer'; ancien: string; nom: string }
+  | { action: 'retirer'; nom: string };
+
+export const listerSections = (): Promise<string[]> => invoke<string[]>('lister_sections');
+
+export const changerSection = (changement: ChangementSection): Promise<string[]> =>
+  invoke<string[]>('changer_section', { changement });
+
+/** Rend la liste à jour. Une copie du fil est gardée dans les sauvegardes. */
+export const supprimerConversation = (id: number): Promise<Conversation[]> =>
+  invoke<Conversation[]>('supprimer_conversation', { id });

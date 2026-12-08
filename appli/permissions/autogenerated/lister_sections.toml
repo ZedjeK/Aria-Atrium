@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-lister-sections"
+description = "Enables the lister_sections command without any pre-configured scope."
+commands.allow = ["lister_sections"]
+
+[[permission]]
+identifier = "deny-lister-sections"
+description = "Denies the lister_sections command without any pre-configured scope."
+commands.deny = ["lister_sections"]

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Conversation } from '../api';
-import { aMontrer, grouper, sections } from './classement';
+import { aMontrer, deposer, grouper, sections } from './classement';
 
 const conversation = (id: number, extra: Partial<Conversation> = {}): Conversation => ({
   id,
@@ -67,5 +67,37 @@ describe('aMontrer', () => {
   it('prend sinon la première hors archives, ou rien', () => {
     expect(aMontrer([conversation(1), conversation(2, { archivee: true })], 9)?.id).toBe(1);
     expect(aMontrer([conversation(2, { archivee: true })], null)).toBeNull();
+  });
+});
+
+describe('le glisser', () => {
+  const c: Conversation = {
+    id: 1,
+    titre: 't',
+    section: null,
+    epinglee: true,
+    archivee: true,
+    creee: 1,
+    dossier: null,
+    agent: null,
+    verification: null,
+  };
+  it('sort des archives et des épinglées avant de ranger', () => {
+    expect(deposer(c, 'section:Maison')).toEqual([
+      { action: 'archiver', valeur: false },
+      { action: 'epingler', valeur: false },
+      { action: 'ranger', section: 'Maison' },
+    ]);
+    expect(deposer({ ...c, epinglee: false, archivee: false }, 'sans')).toEqual([]);
+    expect(deposer(c, 'archivees')).toEqual([]);
+  });
+});
+
+describe('les sections vides', () => {
+  it('restent montrées, sauf pendant une recherche', () => {
+    expect(grouper([], '', ['Maison']).map((g) => g.titre)).toEqual(['Maison']);
+    expect(grouper([], 'x', ['Maison'])).toEqual([]);
+    expect(grouper([], '', [], true).map((g) => g.cle)).toEqual(['epinglees', 'sans', 'archivees']);
+    expect(grouper([], '', ['Maison'], true).map((g) => g.cle)).toEqual(['section:Maison', 'epinglees', 'sans', 'archivees']);
   });
 });

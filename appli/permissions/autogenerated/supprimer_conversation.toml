@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-supprimer-conversation"
+description = "Enables the supprimer_conversation command without any pre-configured scope."
+commands.allow = ["supprimer_conversation"]
+
+[[permission]]
+identifier = "deny-supprimer-conversation"
+description = "Denies the supprimer_conversation command without any pre-configured scope."
+commands.deny = ["supprimer_conversation"]
