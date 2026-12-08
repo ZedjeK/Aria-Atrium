@@ -1,4 +1,4 @@
-//! Les réglages de l'agent qui ne sont pas dans les cartes, dans `agent.json`.
+//! Les réglages de l'agent, dans `agent.json`.
 
 use std::fs;
 use std::time::Duration;

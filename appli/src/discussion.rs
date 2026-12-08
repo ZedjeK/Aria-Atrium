@@ -69,7 +69,7 @@ pub fn demande(fil: &[Message], preset: &Preset, agent: Option<(&str, &Value)>) 
                     .iter()
                     .map(|a| {
                         json!({ "id": a.id, "type": "function",
-                                "function": { "name": a.nom, "arguments": a.arguments } })
+                                "function": { "name": a.nom, "arguments": lisibles(&a.arguments) } })
                     })
                     .collect();
                 messages.push(json!({ "role": "assistant", "content": m.contenu, "tool_calls": appels }));
@@ -113,6 +113,15 @@ pub fn demande(fil: &[Message], preset: &Preset, agent: Option<(&str, &Value)>) 
     corps
 }
 
+/// Des arguments que le moteur saura relire : illisibles, ils feraient refuser toute la suite de la conversation.
+fn lisibles(arguments: &str) -> &str {
+    if serde_json::from_str::<serde_json::Map<String, Value>>(arguments).is_ok() {
+        arguments
+    } else {
+        "{}"
+    }
+}
+
 /// Ce qui arrive pendant la réponse.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(tag = "genre", rename_all = "camelCase")]
@@ -142,6 +151,12 @@ pub enum Morceau {
     },
     /// Un accord est attendu : l'écran va le lire.
     Accord,
+    /// Un agent travaille : ce qu'il fait, sur quoi (vide quand il commence).
+    Agent {
+        agent: String,
+        outil: String,
+        sujet: String,
+    },
 }
 
 /// Les morceaux d'une ligne du flux « data: {…} » ; `None` à la fin du flux.
@@ -300,6 +315,7 @@ mod tests {
         );
         let mut m = message(Role::Assistant, "", None);
         m.appels.push(crate::messages::Appel {
+            sous: Vec::new(),
             id: "c1".into(),
             nom: "lire_fichier".into(),
             arguments: "{}".into(),
@@ -310,6 +326,24 @@ mod tests {
         let corps = demande(&[m], preset, Some(("consigne", &json!([]))));
         assert_eq!(corps["messages"][1]["tool_calls"][0]["id"], "c1");
         assert_eq!(corps["messages"][2]["content"], "contenu");
+    }
+
+    #[test]
+    fn des_arguments_illisibles_ne_bloquent_pas_la_conversation() {
+        let mut m = message(Role::Assistant, "", None);
+        m.appels.push(crate::messages::Appel {
+            id: "c1".into(),
+            nom: "lire_fichier".into(),
+            arguments: r#"{"chemin":"a"}{"chemin":"b"}"#.into(),
+            resultat: "Erreur : arguments illisibles".into(),
+            ..Default::default()
+        });
+        let preset = &crate::presets::Presets::default().presets[0];
+        let corps = demande(&[m], preset, None);
+        assert_eq!(
+            corps["messages"][0]["tool_calls"][0]["function"]["arguments"],
+            "{}"
+        );
     }
 
     #[test]

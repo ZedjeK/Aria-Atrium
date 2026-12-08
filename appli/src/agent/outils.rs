@@ -10,6 +10,7 @@ use serde_json::{Value, json};
 
 use super::chemins::Travail;
 use super::droits::Droits;
+use super::equipe::Profil;
 
 const OCTETS_LUS_MAX: u64 = 200_000;
 const LIGNES_PAR_LECTURE: usize = 500;
@@ -68,8 +69,33 @@ fn texte_simple(description: &str) -> Value {
     json!({ "type": "string", "description": description })
 }
 
-/// La description des outils envoyée au modèle : ceux du dossier de travail, avec le Linux, les compétences et le web.
-pub fn definitions(droits: &Droits) -> Value {
+/// L'agent et la mission d'un appel à `lancer_agent`.
+pub fn agent_demande(arguments: &str) -> Result<(String, String), String> {
+    let arguments: Value =
+        serde_json::from_str(arguments).map_err(|e| format!("arguments illisibles : {e}"))?;
+    let nom = argument(&arguments, "agent")?.trim().to_owned();
+    let mission = argument(&arguments, "mission")?.trim().to_owned();
+    if mission.is_empty() {
+        return Err("la mission est vide".to_owned());
+    }
+    Ok((nom, mission))
+}
+
+/// Sur quoi porte un appel, en une courte ligne.
+pub fn sujet(arguments: &str) -> String {
+    let arguments: Value = serde_json::from_str(arguments).unwrap_or_default();
+    [
+        "chemin", "texte", "requete", "adresse", "commande", "titre", "nom",
+    ]
+    .iter()
+    .find_map(|cle| arguments.get(cle).and_then(Value::as_str))
+    .and_then(|texte| texte.lines().next())
+    .map(|texte| texte.chars().take(80).collect())
+    .unwrap_or_default()
+}
+
+/// La description des outils envoyée au modèle, selon les droits ; `agents` : ceux qu'il peut appeler.
+pub fn definitions(droits: &Droits, agents: &[&Profil]) -> Value {
     let Droits {
         dossier,
         linux,
@@ -164,6 +190,26 @@ pub fn definitions(droits: &Droits) -> Value {
         ] {
             liste.push(fonction(nom, description, proprietes, requis));
         }
+    }
+    if !agents.is_empty() {
+        let noms: Vec<&str> = agents.iter().map(|a| a.nom).collect();
+        let quand: String = agents
+            .iter()
+            .map(|a| format!("\n- {} : {}.", a.nom, a.quand))
+            .collect();
+        liste.push(fonction(
+            "lancer_agent",
+            &format!(
+                "Confie une tâche à un agent qui travaille seul, avec sa propre mémoire, et te rend un rapport. Pas \
+                 pour lire un seul fichier ni pour une question simple. Plusieurs agents en lecture appelés dans la \
+                 même réponse travaillent en même temps.{quand}"
+            ),
+            json!({
+                "agent": { "type": "string", "enum": noms },
+                "mission": { "type": "string", "description": "Tout ce qu'il doit savoir : il ne voit pas la conversation" },
+            }),
+            &["agent", "mission"],
+        ));
     }
     liste.push(fonction(
         "poser_question",

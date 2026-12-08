@@ -1,5 +1,5 @@
 <!--
-  L'onglet « Agent » : ce qui vaut quelle que soit la carte. Les droits, eux, sont dans les cartes.
+  L'onglet « Agent » : les commandes, la recherche et les accords. Les droits, eux, sont au dossier de travail.
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
@@ -31,7 +31,8 @@
 </script>
 
 <ASavoir>
-  Ce que l'agent peut faire (autonomie, outils, étapes) se règle dans ses cartes : page « Compétences », onglet « Agents ».
+  Le modèle appelle lui-même ses agents : explorateur, chercheur, relecteur et livreur. Ce qu'ils peuvent changer se
+  coche sur le dossier de travail, dans le panneau de la conversation.
 </ASavoir>
 
 {#if reglages}

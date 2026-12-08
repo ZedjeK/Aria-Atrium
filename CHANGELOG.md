@@ -26,21 +26,23 @@ sont dans `docs/releases/`.
 - Compétences au format SKILL.md : créer, importer, activer ; le modèle les charge, « /nom » les impose.
 - Le MEMOIRE.md du dossier de travail est donné au modèle comme notes du projet.
 - Artefacts : le modèle fabrique des pages interactives, montrées dans un cadre isolé.
-- Réglages : chargement par modèle, presets modifiables, instructions permanentes.
+- Réglages : instructions permanentes.
 - Contexte d'office à 65 536 (au plus celui du modèle), au lieu de 8 192.
 - « Découvrir » : chercher des modèles GGUF sur Hugging Face et les télécharger, vérifiés.
-- Cartes d'agent (autonomie, outils, étapes imposés ; instructions suivies) et « Plan d'abord ».
+- Quatre agents intégrés (explorateur, chercheur, relecteur, livreur GitHub) que le modèle appelle lui-même ; leurs
+  droits se cochent sur le dossier de travail.
 - Durée des commandes, langue et nombre de résultats de la recherche réglables.
 - L'agent pose des questions à boutons ; ta commande de vérification passe après ses écritures ; la conversation
   est résumée quand le contexte se remplit.
 - Pièces jointes : images (modèles avec vision) et fichiers texte, par « Joindre » ou glisser-déposer.
-- Carte « github » : branche, commit, demande de fusion, vérifications et fusion, avec les règles imposées par l'appli.
+- Livraison GitHub : branche, commit, demande de fusion, vérifications et fusion, avec les règles imposées par l'appli.
 - Supprimer une conversation (copie gardée), créer et gérer des sections, ranger en glissant.
 - Menu allégé : modèles, moteurs et Linux isolé sont dans « Réglages ».
 - Une fiche par modèle : contexte, réponses et options de llama.cpp commentées. Elle remplace les presets.
 
 ### Corrigé avant publication
 
+- Plus de 25 outils demandés d'un coup ne bloquent plus la conversation.
 - Une compétence importée de plus de 12 000 caractères n'est plus coupée : la limite passe à 24 000, et
   l'enregistrement refuse au-delà en le disant.
 - Reprise de la 0.27 au premier lancement : conversations, presets, modèle par défaut, contexte par modèle.

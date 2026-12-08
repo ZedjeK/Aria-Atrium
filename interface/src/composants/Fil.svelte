@@ -5,7 +5,7 @@
   import { chat, corriger, regenerer } from '../lib/chat.svelte';
   import { derniereDemande, pendant } from '../lib/fil';
   import { modele } from '../lib/modele.svelte';
-  import { resumeAppel } from '../lib/agent';
+  import { gesteEnCours, missionDe, resumeAppel } from '../lib/agent';
   import Accord from './Accord.svelte';
   import Copier from './Copier.svelte';
   import Markdown from './Markdown.svelte';
@@ -69,7 +69,24 @@
         {#each message.appels ?? [] as appel (appel.id)}
           <details class="outil">
             <summary>{resumeAppel(appel)}</summary>
-            <pre>{appel.resultat}</pre>
+            {#if appel.nom === 'lancer_agent'}
+              {@const mission = missionDe(appel)}
+              <p class="mission">Mission : {mission.mission}</p>
+              <Markdown texte={mission.rapport} />
+              {#if appel.sous?.length}
+                <details>
+                  <summary>Ses gestes ({appel.sous.length})</summary>
+                  {#each appel.sous as geste (geste.id)}
+                    <details class="outil">
+                      <summary>{resumeAppel(geste)}</summary>
+                      <pre>{geste.resultat}</pre>
+                    </details>
+                  {/each}
+                </details>
+              {/if}
+            {:else}
+              <pre>{appel.resultat}</pre>
+            {/if}
           </details>
         {/each}
         <div class="actions">
@@ -98,6 +115,9 @@
           <p class="reflexion">{enCours.reflexion}</p>
         </details>
       {/if}
+      {#each chat.agents as agent, n (n)}
+        <p class="attente">Agent {agent.agent} : {gesteEnCours(agent)}</p>
+      {/each}
       {#if enCours.texte}
         <Markdown texte={enCours.texte} />
       {:else}
@@ -168,6 +188,11 @@
     padding: 10px 14px 0;
     border: 1px solid var(--ligne);
     background: var(--panneau);
+  }
+
+  .mission {
+    white-space: pre-wrap;
+    user-select: text;
   }
 
   details {

@@ -11,6 +11,7 @@ import {
   type Envoi,
   type Message,
 } from '../api';
+import { suivreAgent, type AgentEnCours } from './agent';
 import { derniereDemande } from './fil';
 import { relire } from './modele.svelte';
 import { vue } from './vue.svelte';
@@ -28,8 +29,8 @@ export const chat = $state({
   /** Ce qui est écrit sous le fil, et s'il corrige la dernière demande. */
   saisie: '',
   correction: false,
-  /** « Plan d'abord » : tant qu'il est enfoncé, l'agent ne change rien. */
-  plan: false,
+  /** Les agents au travail pendant la réponse en cours. */
+  agents: [] as AgentEnCours[],
   /** Les fichiers à joindre à la prochaine demande, par leur chemin. */
   joints: [] as string[],
   /** Les tokens du contexte occupés après la dernière réponse. */
@@ -79,15 +80,21 @@ export async function envoyer(id: number, demande: string, envoi: Envoi = 'nouve
   if (envoi === 'corriger' && derniere?.contenu === demande) envoi = 'regenerer';
   if (envoi === 'regenerer') demande = derniere?.contenu ?? demande;
   chat.erreur = '';
+  chat.agents = [];
   chat.enCours = { id, envoi, demande, texte: '', reflexion: '', relu: false };
   let parti = false;
   try {
     const joints = envoi === 'regenerer' ? [] : $state.snapshot(chat.joints);
-    const message = { id, texte: demande, envoi, plan: chat.plan, joints };
+    const message = { id, texte: demande, envoi, joints };
     const fil = await envoyerMessage(message, (morceau) => {
       parti = true;
       if (!chat.enCours) return;
-      if (morceau.genre === 'texte') chat.enCours.texte += morceau.texte;
+      // L'assistant reprend la parole : les agents qui ont fini sont rangés dans le fil.
+      if ((morceau.genre === 'texte' || morceau.genre === 'reflexion') && chat.agents.every((a) => a.fini)) {
+        chat.agents = [];
+      }
+      if (morceau.genre === 'agent') suivreAgent(chat.agents, morceau.agent, morceau.outil, morceau.sujet);
+      else if (morceau.genre === 'texte') chat.enCours.texte += morceau.texte;
       else if (morceau.genre === 'reflexion') chat.enCours.reflexion += morceau.texte;
       else if (morceau.genre === 'contexte') chat.occupe = morceau.occupe;
       else if (morceau.genre === 'accord') void lireAccord().then((a) => (chat.accord = a));
@@ -113,6 +120,7 @@ export async function envoyer(id: number, demande: string, envoi: Envoi = 'nouve
   } finally {
     chat.enCours = null;
     chat.accord = null;
+    chat.agents = [];
     chat.etapes++;
   }
 }

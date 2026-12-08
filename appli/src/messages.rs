@@ -39,6 +39,9 @@ pub struct Appel {
     pub modification: Option<u32>,
     #[serde(default)]
     pub refuse: bool,
+    /// Pour un appel d'agent : les outils qu'il a lui-même appelés.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sous: Vec<Appel>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

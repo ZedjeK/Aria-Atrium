@@ -194,20 +194,34 @@ Mesuré le 2026-12-08 sur Qwen4-35B-A3B IQ3_XXS et une carte de 16 Go : la carte
 à 65 536 tokens de contexte, et la réponse passe d'environ 71 à 64 tokens par seconde. D'où le contexte d'office
 d'un modèle jamais réglé : 65 536, borné à ce que le modèle annonce (non mesuré sur les autres modèles).
 
-## Cartes d'agent
+## Agents
 
-Qui travaille, avec quels droits : `agents\<nom>\AGENT.md`, ou les trois livrées (`polyvalent`, d'office ;
-`relecteur`, en lecture seule ; `chercheur`, web sans fichiers). Page « Compétences », onglet « Agents ».
+L'assistant principal travaille avec les droits du dossier, et appelle lui-même (`lancer_agent`) quatre agents figés
+dans l'exe (`appli/src/agent/equipe.rs`) :
 
-- **Imposé par l'appli** : l'autonomie (lecture seule ; demander ; écritures libres, avec copie et annulation), les
-  familles d'outils, le nombre d'étapes (100 au plus). La liste donnée au modèle et l'exécution de ses appels lisent la
-  même règle (`appli/src/agent/droits.rs`). Un en-tête illisible ou inconnu ne donne aucun droit.
-- **Suivi par le modèle** : le texte de la carte (24 000 caractères au plus).
-- La carte se choisit sous la saisie, par conversation ; le modèle ne peut pas en changer. « Plan d'abord » met la
-  demande en lecture seule.
-- Les commandes PowerShell et le réseau du Linux demandent un accord quelle que soit la carte.
+| Agent | Pour | Outils | Étapes |
+| --- | --- | --- | --- |
+| `explorateur` | comprendre un projet, trouver où se fait quelque chose | fichiers en lecture | 25 |
+| `chercheur` | comparer plusieurs sources du web | web | 25 |
+| `relecteur` | relire d'un œil neuf | fichiers en lecture, Linux isolé | 25 |
+| `livreur` | publier un changement sur GitHub | fichiers, Linux isolé, git et GitHub | 60 |
 
-Réglages communs (`agent.json`) : durée d'une commande, langue et nombre de résultats de la recherche.
+- Un agent a son propre fil : il reçoit sa mission, pas la conversation, et ne rend que son rapport. Ce qu'il a fait
+  est gardé avec l'appel (2 000 caractères par résultat) et montré replié. Il n'appelle pas d'agent et ne pose pas de
+  question.
+- Un agent n'est proposé que s'il peut servir : un dossier de travail, la recherche web, ou le droit de livrer.
+- Plusieurs agents en lecture appelés dans la même réponse travaillent en même temps, trois au plus. Mesuré le
+  2026-12-08 sur trois réponses simultanées : environ 1,7 fois plus vite qu'à la suite. Ils partagent le contexte du
+  modèle avec la conversation ; s'il manque, l'agent rend une erreur.
+
+**Droits du dossier de travail**, par conversation, décochés d'office et remis à zéro quand le dossier change :
+« Écrire sans demander » (copie et annulation gardées) et « Livrer sur GitHub ». La liste d'outils donnée au modèle et
+l'exécution de ses appels lisent la même règle (`appli/src/agent/droits.rs`). Les commandes PowerShell et le réseau du
+Linux demandent un accord dans tous les cas.
+
+Une réponse peut demander 25 outils au plus ; les suivants sont ignorés. Réglages communs (`agent.json`) : durée d'une
+commande, langue et nombre de résultats de la recherche. Les cartes `agents\<nom>\AGENT.md` des versions d'essai ne
+sont plus lues ; les fichiers restent en place.
 
 ## Question, vérification, résumé
 
@@ -237,11 +251,13 @@ $env:ARIA_ESSAI_MOTEUR = '<dossier du moteur>'; $env:ARIA_ESSAI_MODELE = '<fichi
 cargo test -p aria-appli banc -- --ignored --nocapture
 ```
 
-Le 2026-12-08, Qwen4-35B-A3B IQ3_XXS : 15 demandes sur 15 et une image jointe, deux passes de suite.
+Le 2026-12-08, Qwen4-35B-A3B IQ3_XXS : 19 demandes sur 19 (dont l'appel des agents explorateur, chercheur et
+relecteur, et une demande simple qui ne doit en appeler aucun) et une image jointe. Le cas de l'explorateur se joue sur
+une trentaine de fichiers : sur trois, les lire soi-même est la bonne réponse.
 
 ## Outils GitHub
 
-Pour une carte qui a la famille `github` (livrée : « github », en écritures libres), quand le dossier de travail est la
+Pour le seul agent `livreur`, quand « Livrer sur GitHub » est coché et que le dossier de travail est la
 racine d'un dépôt dont `origin` est sur github.com. Ils passent par le `git` et le `gh` du PC, connectés au compte de
 l'utilisateur : `git_etat`, `git_branche`, `git_commit`, `github_pr`, `github_ci` (attend, 10 minutes au plus),
 `github_fusionner`.
@@ -258,7 +274,8 @@ Ce que l'appli impose, quoi que demande le modèle :
 Release, tag, suppression, réglages : aucun outil ne les fait.
 
 Essai de bout en bout : `cargo test -p aria-appli le_modele_livre -- --ignored --nocapture` (dépôt jetable). Le
-2026-12-08, Qwen4-35B-A3B a mené seul un correctif jusqu'à la fusion sur un dépôt privé.
+2026-12-08, Qwen4-35B-A3B a fait un changement, appelé le livreur, et celui-ci l'a mené jusqu'à la fusion sur un
+dépôt privé.
 
 ## Interface
 
@@ -303,7 +320,7 @@ La 0.27 range tout dans le même dossier, `%USERPROFILE%\.Aria-Pilote`, code com
 | `github.com` et son serveur de fichiers | Télécharger llama.cpp, le fork de PrismML et leur runtime, taille et SHA-256 vérifiés | Au lancement quand une version acceptée est sortie (réglage coché), ou sur clic |
 | `huggingface.co` (API) | Chercher des modèles et lire la liste de leurs fichiers | Sur « Chercher » ou « Voir » |
 | `huggingface.co` et ses serveurs de fichiers | Télécharger un modèle, taille et SHA-256 vérifiés | Sur « Télécharger » |
-| `github.com` et `api.github.com` (par le `git` et le `gh` du PC) | Branches, commits, demandes de fusion, vérifications, fusion | Sur une demande à la carte « github » |
+| `github.com` et `api.github.com` (par le `git` et le `gh` du PC) | Branches, commits, demandes de fusion, vérifications, fusion | Par l'agent livreur, « Livrer sur GitHub » coché |
 | `salsa.debian.org` et son serveur de fichiers | Télécharger l'image Debian du Linux isolé | Sur clic « Installer » |
 | `deb.debian.org`, `security.debian.org` (depuis le Linux) | Installer et mettre à jour ses paquets, signés par Debian | À l'installation, puis à chaque ouverture (réglage coché) ou sur clic |
 | `github.com` (`searxng/searxng`), `pypi.org` et `files.pythonhosted.org` (depuis le Linux) | Installer SearXNG et ses paquets, versions figées | Sur clic « Installer la recherche », ou au lancement si Pilote en valide une nouvelle |

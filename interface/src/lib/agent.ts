@@ -37,6 +37,7 @@ export function resumeAppel(appel: Appel): string {
     charger_competence: `A chargé la compétence /${texte(a['nom']).replace(/^\//, '')}`,
     creer_artefact: `A fabriqué l'artefact « ${texte(a['titre'])} »`,
     poser_question: `T’a demandé : ${texte(a['question'])}`,
+    lancer_agent: `A confié une mission à l’agent ${texte(a['agent'])}`,
     git_etat: 'A regardé l’état du dépôt',
     git_branche: `A créé la branche ${texte(a['nom'])}`,
     git_commit: `A commité « ${texte(a['message']).split('\n')[0]?.slice(0, 80)} »`,
@@ -49,6 +50,80 @@ export function resumeAppel(appel: Appel): string {
   const geste = gestes[appel.nom] ?? `Outil inconnu : ${appel.nom}`;
   if (appel.refuse) return `${geste} (refusé)`;
   return appel.resultat.startsWith('Erreur') ? `${geste} (échec)` : geste;
+}
+
+/** Un agent que l'assistant a appelé. */
+export interface AgentAppele {
+  id: string;
+  agent: string;
+  mission: string;
+  rapport: string;
+  echec: boolean;
+  gestes: number;
+}
+
+export function missionDe(appel: Appel): AgentAppele {
+  const a = lire(appel.arguments);
+  return {
+    id: appel.id,
+    agent: texte(a['agent']),
+    mission: texte(a['mission']),
+    rapport: appel.resultat.replace(/^Rapport de l'agent [a-z]+ :\n/, ''),
+    echec: appel.resultat.startsWith('Erreur'),
+    gestes: appel.sous?.length ?? 0,
+  };
+}
+
+/** Seulement ceux de cette conversation, dans l'ordre des appels. */
+export const agentsAppeles = (messages: readonly Message[]): AgentAppele[] =>
+  messages.flatMap((m) => (m.appels ?? []).filter((a) => a.nom === 'lancer_agent').map(missionDe));
+
+/** Un agent au travail. */
+export interface AgentEnCours {
+  agent: string;
+  outil: string;
+  sujet: string;
+  gestes: number;
+  fini: boolean;
+}
+
+/** Range un signe de vie d'un agent. */
+export function suivreAgent(enCours: AgentEnCours[], agent: string, outil: string, sujet: string): void {
+  if (outil === '') {
+    enCours.push({ agent, outil, sujet, gestes: 0, fini: false });
+    return;
+  }
+  const lui = enCours.find((a) => a.agent === agent && !a.fini);
+  if (!lui) return;
+  if (outil === 'fini') lui.fini = true;
+  else Object.assign(lui, { outil, sujet, gestes: lui.gestes + 1 });
+}
+
+const VERBES: Record<string, string> = {
+  lister_dossier: 'liste',
+  lire_fichier: 'lit',
+  chercher: 'cherche',
+  noter_plan: 'note son plan',
+  ecrire_fichier: 'écrit',
+  modifier_fichier: 'modifie',
+  linux_commande: 'lance dans Linux',
+  linux_deposer: 'copie dans Linux',
+  linux_rapporter: 'rapporte de Linux',
+  chercher_web: 'cherche sur le web',
+  lire_page: 'lit la page',
+  charger_competence: 'charge la compétence',
+  git_etat: 'regarde le dépôt',
+  git_branche: 'crée la branche',
+  git_commit: 'commite',
+  github_pr: 'ouvre la demande de fusion',
+  github_ci: 'attend les vérifications',
+  github_fusionner: 'fusionne',
+};
+
+export function gesteEnCours(agent: AgentEnCours): string {
+  if (agent.fini) return 'a rendu son rapport';
+  if (agent.outil === '') return 'commence';
+  return `${VERBES[agent.outil] ?? agent.outil} ${agent.sujet}`.trim();
 }
 
 /** Le dernier plan noté dans la conversation. */

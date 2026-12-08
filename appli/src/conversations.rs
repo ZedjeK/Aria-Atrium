@@ -32,9 +32,12 @@ pub struct Conversation {
     /// Le dossier de travail de l'agent.
     #[serde(default)]
     pub dossier: Option<String>,
-    /// La carte d'agent choisie ; absente : celle d'office.
+    /// « Écrire sans demander » dans le dossier de travail. Remis à zéro quand le dossier change.
     #[serde(default)]
-    pub agent: Option<String>,
+    pub sans_demander: bool,
+    /// « Livrer sur GitHub » depuis le dossier de travail. Remis à zéro quand le dossier change.
+    #[serde(default)]
+    pub livrer: bool,
     /// La commande PowerShell qui vérifie le travail, donnée par l'utilisateur.
     #[serde(default)]
     pub verification: Option<String>,
@@ -44,12 +47,27 @@ pub struct Conversation {
 #[derive(Debug, Deserialize)]
 #[serde(tag = "action", rename_all = "camelCase")]
 pub enum Changement {
-    Epingler { valeur: bool },
-    Archiver { valeur: bool },
-    Renommer { titre: String },
-    Ranger { section: Option<String> },
-    Agent { nom: Option<String> },
-    Verification { commande: Option<String> },
+    Epingler {
+        valeur: bool,
+    },
+    Archiver {
+        valeur: bool,
+    },
+    Renommer {
+        titre: String,
+    },
+    Ranger {
+        section: Option<String>,
+    },
+    /// Les droits donnés au dossier de travail.
+    #[serde(rename_all = "camelCase")]
+    Droits {
+        sans_demander: bool,
+        livrer: bool,
+    },
+    Verification {
+        commande: Option<String>,
+    },
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -134,7 +152,8 @@ pub fn lister(dossier: &Dossier) -> Result<Vec<Conversation>, String> {
             archivee: false,
             creee: premier.date,
             dossier: None,
-            agent: None,
+            sans_demander: false,
+            livrer: false,
             verification: None,
         });
         index.prochain = index.prochain.max(id + 1);
@@ -261,7 +280,8 @@ pub fn creer(dossier: &Dossier, maintenant: u64) -> Result<Conversation, String>
         archivee: false,
         creee: maintenant,
         dossier: None,
-        agent: None,
+        sans_demander: false,
+        livrer: false,
         verification: None,
     };
     index.prochain += 1;
@@ -292,12 +312,17 @@ pub fn definir_dossier(
     travail: Option<String>,
 ) -> Result<Vec<Conversation>, String> {
     let mut index = lire(dossier)?;
-    index
+    let conversation = index
         .conversations
         .iter_mut()
         .find(|c| c.id == id)
-        .ok_or_else(|| "cette conversation n'existe plus".to_owned())?
-        .dossier = travail;
+        .ok_or_else(|| "cette conversation n'existe plus".to_owned())?;
+    // Les droits se donnent à un dossier : un autre dossier repart sans.
+    if conversation.dossier != travail {
+        conversation.sans_demander = false;
+        conversation.livrer = false;
+    }
+    conversation.dossier = travail;
     ecrire(dossier, &index)?;
     Ok(index.conversations)
 }
@@ -358,7 +383,16 @@ pub fn classer(dossier: &Dossier, id: u64, changement: Changement) -> Result<Vec
             a_garder.extend(section.clone());
             conversation.section = section;
         }
-        Changement::Agent { nom } => conversation.agent = nom,
+        Changement::Droits {
+            sans_demander,
+            livrer,
+        } => {
+            if conversation.dossier.is_none() {
+                return Err("choisis d'abord un dossier de travail".to_owned());
+            }
+            conversation.sans_demander = sans_demander;
+            conversation.livrer = livrer;
+        }
         Changement::Verification { commande } => {
             let commande = commande.map(|c| c.trim().to_owned()).filter(|c| !c.is_empty());
             if let Some(c) = &commande {
@@ -430,6 +464,23 @@ mod tests {
         changer_section(&dossier, ChangementSection::Retirer { nom: "Maison".into() }).unwrap();
         assert!(sections(&dossier).unwrap().is_empty());
         assert_eq!(lister(&dossier).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn les_droits_se_perdent_quand_le_dossier_change() {
+        let (_temp, dossier) = dossier();
+        let id = creer(&dossier, 1).unwrap().id;
+        let cocher = || Changement::Droits {
+            sans_demander: true,
+            livrer: true,
+        };
+        assert!(classer(&dossier, id, cocher()).is_err());
+        definir_dossier(&dossier, id, Some("/a".into())).unwrap();
+        classer(&dossier, id, cocher()).unwrap();
+        let garde = definir_dossier(&dossier, id, Some("/a".into())).unwrap();
+        assert!(garde[0].sans_demander && garde[0].livrer);
+        let autre = definir_dossier(&dossier, id, Some("/b".into())).unwrap();
+        assert!(!autre[0].sans_demander && !autre[0].livrer);
     }
 
     #[test]

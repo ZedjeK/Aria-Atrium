@@ -29,7 +29,6 @@ use crate::agent::non_relus;
 use crate::agent::outils::DemandeWeb;
 use crate::agent::{self, Monde, Verification, differences, powershell};
 use crate::artefacts::{self, Artefact};
-use crate::cartes::{self, Carte};
 use crate::chargement;
 use crate::competences::{self, Competence};
 use crate::conversations::{self, Changement, ChangementSection, Conversation};
@@ -514,8 +513,6 @@ pub struct Envoyee {
     id: u64,
     texte: String,
     envoi: Envoi,
-    /// « Plan d'abord » : l'agent ne change rien.
-    plan: bool,
     /// Les fichiers désignés par « Joindre » ou déposés sur la fenêtre.
     joints: Vec<PathBuf>,
 }
@@ -533,7 +530,6 @@ pub fn envoyer_message(
         id,
         texte,
         envoi,
-        plan,
         joints,
     } = demande;
     if joints.iter().any(|c| !fichiers::accorde(&app, c)) {
@@ -563,15 +559,7 @@ pub fn envoyer_message(
         return Err("une réponse est déjà en cours".to_owned());
     }
     ARRET.store(false, Ordering::SeqCst);
-    let resultat = repondre_et_garder(
-        &etat.dossier,
-        id,
-        (texte, joints),
-        (envoi, plan),
-        &preset,
-        &cle,
-        &canal,
-    );
+    let resultat = repondre_et_garder(&etat.dossier, id, (texte, joints), envoi, &preset, &cle, &canal);
     REPOND.store(false, Ordering::SeqCst);
     resultat
 }
@@ -678,7 +666,13 @@ fn toujours() -> MutexGuard<'static, BTreeSet<u64>> {
     TOUJOURS.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
+/// Une seule demande d'accord à l'écran, même quand plusieurs agents travaillent.
+static TOUR: Mutex<()> = Mutex::new(());
+/// Pour le web, « Toujours ici » donné à un agent vaut pour ceux qui attendent.
+static TOUR_WEB: Mutex<()> = Mutex::new(());
+
 /// La boucle de l'agent branchée sur le serveur, l'écran et le disque.
+#[derive(Clone)]
 struct Reel<'a> {
     dossier: &'a Dossier,
     conversation: u64,
@@ -696,8 +690,12 @@ struct Reel<'a> {
     contexte: u64,
     /// La commande de vérification de la conversation.
     verification: Option<String>,
-    /// Le dépôt GitHub du dossier de travail, si la carte s'en sert.
+    /// Le dépôt GitHub du dossier de travail, si « Livrer sur GitHub » est coché.
     depot: Option<DepotGit>,
+    /// Le dossier est un dépôt GitHub, sans le droit de livrer.
+    depot_a_cocher: bool,
+    /// « Écrire sans demander » est coché.
+    sans_demander: bool,
     dossier_travail: Option<PathBuf>,
 }
 
@@ -727,6 +725,10 @@ impl Reel<'_> {
         genre: Genre,
         choix: Vec<String>,
     ) -> Option<Retour> {
+        let _tour = TOUR.lock().unwrap_or_else(PoisonError::into_inner);
+        if ARRET.load(Ordering::SeqCst) {
+            return None;
+        }
         let (envoyer, recevoir) = channel();
         let demande = Accord {
             numero: NUMERO_ACCORD.fetch_add(1, Ordering::SeqCst),
@@ -812,6 +814,35 @@ impl Monde for Reel<'_> {
 
     fn github(&self) -> bool {
         self.depot.is_some()
+    }
+
+    fn depot_a_cocher(&self) -> bool {
+        self.depot_a_cocher
+    }
+
+    fn sans_demander(&self) -> bool {
+        self.sans_demander
+    }
+
+    fn reflechir(&mut self, corps: &Value, recevoir: &mut dyn FnMut(Morceau)) -> Result<(), String> {
+        discussion::repondre(self.cle, corps, |morceau| {
+            if let Some(morceau) = morceau {
+                recevoir(morceau);
+            }
+            !ARRET.load(Ordering::SeqCst)
+        })
+    }
+
+    fn avancer(&mut self, agent: &str, outil: &str, sujet: &str) {
+        let _ = self.canal.send(Morceau::Agent {
+            agent: agent.to_owned(),
+            outil: outil.to_owned(),
+            sujet: sujet.to_owned(),
+        });
+    }
+
+    fn jumeau(&self) -> Option<Self> {
+        Some(self.clone())
     }
 
     fn appeler_github(&mut self, nom: &str, arguments: &str) -> Result<String, String> {
@@ -937,6 +968,7 @@ impl Monde for Reel<'_> {
     }
 
     fn accepter_web(&mut self, demande: &DemandeWeb) -> bool {
+        let _tour = TOUR_WEB.lock().unwrap_or_else(PoisonError::into_inner);
         let toujours = || TOUJOURS_WEB.lock().unwrap_or_else(PoisonError::into_inner);
         if toujours().contains(&self.conversation) {
             return true;
@@ -1057,7 +1089,7 @@ fn repondre_et_garder(
     dossier: &Dossier,
     id: u64,
     (texte, joints): (String, Vec<PathBuf>),
-    (envoi, plan): (Envoi, bool),
+    envoi: Envoi,
     preset: &Preset,
     cle: &str,
     canal: &Channel<Morceau>,
@@ -1085,14 +1117,19 @@ fn repondre_et_garder(
         contexte: etat_modele().map_or(0, |m| u64::from(m.contexte)),
         verification: None,
         depot: None,
+        depot_a_cocher: false,
+        sans_demander: false,
         dossier_travail: travail.as_ref().map(|t| t.racine().to_path_buf()),
     };
     let conversation = conversations::lister(dossier)?.into_iter().find(|c| c.id == id);
     monde.verification = conversation.as_ref().and_then(|c| c.verification.clone());
-    let nom_carte = conversation.and_then(|c| c.agent);
-    let carte = cartes::choisie(dossier, nom_carte.as_deref());
-    if carte.outils.contains(&cartes::Famille::Github) {
-        monde.depot = travail.as_ref().and_then(|t| DepotGit::ouvrir(t.racine()).ok());
+    monde.sans_demander = conversation.as_ref().is_some_and(|c| c.sans_demander);
+    // Un dépôt sans le droit coché : le modèle le dit au lieu d'essayer.
+    let depot = travail.as_ref().and_then(|t| DepotGit::ouvrir(t.racine()).ok());
+    if conversation.is_some_and(|c| c.livrer) {
+        monde.depot = depot;
+    } else {
+        monde.depot_a_cocher = depot.is_some();
     }
     agent::derouler(
         &mut monde,
@@ -1100,8 +1137,6 @@ fn repondre_et_garder(
         preset,
         travail.as_ref(),
         &competences::lister(dossier),
-        &carte,
-        plan,
     )?;
     // Le disque fait foi : une réponse vide en régénérant laisse l'ancienne.
     let _verrou = verrou();
@@ -1617,33 +1652,6 @@ pub fn telecharger_modele(
     journal::consigner(&etat.dossier, "modele", &bilan);
     tache.finir(resultat.clone());
     resultat
-}
-
-#[tauri::command(async)]
-pub fn lister_cartes(etat: State<'_, Etat>) -> Vec<Carte> {
-    cartes::lister(&etat.dossier)
-}
-
-#[tauri::command(async)]
-pub fn enregistrer_carte(etat: State<'_, Etat>, carte: Carte, neuve: bool) -> Result<Vec<Carte>, String> {
-    cartes::enregistrer(&etat.dossier, &carte, neuve)?;
-    journal::consigner(
-        &etat.dossier,
-        "agent",
-        &format!("carte {} enregistrée", carte.nom),
-    );
-    Ok(cartes::lister(&etat.dossier))
-}
-
-#[tauri::command(async)]
-pub fn supprimer_carte(etat: State<'_, Etat>, nom: String) -> Result<Vec<Carte>, String> {
-    cartes::supprimer(&etat.dossier, &nom)?;
-    journal::consigner(
-        &etat.dossier,
-        "agent",
-        &format!("carte {nom} supprimée, copie gardée"),
-    );
-    Ok(cartes::lister(&etat.dossier))
 }
 
 #[tauri::command(async)]
