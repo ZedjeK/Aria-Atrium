@@ -147,6 +147,7 @@ fn preset_de(valeur: &Value) -> Option<Preset> {
         presence_penalty: nombre("presence_penalty")?,
         max_tokens: entier("max_tokens")?,
         reflexion: valeur.get("thinking").and_then(Value::as_bool),
+        extras: Default::default(),
         repeat_penalty: nombre("repeat_penalty").unwrap_or(1.0),
         graine: None,
     })

@@ -1,5 +1,6 @@
 <!--
-  L'onglet « Modèles » : les GGUF trouvés, lus là où ils sont, et les dossiers où l'appli cherche.
+  L'onglet « Modèles » : les GGUF trouvés, lus là où ils sont, et les dossiers où l'appli cherche. Un clic sur un modèle
+  ouvre sa fiche.
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
@@ -24,6 +25,7 @@
     type Modele,
   } from '../api';
   import { charger, decharger, modele as etat, relire, retenirListe } from '../lib/modele.svelte';
+  import ReglagesModele from './ReglagesModele.svelte';
 
   interface Props {
     signaler: (texte: string, erreur?: boolean) => void;
@@ -73,7 +75,13 @@
     }
   }
 
-  const contextes = [4096, 8192, 16384, 32768, 50176, 65536, 131072];
+  /** Le modèle dont la fiche est ouverte. */
+  let fiche = $state.raw<Modele | null>(null);
+
+  function fermerFiche() {
+    fiche = null;
+    void faire(listerModeles);
+  }
 
   async function mettreParDefaut(choisi: Modele) {
     await faire(() => definirModeleDefaut(choisi.chemin));
@@ -85,6 +93,9 @@
   });
 </script>
 
+{#if fiche}
+  <ReglagesModele modele={fiche} fermer={fermerFiche} {signaler} />
+{:else}
 <ASavoir>Tes modèles sont lus là où ils sont : rien n'est déplacé sans ton accord, et rien n'est supprimé.</ASavoir>
 
 <Panneau titre={inventaire ? `Mes modèles (${inventaire.modeles.length})` : 'Mes modèles'} accentue>
@@ -93,15 +104,6 @@
   {:else if inventaire.modeles.length === 0}
     <p class="discret">Aucun modèle trouvé. Ajoute le dossier qui contient tes fichiers GGUF.</p>
   {:else}
-    <label class="contexte">
-      Contexte au chargement
-      <select bind:value={etat.contexte}>
-        <option value={0}>Celui du modèle (65 536 d'office)</option>
-        {#each contextes as taille (taille)}
-          <option value={taille}>{taille.toLocaleString('fr-FR')}</option>
-        {/each}
-      </select>
-    </label>
     {#each Object.values(taches).filter((t) => t.libelle === 'Chargement du modèle') as tache (tache.id)}
       <TacheEnCours {tache} {signaler} />
     {/each}
@@ -111,16 +113,17 @@
         {@const charge = etat.charge?.chemin === modele.chemin}
         <li title={modele.chemin}>
           <div class="texte">
-          <span class="nom">{modele.nom}</span>
+          <button type="button" class="nom" onclick={() => (fiche = modele)}>{modele.nom}</button>
           <span class="detail">
             {octetsLisibles(modele.taille)} · {modele.fork ? 'fork PrismML' : 'llama.cpp'}{modele.vision
               ? ' · vision'
               : ''}{modele.contexte ? ` · contexte ${modele.contexte.toLocaleString('fr-FR')}` : ''} · {modele.source}{modele.contexteChoisi
-              ? ` · chargé avec ${modele.contexteChoisi.toLocaleString('fr-FR')}`
+              ? ` · réglé à ${modele.contexteChoisi.toLocaleString('fr-FR')}`
               : ''}
           </span>
           {#if modele.probleme}<span class="probleme">{modele.probleme}</span>{/if}
           </div>
+          <Bouton genre="discret" petit onclick={() => (fiche = modele)}>Régler</Bouton>
           {#if modele.defaut}
             <span class="charge">par défaut</span>
           {:else}
@@ -199,6 +202,7 @@
     </ul>
   </Panneau>
 {/if}
+{/if}
 
 <style>
   ul {
@@ -230,11 +234,20 @@
     min-width: 0;
   }
 
-  .contexte {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    color: var(--texte-2);
+  button.nom {
+    align-self: flex-start;
+    border: 0;
+    padding: 0;
+    background: none;
+    color: var(--texte);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  button.nom:hover,
+  button.nom:focus-visible {
+    color: var(--cyan);
   }
 
   .charge {

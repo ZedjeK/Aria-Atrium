@@ -24,7 +24,7 @@
   import { abreger } from '../lib/abreger';
   import { carteDe, cartes, chargerCartes } from '../lib/cartes.svelte';
   import { nomDossier } from '../lib/agent';
-  import { annulerCorrection, arreter, chargerPresets, chat, envoyer, joindre, ouvrir } from '../lib/chat.svelte';
+  import { annulerCorrection, arreter, chat, envoyer, joindre, ouvrir } from '../lib/chat.svelte';
   import { aMontrer } from '../lib/classement';
   import { propositions } from '../lib/competences';
   import { chargerCompetences, competences } from '../lib/competences.svelte';
@@ -154,7 +154,6 @@
 
   onMount(() => {
     const depot = ecouterFichiers('fichiers-deposes', joindre);
-    void chargerPresets();
     chargerCartes().catch((e: unknown) => signaler(messageErreur(e), true));
     chargerCompetences().catch((e: unknown) => signaler(messageErreur(e), true));
     void relire();
@@ -341,14 +340,6 @@
             Charger {abreger(modele.defaut.nom)}
           </Bouton>
         {/if}
-        <label>
-          Preset
-          <select bind:value={chat.preset}>
-            {#each chat.presets as preset (preset.id)}
-              <option value={preset.id}>{preset.nom}</option>
-            {/each}
-          </select>
-        </label>
         {#if chat.enCours}
           <!-- Tant qu'un accord attend, le bouton orange est le sien. -->
           <Bouton genre={chat.accord ? 'secondaire' : 'principal'} onclick={() => void arreter()}>Arrêter</Bouton>

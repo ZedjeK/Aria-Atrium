@@ -6,8 +6,6 @@ export const modele = $state({
   charge: null as ModeleCharge | null,
   /** Le chemin du modèle en train d'être chargé. */
   enCours: null as string | null,
-  /** Le contexte demandé au chargement ; 0 : celui retenu pour le modèle. */
-  contexte: 0,
   /** Les modèles connus, pour le choix sous la saisie. */
   liste: [] as Modele[],
   /** Le modèle proposé d'office, s'il y en a un. */
@@ -42,7 +40,7 @@ export async function charger(chemin: string): Promise<void> {
   modele.charge = null;
   modele.erreur = '';
   try {
-    modele.charge = await chargerModele(chemin, modele.contexte);
+    modele.charge = await chargerModele(chemin);
   } catch (e) {
     modele.erreur = messageErreur(e);
     await relire();

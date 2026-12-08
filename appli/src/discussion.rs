@@ -103,6 +103,9 @@ pub fn demande(fil: &[Message], preset: &Preset, agent: Option<(&str, &Value)>) 
         {
             objet.insert("tools".to_owned(), outils.clone());
         }
+        for (cle, valeur) in &preset.extras {
+            objet.insert(cle.clone(), valeur.clone());
+        }
         if let Some(graine) = preset.graine {
             objet.insert("seed".to_owned(), json!(graine));
         }

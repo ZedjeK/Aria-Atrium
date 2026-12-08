@@ -37,6 +37,7 @@ sont dans `docs/releases/`.
 - Carte « github » : branche, commit, demande de fusion, vérifications et fusion, avec les règles imposées par l'appli.
 - Supprimer une conversation (copie gardée), créer et gérer des sections, ranger en glissant.
 - Menu allégé : modèles, moteurs et Linux isolé sont dans « Réglages ».
+- Une fiche par modèle : contexte, réponses et options de llama.cpp commentées. Elle remplace les presets.
 
 ### Corrigé avant publication
 

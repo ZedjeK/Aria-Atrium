@@ -1,4 +1,5 @@
-//! Les presets de chat, dans `presets.json` du dossier de données. Sans ce fichier, les trois livrés avec la 0.27.
+//! La façon de répondre de base et les instructions permanentes, dans `presets.json` du dossier de données. Chaque
+//! modèle la remplace par sa fiche ; la base est le preset « d'office » repris de la 0.27, sinon celui livré.
 
 use std::fs;
 use std::io::ErrorKind;
@@ -9,6 +10,7 @@ use aria_coeur::Dossier;
 use aria_coeur::donnees::ecrire_entier;
 use aria_coeur::sauvegardes;
 use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
 
 const FORMAT: u32 = 1;
 
@@ -31,6 +33,9 @@ pub struct Preset {
     /// `None` : une graine tirée à chaque réponse.
     #[serde(default)]
     pub graine: Option<u32>,
+    /// Les réglages d'échantillonnage avancés, tels que le moteur les nomme.
+    #[serde(default, skip_serializing_if = "Map::is_empty")]
+    pub extras: Map<String, Value>,
 }
 
 fn sans_penalite() -> f64 {
@@ -68,6 +73,7 @@ fn livre(
         reflexion,
         repeat_penalty: sans_penalite(),
         graine: None,
+        extras: Map::new(),
     }
 }
 
@@ -115,29 +121,20 @@ pub fn ecrire(dossier: &Dossier, presets: &Presets) -> Result<(), String> {
     ecrire_entier(&chemin(dossier), &texte).map_err(|e| e.to_string())
 }
 
-const NOM_MAX: usize = 40;
 const INSTRUCTIONS_MAX: usize = 4_000;
-const PRESETS_MAX: usize = 30;
 const COPIES: NonZeroUsize = NonZeroUsize::MIN.saturating_add(4);
 
-/// Ramène chaque valeur dans ce que le moteur accepte.
-fn borne(mut p: Preset) -> Result<Preset, String> {
-    p.nom = p.nom.split_whitespace().collect::<Vec<_>>().join(" ");
-    if p.nom.is_empty() || p.nom.chars().count() > NOM_MAX {
-        return Err(format!("donne au preset un nom de {NOM_MAX} caractères au plus"));
-    }
-    let entre = |v: f64, min: f64, max: f64| if v.is_finite() { v.clamp(min, max) } else { min };
-    p.temperature = entre(p.temperature, 0.0, 2.0);
-    p.top_p = entre(p.top_p, 0.0, 1.0);
-    p.min_p = entre(p.min_p, 0.0, 1.0);
-    p.presence_penalty = entre(p.presence_penalty, -2.0, 2.0);
-    p.repeat_penalty = entre(p.repeat_penalty, 0.5, 2.0);
-    p.top_k = p.top_k.min(1000);
-    p.max_tokens = p.max_tokens.clamp(16, 131_072);
-    Ok(p)
+/// La façon de répondre dont chaque fiche part.
+pub fn base(dossier: &Dossier) -> Result<Preset, String> {
+    let tous = lire(dossier)?;
+    let choisi = tous.presets.iter().position(|p| p.id == tous.defaut).unwrap_or(0);
+    tous.presets
+        .into_iter()
+        .nth(choisi)
+        .ok_or_else(|| "aucune façon de répondre".to_owned())
 }
 
-/// Modifie les presets, après une copie du fichier.
+/// Modifie le fichier, après une copie.
 fn modifier(
     dossier: &Dossier,
     changer: impl FnOnce(&mut Presets) -> Result<(), String>,
@@ -151,50 +148,6 @@ fn modifier(
     ecrire(dossier, &presets)?;
     sauvegardes::elaguer(dossier, &fichier, COPIES);
     Ok(presets)
-}
-
-/// Remplace le preset du même identifiant, ou l'ajoute s'il est neuf (identifiant vide).
-pub fn enregistrer(dossier: &Dossier, preset: Preset) -> Result<Presets, String> {
-    let mut preset = borne(preset)?;
-    modifier(dossier, |tous| {
-        if preset.id.is_empty() {
-            if tous.presets.len() >= PRESETS_MAX {
-                return Err("trop de presets".to_owned());
-            }
-            let libre = (1..)
-                .map(|n| format!("perso-{n}"))
-                .find(|id| !tous.presets.iter().any(|p| &p.id == id));
-            preset.id = libre.unwrap_or_default();
-            tous.presets.push(preset);
-            return Ok(());
-        }
-        let ancien = tous.presets.iter_mut().find(|p| p.id == preset.id);
-        *ancien.ok_or_else(|| "ce preset n'existe plus".to_owned())? = preset;
-        Ok(())
-    })
-}
-
-pub fn supprimer(dossier: &Dossier, id: &str) -> Result<Presets, String> {
-    modifier(dossier, |tous| {
-        if tous.presets.len() == 1 {
-            return Err("garde au moins un preset".to_owned());
-        }
-        tous.presets.retain(|p| p.id != id);
-        if !tous.presets.iter().any(|p| p.id == tous.defaut) {
-            tous.defaut = tous.presets.first().map(|p| p.id.clone()).unwrap_or_default();
-        }
-        Ok(())
-    })
-}
-
-pub fn choisir_defaut(dossier: &Dossier, id: &str) -> Result<Presets, String> {
-    modifier(dossier, |tous| {
-        if !tous.presets.iter().any(|p| p.id == id) {
-            return Err("ce preset n'existe plus".to_owned());
-        }
-        tous.defaut = id.to_owned();
-        Ok(())
-    })
 }
 
 pub fn ecrire_instructions(dossier: &Dossier, instructions: &str) -> Result<Presets, String> {
@@ -212,40 +165,16 @@ mod tests {
     use super::*;
 
     #[test]
-    fn un_preset_neuf_est_borne_et_un_ancien_fichier_se_lit() {
+    fn la_base_est_le_preset_d_office_et_un_ancien_fichier_se_lit() {
         let temp = tempfile::tempdir().unwrap();
         let dossier = Dossier::a(temp.path());
-        let mut neuf = Presets::default().presets.remove(0);
-        neuf.id = String::new();
-        neuf.nom = "  Mon   essai ".into();
-        neuf.temperature = 9.0;
-        neuf.max_tokens = 1;
-        let tous = enregistrer(&dossier, neuf).unwrap();
-        let p = tous.presets.last().unwrap();
-        assert_eq!((p.id.as_str(), p.nom.as_str()), ("perso-1", "Mon essai"));
-        assert_eq!((p.temperature, p.max_tokens), (2.0, 16));
+        assert_eq!(base(&dossier).unwrap().id, "defaut");
         // Un fichier de la 0.27 n'a ni graine, ni pénalité de répétition, ni instructions.
-        ecrire_entier(&chemin(&dossier), br#"{"format":1,"defaut":"a","presets":[{"id":"a","nom":"A","temperature":0.5,"topP":0.9,"topK":4,"minP":0.0,"presencePenalty":0.0,"maxTokens":100,"reflexion":null}]}"#).unwrap();
-        let lu = lire(&dossier).unwrap();
-        assert_eq!((lu.presets[0].repeat_penalty, lu.presets[0].graine), (1.0, None));
-        assert!(lu.instructions.is_empty());
-    }
-
-    #[test]
-    fn on_garde_un_preset_et_un_defaut_valable() {
-        let temp = tempfile::tempdir().unwrap();
-        let dossier = Dossier::a(temp.path());
-        let tous = supprimer(&dossier, "defaut").unwrap();
-        assert_eq!(tous.defaut, "reflexion");
-        supprimer(&dossier, "reflexion").unwrap();
-        assert!(supprimer(&dossier, "rapide").is_err());
-        assert!(choisir_defaut(&dossier, "inconnu").is_err());
-        assert_eq!(
-            ecrire_instructions(&dossier, " Tutoie-moi. ")
-                .unwrap()
-                .instructions,
-            "Tutoie-moi."
-        );
+        ecrire_entier(&chemin(&dossier), br#"{"format":1,"defaut":"b","presets":[{"id":"a","nom":"A","temperature":0.5,"topP":0.9,"topK":4,"minP":0.0,"presencePenalty":0.0,"maxTokens":100,"reflexion":null},{"id":"b","nom":"B","temperature":0.2,"topP":0.9,"topK":4,"minP":0.0,"presencePenalty":0.0,"maxTokens":100,"reflexion":null}]}"#).unwrap();
+        let b = base(&dossier).unwrap();
+        assert_eq!((b.id.as_str(), b.repeat_penalty, b.graine), ("b", 1.0, None));
+        let lu = ecrire_instructions(&dossier, " Tutoie-moi. ").unwrap();
+        assert_eq!(lu.instructions, "Tutoie-moi.");
         assert!(!sauvegardes::lister(&dossier).is_empty());
     }
 }
