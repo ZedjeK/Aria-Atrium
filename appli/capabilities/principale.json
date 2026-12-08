@@ -12,6 +12,8 @@
     "allow-basculer-moteur",
     "allow-regler-maj-moteurs",
     "allow-lister-modeles",
+    "allow-apercu-suppression-modele",
+    "allow-supprimer-modele",
     "allow-ajouter-dossier-modeles",
     "allow-retirer-dossier-modeles",
     "allow-etat-modele",

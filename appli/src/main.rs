@@ -56,6 +56,8 @@ fn main() {
             commandes::basculer_moteur,
             commandes::regler_maj_moteurs,
             commandes::lister_modeles,
+            commandes::apercu_suppression_modele,
+            commandes::supprimer_modele,
             commandes::ajouter_dossier_modeles,
             commandes::retirer_dossier_modeles,
             commandes::etat_modele,

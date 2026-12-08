@@ -17,10 +17,12 @@
   } from 'aria-interface';
   import {
     ajouterDossierModeles,
+    apercuSuppressionModele,
     definirModeleDefaut,
     listerModeles,
     rangerModeles,
     retirerDossierModeles,
+    supprimerModele,
     type Inventaire,
     type Modele,
   } from '../api';
@@ -75,6 +77,26 @@
     }
   }
 
+  /** Le modèle à supprimer, avec les fichiers qui partiraient. */
+  let aSupprimer = $state.raw<{ modele: Modele; fichiers: { nom: string; taille: number }[] } | null>(null);
+
+  async function demanderSuppression(modele: Modele) {
+    try {
+      aSupprimer = { modele, fichiers: await apercuSuppressionModele(modele.chemin) };
+    } catch (e) {
+      signaler(messageErreur(e), true);
+    }
+  }
+
+  async function supprimer(modele: Modele) {
+    aSupprimer = null;
+    await faire(async () => {
+      const lus = await supprimerModele(modele.chemin);
+      signaler(`${modele.nom} est à la Corbeille.`);
+      return lus;
+    });
+  }
+
   /** Le modèle dont la fiche est ouverte. */
   let fiche = $state.raw<Modele | null>(null);
 
@@ -96,7 +118,7 @@
 {#if fiche}
   <ReglagesModele modele={fiche} fermer={fermerFiche} {signaler} />
 {:else}
-<ASavoir>Tes modèles sont lus là où ils sont : rien n'est déplacé sans ton accord, et rien n'est supprimé.</ASavoir>
+<ASavoir>Tes modèles sont lus là où ils sont : rien n'est déplacé ni supprimé sans ton accord.</ASavoir>
 
 <Panneau titre={inventaire ? `Mes modèles (${inventaire.modeles.length})` : 'Mes modèles'} accentue>
   {#if !inventaire}
@@ -143,6 +165,14 @@
               {etat.enCours === modele.chemin ? 'Chargement…' : 'Charger'}
             </Bouton>
           {/if}
+          <Bouton
+            genre="discret"
+            petit
+            desactive={occupe || charge || etat.enCours === modele.chemin}
+            onclick={() => void demanderSuppression(modele)}
+          >
+            Supprimer
+          </Bouton>
         </li>
       {/each}
     </ul>
@@ -165,6 +195,27 @@
   </Panneau>
 {/if}
 {#if rangement}<p class="discret" role="status">{rangement}</p>{/if}
+
+{#if aSupprimer}
+  {@const cible = aSupprimer}
+  <Dialogue titre={`Supprimer ${cible.modele.nom}`} fermer={() => (aSupprimer = null)}>
+    <ASavoir>
+      Ce modèle est dans « {cible.modele.source} » : les autres applis qui s'en servent le perdront aussi. La place se
+      libère quand tu vides la Corbeille.
+    </ASavoir>
+    <Panneau titre="Ce qui part à la Corbeille" accentue>
+      <ul class="liste-simple">
+        {#each cible.fichiers as fichier (fichier.nom)}
+          <li><span class="code">{fichier.nom}</span> ({octetsLisibles(fichier.taille)})</li>
+        {/each}
+      </ul>
+    </Panneau>
+    {#snippet pied()}
+      <Bouton genre="discret" onclick={() => (aSupprimer = null)}>Annuler</Bouton>
+      <Bouton genre="principal" onclick={() => void supprimer(cible.modele)}>Mettre à la Corbeille</Bouton>
+    {/snippet}
+  </Dialogue>
+{/if}
 
 {#if confirmer}
   <Dialogue titre="Ranger les modèles dans le dossier commun" fermer={() => (confirmer = false)}>

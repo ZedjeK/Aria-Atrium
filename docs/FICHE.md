@@ -66,7 +66,9 @@ clic (environ 1,5 Go pour les deux) ; ensuite, les mises à jour s'installent d'
 ## Modèles
 
 Les GGUF sont cherchés dans `%USERPROFILE%\.Aria\modeles`, dans l'ancien `models\` de la 0.27, dans le dossier de
-LM Studio et dans les dossiers ajoutés (gardés dans `modeles.json`). Lecture seule. Le moteur se lit dans l'en-tête :
+LM Studio et dans les dossiers ajoutés (gardés dans `modeles.json`). Lecture seule, sauf « Supprimer » : après la
+liste des fichiers et ton accord, tous les morceaux du modèle (et sa vision s'il était le dernier de son dossier) vont à
+la Corbeille de Windows, qui prévient si l'un d'eux ne peut pas y tenir. Ses réglages sont gardés. Le moteur se lit dans l'en-tête :
 des poids de type 100 et plus ne sont lus que par le fork de PrismML.
 
 Au chargement : `llama-server` sans sa page web, clé passée par l'environnement, répartition carte graphique et

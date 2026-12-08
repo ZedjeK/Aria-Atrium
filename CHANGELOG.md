@@ -39,6 +39,7 @@ sont dans `docs/releases/`.
 - Supprimer une conversation (copie gardée), créer et gérer des sections, ranger en glissant.
 - Menu allégé : modèles, moteurs et Linux isolé sont dans « Réglages ».
 - Une fiche par modèle : contexte, réponses et options de llama.cpp commentées. Elle remplace les presets.
+- Supprimer un modèle : ses fichiers partent à la Corbeille de Windows.
 
 ### Corrigé avant publication
 

@@ -13,7 +13,7 @@
 Refonte en cours sur le socle commun des applis Aria. Cette branche ouvre la fenêtre, s'installe, se met à jour,
 et a ses pages Journal et Paramètres. Tu peux créer des conversations et les classer (épingler, ranger en sections en les
 glissant, renommer, archiver, supprimer, chercher). La page « Réglages » installe et met à jour les deux moteurs (llama.cpp et le fork de
-PrismML), liste tes modèles GGUF là où ils sont et te laisse ajouter un dossier. Tu peux charger un modèle et discuter
+PrismML), liste tes modèles GGUF là où ils sont, te laisse ajouter un dossier ou mettre un modèle à la Corbeille. Tu peux charger un modèle et discuter
 avec lui : réponse au fil de l'eau, réflexion repliée. Au premier lancement, elle reprend de la 0.27 tes
 conversations, ton preset d'office, ton modèle par défaut et le contexte réglé par modèle, depuis une copie ; la 0.27 n'est pas
 modifiée. Donne à une conversation un dossier de travail : le modèle y lit et y cherche, montre les différences avant

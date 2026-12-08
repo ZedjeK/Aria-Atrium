@@ -15,6 +15,8 @@ const COMMANDES_APPLI: &[&str] = &[
     "basculer_moteur",
     "regler_maj_moteurs",
     "lister_modeles",
+    "apercu_suppression_modele",
+    "supprimer_modele",
     "ajouter_dossier_modeles",
     "retirer_dossier_modeles",
     "etat_modele",
