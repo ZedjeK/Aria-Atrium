@@ -1,10 +1,11 @@
 <!--
-  La page « Réglages » : tout ce qui règle le travail (modèles, moteurs, Linux, agent, instructions). Les réglages de
+  La page « Réglages » : tout ce qui règle le travail (modèles, moteurs, Linux, agent, extensions, instructions). Les réglages de
   l'appli elle-même restent dans les « Paramètres » du socle.
 -->
 <script lang="ts">
   import { SousOnglets } from 'aria-interface';
   import Decouvrir from '../composants/Decouvrir.svelte';
+  import Extensions from '../composants/Extensions.svelte';
   import Instructions from '../composants/Instructions.svelte';
   import LinuxIsole from '../composants/LinuxIsole.svelte';
   import MesModeles from '../composants/MesModeles.svelte';
@@ -23,6 +24,7 @@
     { id: 'moteurs', titre: 'Moteurs' },
     { id: 'linux', titre: 'Linux isolé' },
     { id: 'agent', titre: 'Agent' },
+    { id: 'extensions', titre: 'Extensions' },
     { id: 'instructions', titre: 'Instructions' },
   ];
   let onglet = $state('modeles');
@@ -42,6 +44,8 @@
   <LinuxIsole {signaler} />
 {:else if onglet === 'agent'}
   <ReglagesAgent {signaler} />
+{:else if onglet === 'extensions'}
+  <Extensions {signaler} />
 {:else}
   <Instructions {signaler} />
 {/if}

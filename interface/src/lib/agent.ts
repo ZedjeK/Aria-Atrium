@@ -47,7 +47,9 @@ export function resumeAppel(appel: Appel): string {
     linux_deposer: `A copié ${chemin} dans Linux`,
     linux_rapporter: `${appel.refuse ? 'Voulait rapporter' : 'A rapporté'} ${chemin} de Linux`,
   };
-  const geste = gestes[appel.nom] ?? `Outil inconnu : ${appel.nom}`;
+  const [, serveur, outil] = /^mcp__(.+?)__(.+)$/.exec(appel.nom) ?? [];
+  const exterieur = serveur ? `${appel.refuse ? 'Voulait appeler' : 'A appelé'} ${outil} (${serveur})` : undefined;
+  const geste = gestes[appel.nom] ?? exterieur ?? `Outil inconnu : ${appel.nom}`;
   if (appel.refuse) return `${geste} (refusé)`;
   return appel.resultat.startsWith('Erreur') ? `${geste} (échec)` : geste;
 }

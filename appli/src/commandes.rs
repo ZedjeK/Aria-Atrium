@@ -27,7 +27,7 @@ use crate::agent::chemins::Travail;
 use crate::agent::modifications::{self, Modification};
 use crate::agent::non_relus;
 use crate::agent::outils::DemandeWeb;
-use crate::agent::{self, Monde, Verification, differences, powershell};
+use crate::agent::{self, Monde, OutilExterne, Verification, differences, powershell};
 use crate::artefacts::{self, Artefact};
 use crate::chargement;
 use crate::competences::{self, Competence};
@@ -37,6 +37,7 @@ use crate::discussion::{self, Morceau};
 use crate::github::{self, Depot as DepotGit, Garde};
 use crate::linux;
 use crate::linux::web::{self, Recherche};
+use crate::mcp;
 use crate::messages::{self, Message, Role};
 use crate::modeles::fiche::{self, Reglage, Valeurs};
 use crate::modeles::suppression;
@@ -695,6 +696,8 @@ enum Genre {
     Question,
     /// La commande de vérification, quand des écritures n'ont pas été relues.
     Verification,
+    /// L'outil d'un serveur branché par l'utilisateur.
+    Extension,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -716,6 +719,8 @@ static ACCORD: Mutex<Option<(Accord, Sender<Retour>)>> = Mutex::new(None);
 static TOUJOURS: Mutex<BTreeSet<u64>> = Mutex::new(BTreeSet::new());
 /// Les conversations où « Toujours ici » a été donné pour le web, jusqu'à la fermeture.
 static TOUJOURS_WEB: Mutex<BTreeSet<u64>> = Mutex::new(BTreeSet::new());
+/// Les outils d'extension acceptés pour toute une conversation, jusqu'à la fermeture.
+static TOUJOURS_EXTENSIONS: Mutex<BTreeSet<(u64, String)>> = Mutex::new(BTreeSet::new());
 static NUMERO_ACCORD: AtomicU64 = AtomicU64::new(1);
 
 fn accord() -> MutexGuard<'static, Option<(Accord, Sender<Retour>)>> {
@@ -730,6 +735,55 @@ fn toujours() -> MutexGuard<'static, BTreeSet<u64>> {
 static TOUR: Mutex<()> = Mutex::new(());
 /// Pour le web, « Toujours ici » donné à un agent vaut pour ceux qui attendent.
 static TOUR_WEB: Mutex<()> = Mutex::new(());
+
+/// Un outil d'une extension active, pour la demande en cours.
+#[derive(Clone)]
+struct Extension {
+    /// Le nom donné au modèle.
+    nom: String,
+    serveur: String,
+    outil: mcp::connexion::Outil,
+    mode: mcp::Mode,
+}
+
+/// Les outils des serveurs actifs, démarrés au besoin. Un serveur qui ne répond pas est noté au journal et laissé.
+fn extensions_actives(dossier: &Dossier) -> Vec<Extension> {
+    let serveurs = match mcp::lire(dossier) {
+        Ok(serveurs) => serveurs,
+        Err(e) => {
+            journal::consigner(dossier, "extension", &e);
+            return Vec::new();
+        }
+    };
+    let mut outils: Vec<Extension> = Vec::new();
+    for (nom, serveur) in serveurs.iter().filter(|(_, s)| s.actif) {
+        let connexion = match mcp::connexion(dossier, nom) {
+            Ok(connexion) => connexion,
+            Err(e) => {
+                journal::consigner(dossier, "extension", &format!("{nom} indisponible : {e}"));
+                continue;
+            }
+        };
+        let proposes = connexion
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .outils
+            .clone();
+        for outil in proposes {
+            let mode = serveur.modes.get(&outil.nom).copied().unwrap_or_default();
+            let au_modele = mcp::nom_modele(nom, &outil.nom);
+            if mode != mcp::Mode::Non && !outils.iter().any(|o| o.nom == au_modele) {
+                outils.push(Extension {
+                    nom: au_modele,
+                    serveur: nom.clone(),
+                    outil,
+                    mode,
+                });
+            }
+        }
+    }
+    outils
+}
 
 /// La boucle de l'agent branchée sur le serveur, l'écran et le disque.
 #[derive(Clone)]
@@ -756,6 +810,7 @@ struct Reel<'a> {
     depot_a_cocher: bool,
     /// « Écrire sans demander » est coché.
     sans_demander: bool,
+    extensions: Vec<Extension>,
     dossier_travail: Option<PathBuf>,
 }
 
@@ -903,6 +958,49 @@ impl Monde for Reel<'_> {
 
     fn jumeau(&self) -> Option<Self> {
         Some(self.clone())
+    }
+
+    fn extensions(&self) -> Vec<OutilExterne> {
+        self.extensions
+            .iter()
+            .map(|e| OutilExterne {
+                nom: e.nom.clone(),
+                description: e.outil.description.clone(),
+                schema: e.outil.schema.clone(),
+            })
+            .collect()
+    }
+
+    fn appeler_extension(&mut self, nom: &str, arguments: &str) -> Option<Result<String, String>> {
+        let Some(extension) = self.extensions.iter().find(|e| e.nom == nom).cloned() else {
+            return Some(Err("cet outil n'existe pas".to_owned()));
+        };
+        let arguments: Value = match serde_json::from_str::<serde_json::Map<String, Value>>(arguments) {
+            Ok(objet) => Value::Object(objet),
+            Err(e) => return Some(Err(format!("arguments illisibles : {e}"))),
+        };
+        let ici = (self.conversation, extension.nom.clone());
+        let toujours = || TOUJOURS_EXTENSIONS.lock().unwrap_or_else(PoisonError::into_inner);
+        if extension.mode == mcp::Mode::Demander && !toujours().contains(&ici) {
+            let titre = format!("{} · {}", extension.serveur, extension.outil.nom);
+            let envoi = serde_json::to_string_pretty(&arguments).unwrap_or_default();
+            let choix = self.attendre_accord(&titre, false, Vec::new(), Some(envoi), Genre::Extension);
+            match choix {
+                Choix::Non => return None,
+                Choix::Toujours => {
+                    toujours().insert(ici);
+                }
+                Choix::Oui => {}
+            }
+        }
+        let _ = self.canal.send(Morceau::Etape);
+        let resultat = mcp::connexion(self.dossier, &extension.serveur).and_then(|connexion| {
+            let mut connexion = connexion.lock().unwrap_or_else(PoisonError::into_inner);
+            connexion.appeler(&extension.outil.nom, arguments, &|| ARRET.load(Ordering::SeqCst))
+        });
+        let bilan = format!("{} : {} appelé", extension.serveur, extension.outil.nom);
+        journal::consigner(self.dossier, "extension", &bilan);
+        Some(resultat)
     }
 
     fn appeler_github(&mut self, nom: &str, arguments: &str) -> Result<String, String> {
@@ -1179,6 +1277,7 @@ fn repondre_et_garder(
         depot: None,
         depot_a_cocher: false,
         sans_demander: false,
+        extensions: extensions_actives(dossier),
         dossier_travail: travail.as_ref().map(|t| t.racine().to_path_buf()),
     };
     let conversation = conversations::lister(dossier)?.into_iter().find(|c| c.id == id);
@@ -1731,6 +1830,10 @@ pub fn enregistrer_reglages_agent(
 #[tauri::command]
 pub fn oublier_accords() {
     toujours().clear();
+    TOUJOURS_EXTENSIONS
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .clear();
     TOUJOURS_WEB
         .lock()
         .unwrap_or_else(PoisonError::into_inner)

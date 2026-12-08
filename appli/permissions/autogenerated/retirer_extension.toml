@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-retirer-extension"
+description = "Enables the retirer_extension command without any pre-configured scope."
+commands.allow = ["retirer_extension"]
+
+[[permission]]
+identifier = "deny-retirer-extension"
+description = "Denies the retirer_extension command without any pre-configured scope."
+commands.deny = ["retirer_extension"]

@@ -14,6 +14,7 @@
   function titre(a: Attente): string {
     if (a.genre === 'question') return a.nom;
     if (a.genre === 'verification') return 'Lancer la vérification ?';
+    if (a.genre === 'extension') return `Appeler ${a.nom} ?`;
     if (a.genre === 'web') return a.nom === 'Page' ? 'Lire cette page sur Internet ?' : 'Chercher ceci sur le web ?';
     if (a.genre === 'linux') return 'Exécuter cette commande dans le Linux, avec le réseau ?';
     if (a.genre === 'powershell') return 'Exécuter cette commande PowerShell ?';
@@ -60,6 +61,13 @@
         <Bouton genre="discret" petit onclick={() => void repondre('non')}>Refuser</Bouton>
         <Bouton petit onclick={() => void repondre('toujours')}>Toujours ici</Bouton>
         <Bouton genre="principal" petit onclick={() => void repondre('oui')}>Envoyer</Bouton>
+      {:else if accord.genre === 'extension'}
+        <span>
+          Ce serveur reçoit ceci et agit avec tes droits. « Toujours ici » laisse passer cet outil dans cette conversation.
+        </span>
+        <Bouton genre="discret" petit onclick={() => void repondre('non')}>Refuser</Bouton>
+        <Bouton petit onclick={() => void repondre('toujours')}>Toujours ici</Bouton>
+        <Bouton genre="principal" petit onclick={() => void repondre('oui')}>Appeler</Bouton>
       {:else if accord.commande !== null}
         <span>
           {accord.genre === 'verification'

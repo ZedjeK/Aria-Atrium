@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-activer-extension"
+description = "Enables the activer_extension command without any pre-configured scope."
+commands.allow = ["activer_extension"]
+
+[[permission]]
+identifier = "deny-activer-extension"
+description = "Denies the activer_extension command without any pre-configured scope."
+commands.deny = ["activer_extension"]

@@ -92,7 +92,7 @@ fn recueillir(mut flux: impl Read + Send + 'static, tampon: Arc<Mutex<Vec<u8>>>)
 }
 
 /// Arrête la commande et tout ce qu'elle a lancé.
-fn arreter(enfant: &mut std::process::Child) {
+pub fn arreter(enfant: &mut std::process::Child) {
     #[cfg(windows)]
     {
         let windows = std::env::var_os("SystemRoot").unwrap_or_else(|| r"C:\Windows".into());
