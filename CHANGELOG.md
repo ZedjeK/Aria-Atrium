@@ -41,6 +41,7 @@ sont dans `docs/releases/`.
 - Une fiche par modèle : contexte, réponses et options de llama.cpp commentées. Elle remplace les presets.
 - Supprimer un modèle : ses fichiers partent à la Corbeille de Windows.
 - Extensions : serveurs MCP locaux, jetons chiffrés, accord par outil.
+- Onglet « Terminal » : un vrai PowerShell dans le dossier de la conversation, et un bouton « PowerShell admin ».
 
 ### Corrigé avant publication
 

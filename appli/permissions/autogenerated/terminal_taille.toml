@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-terminal-taille"
+description = "Enables the terminal_taille command without any pre-configured scope."
+commands.allow = ["terminal_taille"]
+
+[[permission]]
+identifier = "deny-terminal-taille"
+description = "Denies the terminal_taille command without any pre-configured scope."
+commands.deny = ["terminal_taille"]

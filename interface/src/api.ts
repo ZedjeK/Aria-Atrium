@@ -476,3 +476,26 @@ export const reglerOutilExtension = (nom: string, outil: string, mode: ModeOutil
   invoke<void>('regler_outil_extension', { nom, outil, mode });
 
 export const journalExtension = (nom: string): Promise<string> => invoke<string>('journal_extension', { nom });
+
+/** Ouvre ou retrouve le terminal d'une conversation : rend ce qu'il a déjà affiché, la suite passe par `recevoir`. */
+export function ouvrirTerminal(
+  id: number,
+  colonnes: number,
+  lignes: number,
+  recevoir: (texte: string) => void,
+): Promise<string> {
+  const canal = new Channel<string>();
+  canal.onmessage = recevoir;
+  return invoke<string>('terminal_ouvrir', { id, colonnes, lignes, canal });
+}
+
+export const ecrireTerminal = (id: number, texte: string): Promise<void> =>
+  invoke<void>('terminal_ecrire', { id, texte });
+
+export const tailleTerminal = (id: number, colonnes: number, lignes: number): Promise<void> =>
+  invoke<void>('terminal_taille', { id, colonnes, lignes });
+
+export const fermerTerminal = (id: number): Promise<void> => invoke<void>('terminal_fermer', { id });
+
+/** Une fenêtre à part, après l'accord de Windows. */
+export const ouvrirPowershellAdmin = (): Promise<void> => invoke<void>('ouvrir_powershell_admin');

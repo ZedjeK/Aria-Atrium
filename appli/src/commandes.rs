@@ -47,6 +47,7 @@ use crate::moteurs::{self, EtatMoteur};
 use crate::pieces;
 use crate::presets::{self, Preset};
 use crate::reglages_agent::{self, ReglagesAgent};
+use crate::terminal;
 
 /// Une seule lecture-écriture de l'index à la fois : deux gestes rapprochés ne s'écrasent pas.
 static VERROU: Mutex<()> = Mutex::new(());
@@ -1861,6 +1862,7 @@ pub fn supprimer_conversation(etat: State<'_, Etat>, id: u64) -> Result<Vec<Conv
         conversations::supprimer(&etat.dossier, id)?
     };
     toujours().remove(&id);
+    terminal::fermer(id);
     journal::consigner(
         &etat.dossier,
         "conversation",

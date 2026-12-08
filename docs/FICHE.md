@@ -323,6 +323,20 @@ pièces jointes ; restaurer le fil depuis le « Journal » la fait revenir.
 1760 px), et la liste comme le panneau droit s'élargissent à la souris ou aux flèches ; un double clic remet la
 largeur d'origine. Les largeurs sont gardées dans le cache de l'interface. La conversation garde au moins 360 px.
 
+## Terminal
+
+Onglet « Terminal » du panneau droit : un vrai PowerShell (pseudo-console de Windows, xterm.js pour l'affichage), sans
+droits d'administrateur, dans le dossier de travail de la conversation ou à défaut le dossier de l'utilisateur. Un par
+conversation, avec le profil PowerShell de l'utilisateur ; il continue quand on change d'onglet, et s'arrête avec la
+conversation ou l'appli. 200 000 octets d'affichage sont gardés, rien n'est écrit sur le disque. Le modèle n'a aucun
+outil pour le lire ni y taper. Ces commandes ne sont ouvertes qu'à la fenêtre principale ; l'isolation des artefacts
+(`docs/sonde-artefact.html`) se revérifie à chaque montée de Tauri, car elle protège aussi le terminal.
+
+« PowerShell admin » ouvre une fenêtre à part, après l'invite de Windows : l'appli n'y écrit rien.
+
+La politique de la fenêtre reste stricte (`style-src 'self'`) : les styles que xterm.js fabrique sont recopiés dans des
+feuilles construites (`interface/src/lib/styles-construits.ts`). À revérifier à chaque montée de xterm.js.
+
 ## Reprise de la 0.27
 
 La 0.27 range tout dans le même dossier, `%USERPROFILE%\.Aria-Pilote`, code compris.
