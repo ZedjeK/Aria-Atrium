@@ -14,8 +14,10 @@ export interface Conversation {
   creee: number;
   /** Le dossier de travail de l'agent. */
   dossier: string | null;
-  /** La carte d'agent choisie ; null : celle d'office. */
-  agent: string | null;
+  /** « Écrire sans demander » dans le dossier de travail. */
+  sansDemander: boolean;
+  /** « Livrer sur GitHub » depuis le dossier de travail. */
+  livrer: boolean;
   /** La commande PowerShell lancée après des écritures. */
   verification: string | null;
 }
@@ -26,7 +28,7 @@ export type Changement =
   | { action: 'archiver'; valeur: boolean }
   | { action: 'renommer'; titre: string }
   | { action: 'ranger'; section: string | null }
-  | { action: 'agent'; nom: string | null }
+  | { action: 'droits'; sansDemander: boolean; livrer: boolean }
   | { action: 'verification'; commande: string | null };
 
 export const listerConversations = (): Promise<Conversation[]> => invoke<Conversation[]>('lister_conversations');
@@ -144,6 +146,8 @@ export interface Appel {
   resultat: string;
   modification?: number;
   refuse: boolean;
+  /** Pour un appel d'agent : les outils qu'il a lui-même appelés. */
+  sous?: Appel[];
 }
 
 /** Une pièce jointe d'une demande (appli\\src\\pieces.rs). */
@@ -173,7 +177,9 @@ export type Morceau =
   /** Un accord est attendu. */
   | { genre: 'accord' }
   /** Une page vient d'être fabriquée ou refaite. */
-  | { genre: 'artefact'; numero: number };
+  | { genre: 'artefact'; numero: number }
+  /** Un agent travaille ; « outil » est vide quand il commence, « fini » quand il a rendu son rapport. */
+  | { genre: 'agent'; agent: string; outil: string; sujet: string };
 
 export const lireMessages = (id: number): Promise<Message[]> => invoke<Message[]>('lire_messages', { id });
 
@@ -186,8 +192,6 @@ export function envoyerMessage(
     id: number;
     texte: string;
     envoi: Envoi;
-    /** « Plan d'abord » : l'agent ne change rien. */
-    plan: boolean;
     /** Les fichiers désignés par « Joindre » ou déposés sur la fenêtre. */
     joints: string[];
   },
@@ -392,27 +396,6 @@ export const ficheModele = (depot: string): Promise<FicheModele> => invoke<Fiche
 /** Rend le bilan : ce qui a été téléchargé, et où. */
 export const telechargerModele = (depot: string, commit: string, version: string, vision: boolean): Promise<string> =>
   invoke<string>('telecharger_modele', { depot, commit, version, vision });
-
-/** Une carte d'agent (appli\src\cartes) : l'appli impose ses droits, le modèle suit son texte. */
-export type Autonomie = 'lecture' | 'demander' | 'ecriture';
-export type Famille = 'fichiers' | 'powershell' | 'linux' | 'web' | 'artefacts' | 'competences' | 'memoire' | 'github';
-
-export interface Carte {
-  nom: string;
-  description: string;
-  autonomie: Autonomie;
-  outils: Famille[];
-  etapes: number;
-  corps: string;
-  livree: boolean;
-}
-
-export const listerCartes = (): Promise<Carte[]> => invoke<Carte[]>('lister_cartes');
-
-export const enregistrerCarte = (carte: Carte, neuve: boolean): Promise<Carte[]> =>
-  invoke<Carte[]>('enregistrer_carte', { carte, neuve });
-
-export const supprimerCarte = (nom: string): Promise<Carte[]> => invoke<Carte[]>('supprimer_carte', { nom });
 
 export interface ReglagesAgent {
   delaiMinutes: number;

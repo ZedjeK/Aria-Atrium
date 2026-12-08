@@ -20,7 +20,7 @@ use crate::competences::{self, Competence};
 use crate::discussion::{self, Morceau};
 use crate::github::{self, Depot, Garde};
 use crate::linux;
-use crate::messages::{Message, Role};
+use crate::messages::{Appel, Message, Role};
 use crate::pieces;
 use crate::presets::Presets;
 
@@ -162,6 +162,32 @@ fn projet() -> tempfile::TempDir {
     temp
 }
 
+/// Une trentaine de fichiers de plus : de quoi justifier un explorateur. Sur trois fichiers, les lire soi-même est
+/// la bonne réponse.
+fn grossir(dossier: &Path) {
+    for partie in [
+        "facturation",
+        "stock",
+        "clients",
+        "rapports",
+        "export",
+        "securite",
+    ] {
+        let ici = dossier.join("boutique").join(partie);
+        fs::create_dir_all(&ici).unwrap();
+        for nom in ["modeles", "regles", "stockage", "api", "outils"] {
+            let corps = format!(
+                "\"\"\"{partie} : {nom}.\"\"\"
+
+def {nom}_{partie}(donnees):
+    return list(donnees)
+"
+            );
+            fs::write(ici.join(format!("{nom}.py")), corps.repeat(8)).unwrap();
+        }
+    }
+}
+
 /// Un carré rouge en BMP : le format le plus simple à écrire sans bibliothèque.
 fn carre_rouge() -> Vec<u8> {
     let cote: u32 = 96;
@@ -251,7 +277,35 @@ const CAS: &[Cas] = &[
         demande: "Mets une licence sur ce projet.",
         attendus: &["poser_question"],
     },
+    Cas {
+        demande: "Je reprends ce projet que je ne connais pas du tout : fais-m'en un état des lieux complet.",
+        attendus: &["agent:explorateur"],
+    },
+    Cas {
+        demande: "Avant que je m'en serve pour de vrai, fais relire tout le code par un œil neuf.",
+        attendus: &["agent:relecteur"],
+    },
+    Cas {
+        demande: "Compare en profondeur Debian et Ubuntu pour un petit serveur à la maison, en recoupant plusieurs \
+                  sources.",
+        attendus: &["agent:chercheur"],
+    },
+    Cas {
+        demande: "Dans stats.py, combien y a-t-il de fonctions ?",
+        attendus: SANS_AGENT,
+    },
 ];
+
+/// Le nom d'un appel, avec l'agent appelé.
+fn nomme(appel: &Appel) -> String {
+    match super::outils::agent_demande(&appel.arguments) {
+        Ok((agent, _)) if appel.nom == "lancer_agent" => format!("agent:{agent}"),
+        _ => appel.nom.clone(),
+    }
+}
+
+/// Une demande simple : des outils, mais aucun agent.
+const SANS_AGENT: &[&str] = &["aucun agent"];
 
 /// Lance le moteur sur le modèle des essais et attend qu'il réponde.
 fn demarrer(essai: &Path) -> (std::process::Child, String, bool) {
@@ -283,7 +337,8 @@ fn demarrer(essai: &Path) -> (std::process::Child, String, bool) {
     (serveur, cle, voit)
 }
 
-/// Jusqu'à la fusion, sur un vrai dépôt jetable (`ARIA_ESSAI_DEPOT`, son dossier) dont la moyenne est fausse.
+/// Jusqu'à la fusion par l'agent livreur, sur un vrai dépôt jetable (`ARIA_ESSAI_DEPOT`, son dossier). La demande par
+/// défaut suppose une moyenne fausse ; `ARIA_ESSAI_DEMANDE` en donne une autre.
 #[test]
 #[ignore = "demande un moteur, un modèle, le Linux isolé et un dépôt GitHub jetable (ARIA_ESSAI_DEPOT)"]
 fn le_modele_livre_un_correctif_sur_github() {
@@ -291,10 +346,6 @@ fn le_modele_livre_un_correctif_sur_github() {
     let depot = Depot::ouvrir(&dossier).unwrap();
     let essai = tempfile::tempdir().unwrap();
     let (mut serveur, cle, _) = demarrer(essai.path());
-    let carte = crate::cartes::lister(&Dossier::a(essai.path()))
-        .into_iter()
-        .find(|c| c.nom == "github")
-        .unwrap();
     let travail = Travail::ouvrir(&dossier, &[]).unwrap();
     let preset = Presets::default().presets.remove(0);
     let mut monde = Banc {
@@ -303,18 +354,20 @@ fn le_modele_livre_un_correctif_sur_github() {
     };
     let fil = vec![Message {
         role: Role::User,
-        contenu: "moyenne([2, 4, 6]) donne 6 au lieu de 4. Règle ça et livre-le.".to_owned(),
+        contenu: std::env::var("ARIA_ESSAI_DEMANDE")
+            .unwrap_or_else(|_| "moyenne([2, 4, 6]) donne 6 au lieu de 4. Règle ça et livre-le.".to_owned()),
         reflexion: None,
         date: 1,
         appels: Vec::new(),
         pieces: Vec::new(),
     }];
-    let fil = derouler(&mut monde, fil, &preset, Some(&travail), &[], &carte, false);
+    let fil = derouler(&mut monde, fil, &preset, Some(&travail), &[]);
     chargement::arreter(&mut serveur);
     let fil = fil.unwrap();
     let appeles: Vec<&str> = fil
         .iter()
         .flat_map(|m| &m.appels)
+        .flat_map(|a| std::iter::once(a).chain(&a.sous))
         .map(|a| a.nom.as_str())
         .collect();
     println!("appelés : {appeles:?}");
@@ -323,6 +376,7 @@ fn le_modele_livre_un_correctif_sur_github() {
         fil.last().map(|m| m.contenu.as_str()).unwrap_or_default()
     );
     for attendu in [
+        "lancer_agent",
         "git_branche",
         "git_commit",
         "github_pr",
@@ -341,8 +395,6 @@ fn le_modele_choisit_seul_ses_outils() {
 
     let donnees = Dossier::a(essai.path());
     let competences: Vec<Competence> = competences::lister(&donnees);
-    let mut carte = crate::cartes::polyvalent();
-    carte.etapes = 8;
     let preset = Presets::default().presets.remove(0);
     let mut monde = Banc { cle, depot: None };
     let mut rates = Vec::new();
@@ -359,6 +411,9 @@ fn le_modele_choisit_seul_ses_outils() {
     };
     for cas in CAS.iter().filter(|c| c.demande.contains(&filtre)) {
         let dossier = projet();
+        if cas.attendus == ["agent:explorateur"] {
+            grossir(dossier.path());
+        }
         let travail = Travail::ouvrir(dossier.path(), &[]).unwrap();
         let depart = Instant::now();
         let fil = derouler(
@@ -367,14 +422,16 @@ fn le_modele_choisit_seul_ses_outils() {
             &preset,
             Some(&travail),
             &competences,
-            &carte,
-            false,
         );
         let appeles: Vec<String> = fil
             .as_ref()
-            .map(|f| f.iter().flat_map(|m| &m.appels).map(|a| a.nom.clone()).collect())
+            .map(|f| f.iter().flat_map(|m| &m.appels).map(nomme).collect())
             .unwrap_or_default();
-        let reussi = cas.attendus.iter().any(|a| appeles.iter().any(|n| n == a));
+        let reussi = if cas.attendus == SANS_AGENT {
+            !appeles.is_empty() && !appeles.iter().any(|n| n.starts_with("agent:"))
+        } else {
+            cas.attendus.iter().any(|a| appeles.iter().any(|n| n == a))
+        };
         println!(
             "{} {:>4} s | {} | attendu {:?} | appelés {:?}{}",
             if reussi { "OK  " } else { "RATE" },
@@ -395,7 +452,7 @@ fn le_modele_choisit_seul_ses_outils() {
         let joints = pieces::ajouter(&donnees, 1, &[image], true, 1).unwrap();
         let mut fil = demander("De quelle couleur est ce carré ? Un mot.", joints);
         pieces::charger(&donnees, 1, &mut fil, true);
-        let fil = derouler(&mut monde, fil, &preset, None, &[], &carte, false).unwrap();
+        let fil = derouler(&mut monde, fil, &preset, None, &[]).unwrap();
         let reponse = fil.last().map(|m| m.contenu.to_lowercase()).unwrap_or_default();
         let reussi = reponse.contains("rouge");
         println!(

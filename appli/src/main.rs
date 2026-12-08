@@ -7,7 +7,6 @@
 
 mod agent;
 mod artefacts;
-mod cartes;
 mod chargement;
 mod commandes;
 mod competences;
@@ -96,9 +95,6 @@ fn main() {
             commandes::chercher_modeles,
             commandes::fiche_modele,
             commandes::telecharger_modele,
-            commandes::lister_cartes,
-            commandes::enregistrer_carte,
-            commandes::supprimer_carte,
             commandes::lire_reglages_agent,
             commandes::enregistrer_reglages_agent,
             commandes::oublier_accords,

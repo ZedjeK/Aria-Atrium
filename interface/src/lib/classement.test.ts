@@ -10,7 +10,8 @@ const conversation = (id: number, extra: Partial<Conversation> = {}): Conversati
   archivee: false,
   creee: id,
   dossier: null,
-  agent: null,
+  sansDemander: false,
+  livrer: false,
   verification: null,
   ...extra,
 });
@@ -79,7 +80,8 @@ describe('le glisser', () => {
     archivee: true,
     creee: 1,
     dossier: null,
-    agent: null,
+    sansDemander: false,
+    livrer: false,
     verification: null,
   };
   it('sort des archives et des épinglées avant de ranger', () => {

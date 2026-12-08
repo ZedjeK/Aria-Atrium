@@ -24,12 +24,12 @@ recherche web (SearXNG) : le modèle cherche et lit des pages, et tu vois chaque
 « Compétences » garde tes méthodes au format SKILL.md : le modèle charge la bonne, ou « /nom » l'impose. Il peut aussi
 fabriquer des pages (maquettes, schémas, petits outils), montrées à côté de la conversation. « Réglages »
 garde aussi une fiche par modèle (contexte, réponses, options de llama.cpp commentées) et tes instructions permanentes. « Découvrir » cherche des modèles
-sur Hugging Face et les télécharge. Des cartes d'agent règlent qui travaille et avec quels droits (lecture seule,
-demande avant d'agir, écritures libres), et « Plan d'abord » le fait proposer avant de changer quoi que ce soit.
+sur Hugging Face et les télécharge. Le modèle appelle lui-même ses agents (explorateur,
+chercheur, relecteur, livreur GitHub) ; ce qu'ils peuvent changer se coche sur le dossier de travail.
 Il peut te poser une question à boutons, relancer ta commande de test après ses écritures, et résume la conversation
 quand le contexte se remplit. Tu peux joindre des images (si le modèle voit) et des fichiers texte.
-Avec la carte « github », il mène un changement jusqu'à la fusion sur le dépôt du dossier (il faut `git` et `gh`
-connecté). La version publiée reste la 0.27, sur la branche
+Avec « Livrer sur GitHub », l'agent livreur mène un changement jusqu'à la fusion sur le dépôt du
+dossier (il faut `git` et `gh` connecté). La version publiée reste la 0.27, sur la branche
 `main`.
 
 ## Avant de commencer
@@ -179,15 +179,15 @@ Linux isolé : tes disques n'y sont pas montés et les programmes de Windows ne 
 noyau avec WSL : ce n'est pas une machine virtuelle étanche. Une commande avec réseau, une fois acceptée, peut lancer des
 scripts que l'agent a préparés là, et envoyer sur Internet ce qui s'y trouve ; elle atteint aussi ton réseau local.
 
-GitHub : la carte « github » agit avec ton compte, sans te demander : elle écrit, pousse et fusionne quand la CI est
-verte. La CI exécute ce qu'elle a écrit, avec les droits que tes workflows lui donnent. La détection de secrets ne
+GitHub : avec « Livrer sur GitHub », l'agent livreur agit avec ton compte, sans te demander : il pousse et fusionne
+quand la CI est verte. La CI exécute ce qui a été écrit, avec les droits que tes workflows lui donnent. La détection de secrets ne
 reconnaît que les formes courantes. Protège ta branche principale par un ruleset.
 
 Vérification : ta commande exécute le code du dossier avec tes droits. Après des écritures que tu as vues, elle part
 seule ; après des écritures non relues, elle te demande d'abord.
 
-Cartes d'agent : en « Écritures libres », l'agent écrit dans le dossier sans te demander ; chaque écriture se défait
-dans l'onglet « Modifs ». Les commandes PowerShell demandent toujours.
+Agents : avec « Écrire sans demander », le modèle et ses agents écrivent dans le dossier sans accord ; chaque écriture
+se défait dans l'onglet « Modifs ». Un agent peut se tromper ou inventer : son rapport se vérifie. Les commandes PowerShell demandent toujours.
 
 Compétences : le modèle suit ce qu'elles disent. Relis une compétence venue d'ailleurs avant de l'enregistrer.
 

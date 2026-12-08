@@ -1,11 +1,13 @@
 //! L'agent : le modèle demande des outils, l'appli les exécute dans le dossier de travail, lui rend les résultats, et
-//! recommence jusqu'à sa réponse. Une écriture n'a lieu qu'acceptée.
+//! recommence jusqu'à sa réponse. Une écriture n'a lieu qu'acceptée. Il peut confier une tâche à un agent de
+//! l'équipe (`equipe.rs`), qui la mène avec sa propre mémoire et rend un rapport.
 
 #[cfg(test)]
 mod banc;
 pub mod chemins;
 pub mod differences;
 pub mod droits;
+pub mod equipe;
 pub mod modifications;
 pub mod non_relus;
 pub mod outils;
@@ -18,9 +20,9 @@ use std::path::Path;
 use serde_json::Value;
 
 use self::chemins::Travail;
-use self::droits::{Droits, Possible};
+use self::droits::{Droits, Possible, disponibles};
+use self::equipe::{LIVREUR, PRINCIPAL, Profil};
 use self::outils::{Action, DemandeWeb};
-use crate::cartes::Carte;
 use crate::competences::{self, Competence};
 use crate::discussion::{self, Morceau};
 use crate::messages::{Appel, Message, Role};
@@ -29,10 +31,9 @@ use crate::presets::Preset;
 const REFUS_COMMANDE: &str = "L'utilisateur a refusé cette commande. Ne la retente pas sans lui demander.";
 /// Ce qui est lu de `MEMOIRE.md` : le contexte d'un petit modèle est compté.
 const MEMOIRE_MAX: u64 = 4_000;
-/// Le plus grand rang qu'un appel d'outil peut prendre dans une réponse.
+/// Le nombre d'outils qu'une réponse peut demander ; les suivants sont ignorés.
 const APPELS_MAX: usize = 25;
 const SANS_DROIT: &str = "Erreur : cet outil n'est pas disponible ici. N'insiste pas.";
-const PLAN_D_ABORD: &str = " Mode « Plan d'abord », pour cette demande : lis ce qu'il faut, puis appelle obligatoirement noter_plan avec les étapes que tu comptes faire, même s'il n'y en a qu'une. Explique-le en quelques lignes et arrête-toi. Tu ne modifies rien tant que l'utilisateur ne l'a pas validé.";
 const REFUS: &str = "L'utilisateur a refusé cette écriture. Ne la retente pas sans lui demander.";
 const SANS_LINUX: &str = "le Linux isolé n'est pas installé";
 const REFUS_WEB: &str = "L'utilisateur a refusé. Ne retente pas sans lui demander.";
@@ -46,6 +47,18 @@ pub struct Verification {
 
 /// Au-delà de cette part du contexte, la conversation est résumée.
 const SEUIL_RESUME: (u64, u64) = (3, 4);
+/// Le moteur sert jusqu'à quatre demandes à la fois : trois agents au plus travaillent ensemble.
+const DE_FRONT: usize = 3;
+/// Ce qui est gardé de chaque résultat d'un agent, pour relire ce qu'il a fait.
+const TRACE_MAX: usize = 2_000;
+const EQUIPE: &str = " Tu as des agents (lancer_agent). Pour découvrir un projet de plus de quelques fichiers, faire \
+    relire un travail ou comparer plusieurs sources, appelle l'agent qui convient avant de lire toi-même : ce que tu \
+    lis reste dans ta mémoire et la remplit, ce qu'il lit non. Fais toi-même ce qui est petit et précis. Un agent ne \
+    voit pas cette conversation : sa mission doit se suffire. Son rapport est à vérifier quand l'enjeu le mérite.";
+const LIVRER: &str = " Pour publier sur GitHub, appelle l'agent livreur : toi, tu ne publies pas.";
+const A_COCHER: &str = " Ce dossier est un dépôt GitHub, mais tu ne peux pas le publier : s'il le faut, dis à \
+    l'utilisateur de cocher « Livrer sur GitHub » dans le panneau de droite.";
+
 /// Après un échec de la vérification, l'agent a droit à autant de corrections avant de rendre la main.
 const CORRECTIONS_MAX: u32 = 2;
 const RESUMER: &str = "Résume la conversation ci-dessus pour pouvoir la poursuivre sans elle : la demande en cours, mot \
@@ -113,6 +126,27 @@ pub trait Monde {
     fn executer_web(&mut self, demande: &DemandeWeb) -> Result<String, String>;
     /// Écrit après avoir gardé l'état d'avant, et rend le numéro de la modification.
     fn ecrire(&mut self, fichier: &Path, nom: &str, contenu: &str) -> Result<u32, String>;
+    /// « Écrire sans demander » est-il coché pour le dossier de travail ?
+    fn sans_demander(&self) -> bool {
+        false
+    }
+    /// Le dossier est un dépôt GitHub, mais « Livrer sur GitHub » n'est pas coché.
+    fn depot_a_cocher(&self) -> bool {
+        false
+    }
+    /// Comme `produire`, sans rien montrer : c'est un agent qui réfléchit.
+    fn reflechir(&mut self, corps: &Value, recevoir: &mut dyn FnMut(Morceau)) -> Result<(), String> {
+        self.produire(corps, recevoir)
+    }
+    /// Un agent fait un geste : à montrer pendant qu'il travaille.
+    fn avancer(&mut self, _agent: &str, _outil: &str, _sujet: &str) {}
+    /// Un second accès au même monde, pour un agent qui travaille en même temps ; `None` : chacun son tour.
+    fn jumeau(&self) -> Option<Self>
+    where
+        Self: Sized,
+    {
+        None
+    }
     /// Le fil a gagné un message : à enregistrer et à montrer.
     fn garder(&mut self, fil: &[Message]) -> Result<(), String>;
     fn arrete(&self) -> bool;
@@ -223,8 +257,12 @@ impl Reponse {
                 nom,
                 arguments,
             } => {
-                // Un appel arrive en morceaux, repérés par leur rang.
-                let index = usize::try_from(index).unwrap_or(0).min(APPELS_MAX);
+                // Un appel arrive en morceaux, repérés par leur rang. Au-delà de la limite, il est ignoré : le ranger
+                // avec le précédent mêlerait leurs arguments.
+                let index = usize::try_from(index).unwrap_or(usize::MAX);
+                if index >= APPELS_MAX {
+                    return;
+                }
                 while self.appels.len() <= index {
                     self.appels.push(Appel::default());
                 }
@@ -235,7 +273,7 @@ impl Reponse {
                 }
             }
             Morceau::Contexte { occupe } => self.occupe = occupe,
-            Morceau::Etape | Morceau::Accord | Morceau::Artefact { .. } => {}
+            Morceau::Etape | Morceau::Accord | Morceau::Artefact { .. } | Morceau::Agent { .. } => {}
         }
     }
 
@@ -440,35 +478,170 @@ fn resumer_si_plein(
     Ok(())
 }
 
+/// Ce qu'il faut pour mener un agent.
+struct Equipe<'a> {
+    travail: Option<&'a Travail>,
+    actives: &'a [&'a Competence],
+    possible: Possible,
+    preset: &'a Preset,
+    instructions: &'a str,
+    agents: &'a [&'static Profil],
+}
+
+impl Equipe<'_> {
+    /// L'agent et la mission que désigne un appel à `lancer_agent`.
+    fn designe(&self, arguments: &str) -> Result<(&'static Profil, String), String> {
+        let (nom, mission) = outils::agent_demande(arguments)?;
+        let profil = self.agents.iter().find(|p| p.nom == nom).ok_or_else(|| {
+            let la = self.agents.iter().map(|p| p.nom).collect::<Vec<_>>().join(", ");
+            format!("pas d'agent « {nom} » ici ; disponibles : {la}")
+        })?;
+        Ok((profil, mission))
+    }
+}
+
+/// Un agent travaille sur sa mission, avec son propre fil, jusqu'à son rapport. Rend aussi ce qu'il a fait.
+fn mener<M: Monde>(
+    monde: &mut M,
+    equipe: &Equipe,
+    profil: &Profil,
+    mission: &str,
+) -> (Result<String, String>, Vec<Appel>) {
+    let droits = Droits::accorder(profil, equipe.possible);
+    let mut dite = consigne(equipe.travail, &droits, equipe.actives);
+    dite.push_str(&format!(
+        "\n\nTu es l'agent « {} ». {}\nTu travailles seul : personne ne répondra à une question. Termine par un \
+         rapport court et exact : ce que tu as trouvé ou fait, avec les fichiers et les adresses, et ce que tu n'as \
+         pas pu vérifier.",
+        profil.nom, profil.consigne
+    ));
+    if !equipe.instructions.is_empty() {
+        dite.push_str("\n\nInstructions de l'utilisateur :\n");
+        dite.push_str(equipe.instructions);
+    }
+    let outils = outils::definitions(&droits, &[]);
+    let mut fil = vec![de_l_appli(Role::User, mission.to_owned(), 0)];
+    let mut faits = Vec::new();
+    for _ in 0..profil.etapes {
+        if monde.arrete() {
+            return (Err("arrêté".to_owned()), faits);
+        }
+        let corps = discussion::demande(&fil, equipe.preset, Some((dite.trim(), &outils)));
+        let mut reponse = Reponse::default();
+        if let Err(e) = monde.reflechir(&corps, &mut |morceau| reponse.recevoir(morceau)) {
+            return (Err(e), faits);
+        }
+        let mut appels = std::mem::take(&mut reponse.appels);
+        if appels.is_empty() {
+            let rapport = reponse.contenu.trim().to_owned();
+            return if rapport.is_empty() {
+                (Err("aucun rapport".to_owned()), faits)
+            } else {
+                (Ok(rapport), faits)
+            };
+        }
+        for (rang, appel) in appels.iter_mut().enumerate() {
+            if appel.id.is_empty() {
+                appel.id = format!("{}-{}-{rang}", profil.nom, monde.maintenant());
+            }
+            if monde.arrete() {
+                appel.resultat = "Interrompu avant l'exécution.".to_owned();
+                continue;
+            }
+            monde.avancer(profil.nom, &appel.nom, &outils::sujet(&appel.arguments));
+            executer(monde, equipe.travail, &droits, equipe.actives, appel);
+        }
+        faits.extend(appels.iter().map(|appel| {
+            let mut trace = appel.clone();
+            if let Some((coupe, _)) = trace.resultat.char_indices().nth(TRACE_MAX) {
+                trace.resultat.truncate(coupe);
+                trace.resultat.push('…');
+            }
+            trace
+        }));
+        fil.push(Message {
+            role: Role::Assistant,
+            contenu: reponse.contenu,
+            reflexion: None,
+            date: 0,
+            appels,
+            pieces: Vec::new(),
+        });
+    }
+    let bilan = format!(
+        "arrêté après {} étapes sans conclure ; ce qu'il a fait est à vérifier",
+        profil.etapes
+    );
+    (Err(bilan), faits)
+}
+
+/// Exécute un appel à `lancer_agent` : le rapport devient son résultat.
+fn lancer<M: Monde>(monde: &mut M, equipe: &Equipe, appel: &mut Appel) {
+    match equipe.designe(&appel.arguments) {
+        Err(e) => appel.resultat = format!("Erreur : {e}"),
+        Ok((profil, mission)) => {
+            monde.avancer(profil.nom, "", "");
+            let (rapport, faits) = mener(monde, equipe, profil, &mission);
+            monde.avancer(profil.nom, "fini", "");
+            appel.sous = faits;
+            appel.resultat = match rapport {
+                Ok(texte) => format!("Rapport de l'agent {} :\n{texte}", profil.nom),
+                Err(e) => format!("Erreur : l'agent {} : {e}", profil.nom),
+            };
+        }
+    }
+}
+
+/// Plusieurs agents en lecture appelés ensemble travaillent de front. Rend `false` si ce n'est pas le cas : rien n'a
+/// alors été fait.
+fn de_front<M: Monde + Send>(monde: &mut M, equipe: &Equipe, appels: &mut [Appel]) -> bool {
+    let en_lecture =
+        |a: &Appel| a.nom == "lancer_agent" && equipe.designe(&a.arguments).is_ok_and(|(p, _)| !p.ecrit);
+    if appels.len() < 2 || !appels.iter().all(en_lecture) {
+        return false;
+    }
+    for groupe in appels.chunks_mut(DE_FRONT) {
+        let Some(jumeaux) = groupe.iter().map(|_| monde.jumeau()).collect::<Option<Vec<M>>>() else {
+            return false;
+        };
+        std::thread::scope(|portee| {
+            for (appel, mut jumeau) in groupe.iter_mut().zip(jumeaux) {
+                portee.spawn(move || lancer(&mut jumeau, equipe, appel));
+            }
+        });
+    }
+    true
+}
+
 /// Déroule la conversation à partir de `fil` jusqu'à la réponse du modèle, outils compris quand il en a. Rend le fil
 /// complet.
-pub fn derouler(
-    monde: &mut impl Monde,
+pub fn derouler<M: Monde + Send>(
+    monde: &mut M,
     mut fil: Vec<Message>,
     preset: &Preset,
     travail: Option<&Travail>,
     competences: &[Competence],
-    carte: &Carte,
-    plan: bool,
 ) -> Result<Vec<Message>, String> {
     // Seules les actives sont proposées au modèle ; « / » peut en imposer une autre.
     let actives: Vec<&Competence> = competences.iter().filter(|c| c.active).collect();
-    let droits = Droits::accorder(
-        carte,
-        plan,
-        Possible {
-            dossier: travail.is_some(),
-            linux: monde.linux(),
-            web: monde.web(),
-            artefacts: monde.artefacts(),
-            competences: !actives.is_empty(),
-            github: travail.is_some() && monde.github(),
-        },
-    );
+    let possible = Possible {
+        dossier: travail.is_some(),
+        linux: monde.linux(),
+        web: monde.web(),
+        artefacts: monde.artefacts(),
+        competences: !actives.is_empty(),
+        github: travail.is_some() && monde.github(),
+        sans_demander: monde.sans_demander(),
+    };
+    let droits = Droits::accorder(&PRINCIPAL, possible);
+    let agents = if droits.permet("lancer_agent") {
+        disponibles(possible)
+    } else {
+        Vec::new()
+    };
     let outille = droits.quelque_chose();
     let instructions = monde.instructions().to_owned();
-    let corps_carte = carte.corps.trim();
-    let agent = (outille || !instructions.is_empty() || !corps_carte.is_empty()).then(|| {
+    let agent = (outille || !instructions.is_empty()).then(|| {
         let mut dite = if outille {
             consigne(travail, &droits, &actives)
         } else {
@@ -477,22 +650,30 @@ pub fn derouler(
         if droits.artefacts {
             dite.push_str(ARTEFACT);
         }
-        if plan {
-            dite.push_str(PLAN_D_ABORD);
+        if !agents.is_empty() {
+            dite.push_str(EQUIPE);
         }
-        if !corps_carte.is_empty() {
-            dite.push_str(&format!(
-                "\n\nTa fonction (carte « {} ») :\n{corps_carte}",
-                carte.nom
-            ));
+        if agents.iter().any(|a| a.nom == LIVREUR.nom) {
+            dite.push_str(LIVRER);
+        }
+        if travail.is_some() && monde.depot_a_cocher() {
+            dite.push_str(A_COCHER);
         }
         if !instructions.is_empty() {
             dite.push_str("\n\nInstructions de l'utilisateur :\n");
             dite.push_str(&instructions);
         }
-        (dite.trim().to_owned(), outils::definitions(&droits))
+        (dite.trim().to_owned(), outils::definitions(&droits, &agents))
     });
-    let etapes = carte.etapes.max(1) as usize;
+    let equipe = Equipe {
+        travail,
+        actives: &actives,
+        possible,
+        preset,
+        instructions: &instructions,
+        agents: &agents,
+    };
+    let etapes = PRINCIPAL.etapes as usize;
     let mut a_verifier = false;
     let mut corrections = 0;
     for _ in 0..etapes {
@@ -510,15 +691,24 @@ pub fn derouler(
             if appel.id.is_empty() {
                 appel.id = format!("appel-{}-{rang}", monde.maintenant());
             }
-            // Chaque appel doit avoir un résultat, même interrompu : l'historique serait refusé sans cela.
-            if !monde.arrete() && resultat.is_ok() {
-                executer(monde, travail, &droits, &actives, appel);
-            } else {
-                appel.resultat = "Interrompu avant l'exécution.".to_owned();
+        }
+        // Chaque appel doit avoir un résultat, même interrompu : l'historique serait refusé sans cela.
+        let libre = !monde.arrete() && resultat.is_ok();
+        if !(libre && de_front(monde, &equipe, &mut appels)) {
+            for appel in &mut appels {
+                if monde.arrete() || resultat.is_err() {
+                    appel.resultat = "Interrompu avant l'exécution.".to_owned();
+                } else if appel.nom == "lancer_agent" && droits.permet(&appel.nom) {
+                    lancer(monde, &equipe, appel);
+                } else {
+                    executer(monde, travail, &droits, &actives, appel);
+                }
             }
         }
         let continuer = !appels.is_empty() && outille && !monde.arrete() && resultat.is_ok();
-        a_verifier |= appels.iter().any(|a| a.modification.is_some());
+        a_verifier |= appels
+            .iter()
+            .any(|a| a.modification.is_some() || a.sous.iter().any(|s| s.modification.is_some()));
         fil.push(Message {
             role: Role::Assistant,
             contenu: reponse.contenu,
@@ -577,8 +767,6 @@ pub fn derouler(
 mod tests {
     use std::path::PathBuf;
 
-    use crate::cartes::{self, Autonomie, Famille};
-
     use super::*;
     use crate::presets::Presets;
 
@@ -591,9 +779,13 @@ mod tests {
         demandes: Vec<Value>,
         lancees: Vec<String>,
         sans_linux: bool,
+        sans_github: bool,
+        /// Les agents en lecture peuvent travailler ensemble ; chaque jumeau rend « vu ».
+        a_plusieurs: bool,
         avec_web: bool,
         avec_artefacts: bool,
         instructions: String,
+        sans_demander: bool,
         contexte: u64,
         verifications: Vec<bool>,
         non_relues: u32,
@@ -625,7 +817,7 @@ mod tests {
             Ok(1)
         }
         fn github(&self) -> bool {
-            true
+            !self.sans_github
         }
         fn appeler_github(&mut self, nom: &str, _: &str) -> Result<String, String> {
             self.lancees.push(nom.to_owned());
@@ -633,6 +825,15 @@ mod tests {
         }
         fn instructions(&self) -> &str {
             &self.instructions
+        }
+        fn sans_demander(&self) -> bool {
+            self.sans_demander
+        }
+        fn jumeau(&self) -> Option<Self> {
+            self.a_plusieurs.then(|| Faux {
+                tours: vec![vec![Morceau::Texte { texte: "vu".into() }]],
+                ..Faux::default()
+            })
         }
         fn demander(&mut self, question: &str, choix: &[String]) -> Option<String> {
             self.lancees.push(format!("question {question} {choix:?}"));
@@ -724,17 +925,23 @@ mod tests {
             ..Faux::default()
         };
         let preset = Presets::default().presets.remove(0);
-        let fil = derouler(
-            &mut monde,
-            Vec::new(),
-            &preset,
-            Some(&travail),
-            &[],
-            &cartes::polyvalent(),
-            false,
-        )
-        .unwrap();
+        let fil = derouler(&mut monde, Vec::new(), &preset, Some(&travail), &[]).unwrap();
         (monde, fil, temp)
+    }
+
+    #[test]
+    fn au_dela_de_la_limite_les_appels_sont_ignores_sans_se_melanger() {
+        let mut reponse = Reponse::default();
+        for index in 0..40 {
+            reponse.recevoir(Morceau::Outil {
+                index,
+                id: format!("c{index}"),
+                nom: "lire_fichier".into(),
+                arguments: "{}".into(),
+            });
+        }
+        assert_eq!(reponse.appels.len(), APPELS_MAX);
+        assert!(reponse.appels.iter().all(|a| a.arguments == "{}"));
     }
 
     #[test]
@@ -770,16 +977,7 @@ mod tests {
                 ..Faux::default()
             };
             let preset = Presets::default().presets.remove(0);
-            let fil = derouler(
-                &mut monde,
-                Vec::new(),
-                &preset,
-                Some(&travail),
-                &[],
-                &cartes::polyvalent(),
-                false,
-            )
-            .unwrap();
+            let fil = derouler(&mut monde, Vec::new(), &preset, Some(&travail), &[]).unwrap();
             assert_eq!(monde.lancees.len(), usize::from(accepte));
             assert_eq!(fil[0].appels[0].refuse, !accepte);
         }
@@ -796,16 +994,7 @@ mod tests {
             ..Faux::default()
         };
         let preset = Presets::default().presets.remove(0);
-        let fil = derouler(
-            &mut monde,
-            Vec::new(),
-            &preset,
-            Some(&travail),
-            &[],
-            &cartes::polyvalent(),
-            false,
-        )
-        .unwrap();
+        let fil = derouler(&mut monde, Vec::new(), &preset, Some(&travail), &[]).unwrap();
         (monde, fil, temp)
     }
 
@@ -848,16 +1037,7 @@ mod tests {
             ..Faux::default()
         };
         let preset = Presets::default().presets.remove(0);
-        let fil = derouler(
-            &mut monde,
-            Vec::new(),
-            &preset,
-            None,
-            &[],
-            &cartes::polyvalent(),
-            false,
-        )
-        .unwrap();
+        let fil = derouler(&mut monde, Vec::new(), &preset, None, &[]).unwrap();
         (monde, fil)
     }
 
@@ -913,16 +1093,7 @@ mod tests {
             ..Faux::default()
         };
         let preset = Presets::default().presets.remove(0);
-        let fil = derouler(
-            &mut monde,
-            demande_de("un mail"),
-            &preset,
-            None,
-            &toutes,
-            &cartes::polyvalent(),
-            false,
-        )
-        .unwrap();
+        let fil = derouler(&mut monde, demande_de("un mail"), &preset, None, &toutes).unwrap();
         assert_eq!(fil[1].appels[0].resultat, "INSTRUCTIONS redaction");
         let premiere = monde.demandes[0].to_string();
         assert!(premiere.contains("redaction : pour redaction") && !premiere.contains("secrete"));
@@ -931,16 +1102,7 @@ mod tests {
             tours: vec![vec![Morceau::Texte { texte: "ok".into() }]],
             ..Faux::default()
         };
-        let fil = derouler(
-            &mut monde,
-            demande_de("/secrete fais-le"),
-            &preset,
-            None,
-            &toutes,
-            &cartes::polyvalent(),
-            false,
-        )
-        .unwrap();
+        let fil = derouler(&mut monde, demande_de("/secrete fais-le"), &preset, None, &toutes).unwrap();
         assert!(monde.demandes[0].to_string().contains("INSTRUCTIONS secrete"));
         // La demande gardée reste celle que l'utilisateur a tapée.
         assert_eq!(fil[0].contenu, "/secrete fais-le");
@@ -954,8 +1116,7 @@ mod tests {
         let dite = consigne(
             Some(&travail),
             &Droits::accorder(
-                &cartes::polyvalent(),
-                false,
+                &PRINCIPAL,
                 Possible {
                     dossier: true,
                     ..Possible::default()
@@ -977,16 +1138,7 @@ mod tests {
             ..Faux::default()
         };
         let preset = Presets::default().presets.remove(0);
-        let fil = derouler(
-            &mut monde,
-            Vec::new(),
-            &preset,
-            None,
-            &[],
-            &cartes::polyvalent(),
-            false,
-        )
-        .unwrap();
+        let fil = derouler(&mut monde, Vec::new(), &preset, None, &[]).unwrap();
         assert_eq!(monde.lancees, ["artefact Calcul None"]);
         assert_eq!(fil[0].appels[0].resultat, "Artefact n° 1 affiché.");
         assert!(monde.demandes[0]["tools"].to_string().contains("creer_artefact"));
@@ -1000,16 +1152,7 @@ mod tests {
             ..Faux::default()
         };
         let preset = Presets::default().presets.remove(0);
-        derouler(
-            &mut monde,
-            Vec::new(),
-            &preset,
-            None,
-            &[],
-            &cartes::polyvalent(),
-            false,
-        )
-        .unwrap();
+        derouler(&mut monde, Vec::new(), &preset, None, &[]).unwrap();
         let envoi = &monde.demandes[0];
         assert!(
             envoi["messages"][0]["content"]
@@ -1020,76 +1163,130 @@ mod tests {
         assert!(envoi.get("tools").is_none());
     }
 
-    /// Un seul appel, dans un dossier, avec la carte donnée.
-    fn avec_la_carte(
-        carte: &crate::cartes::Carte,
-        plan: bool,
-        morceau: Morceau,
-    ) -> (Faux, Vec<Message>, tempfile::TempDir) {
+    /// Un seul appel de l'assistant principal dans un dossier, tout accord refusé.
+    fn dans_un_dossier(sans_demander: bool, morceau: Morceau) -> (Faux, Vec<Message>, tempfile::TempDir) {
         let temp = tempfile::tempdir().unwrap();
         let travail = Travail::ouvrir(temp.path(), &[]).unwrap();
         let mut monde = Faux {
-            accepte: false,
+            sans_demander,
             tours: vec![vec![morceau]],
             ..Faux::default()
         };
         let preset = Presets::default().presets.remove(0);
-        let fil = derouler(&mut monde, Vec::new(), &preset, Some(&travail), &[], carte, plan).unwrap();
+        let fil = derouler(&mut monde, Vec::new(), &preset, Some(&travail), &[]).unwrap();
         (monde, fil, temp)
     }
 
     #[test]
-    fn en_lecture_ou_en_plan_rien_ne_s_ecrit_ni_ne_se_lance() {
-        let ecrire = || appel("ecrire_fichier", r#"{"chemin":"a.txt","contenu":"x"}"#);
-        let mut lecteur = cartes::polyvalent();
-        lecteur.autonomie = Autonomie::Lecture;
-        for (carte, plan) in [(&lecteur, false), (&cartes::polyvalent(), true)] {
-            let (monde, fil, temp) = avec_la_carte(carte, plan, ecrire());
-            assert!(!temp.path().join("a.txt").exists());
-            assert!(fil[0].appels[0].resultat.contains("pas disponible"));
-            let outils = monde.demandes[0]["tools"].to_string();
-            assert!(outils.contains("lire_fichier") && !outils.contains("ecrire_fichier"));
-            assert!(!outils.contains("executer_commande"));
-            let commande = appel("executer_commande", r#"{"commande":"Get-Date"}"#);
-            assert!(avec_la_carte(carte, plan, commande).0.lancees.is_empty());
-        }
-    }
-
-    #[test]
-    fn en_ecritures_libres_le_fichier_s_ecrit_sans_accord_mais_pas_la_commande() {
-        let mut libre = cartes::polyvalent();
-        libre.autonomie = Autonomie::Ecriture;
-        let (monde, fil, temp) = avec_la_carte(
-            &libre,
-            false,
+    fn sans_demander_le_fichier_s_ecrit_sans_accord_mais_pas_la_commande() {
+        let (monde, fil, temp) = dans_un_dossier(
+            true,
             appel("ecrire_fichier", r#"{"chemin":"a.txt","contenu":"x"}"#),
         );
         assert!(temp.path().join("a.txt").exists() && !fil[0].appels[0].refuse);
         // Écrit sans accord : la vérification devra le savoir.
         assert_eq!(monde.non_relues, 1);
-        let (monde, fil, _t) = avec_la_carte(
-            &libre,
-            false,
-            appel("executer_commande", r#"{"commande":"Get-Date"}"#),
-        );
+        let (monde, fil, _t) =
+            dans_un_dossier(true, appel("executer_commande", r#"{"commande":"Get-Date"}"#));
         assert!(monde.lancees.is_empty() && fil[0].appels[0].refuse);
     }
 
+    /// L'assistant appelle des agents ; les tours suivants sont les leurs, puis sa conclusion.
+    fn avec_agents(github: bool, tours: Vec<Vec<Morceau>>) -> (Faux, Vec<Message>, tempfile::TempDir) {
+        let temp = tempfile::tempdir().unwrap();
+        fs::write(temp.path().join("a.txt"), "bonjour").unwrap();
+        let travail = Travail::ouvrir(temp.path(), &[]).unwrap();
+        let mut monde = Faux {
+            sans_github: !github,
+            tours,
+            ..Faux::default()
+        };
+        let preset = Presets::default().presets.remove(0);
+        let fil = derouler(&mut monde, demande_de("regarde"), &preset, Some(&travail), &[]).unwrap();
+        (monde, fil, temp)
+    }
+
+    fn dit(texte: &str) -> Vec<Morceau> {
+        vec![Morceau::Texte { texte: texte.into() }]
+    }
+
+    fn lance(agent: &str) -> Morceau {
+        appel(
+            "lancer_agent",
+            &format!(r#"{{"agent":"{agent}","mission":"MISSION {agent}"}}"#),
+        )
+    }
+
     #[test]
-    fn un_outil_decoche_n_est_ni_propose_ni_execute() {
-        let mut sans_fichiers = cartes::polyvalent();
-        sans_fichiers.outils.remove(&Famille::Fichiers);
-        sans_fichiers.corps = "Sois bref.".into();
-        let (monde, fil, _t) =
-            avec_la_carte(&sans_fichiers, false, appel("lire_fichier", r#"{"chemin":"a"}"#));
-        assert!(fil[0].appels[0].resultat.contains("pas disponible"));
-        assert!(!monde.demandes[0].to_string().contains("lire_fichier"));
-        assert!(
-            monde.demandes[0]["messages"][0]["content"]
-                .as_str()
-                .unwrap()
-                .contains("Sois bref.")
+    fn un_agent_travaille_avec_son_propre_fil_et_rend_un_rapport() {
+        let (monde, fil, temp) = avec_agents(
+            false,
+            vec![
+                vec![lance("relecteur")],
+                vec![appel("lire_fichier", r#"{"chemin":"a.txt"}"#)],
+                vec![appel("ecrire_fichier", r#"{"chemin":"b.txt","contenu":"x"}"#)],
+                dit("Tout est sain."),
+                dit("Voilà."),
+            ],
         );
+        let appele = &fil[1].appels[0];
+        assert_eq!(appele.resultat, "Rapport de l'agent relecteur :\nTout est sain.");
+        assert_eq!(appele.sous.len(), 2);
+        assert!(appele.sous[0].resultat.contains("bonjour"));
+        // En lecture seule, même s'il le demande.
+        assert!(appele.sous[1].resultat.contains("pas disponible") && !temp.path().join("b.txt").exists());
+        let agent = monde.demandes[1].to_string();
+        assert!(agent.contains("MISSION relecteur") && !agent.contains("regarde"));
+        assert!(!agent.contains("lancer_agent") && !agent.contains("poser_question"));
+        // Le fil principal ne reçoit que le rapport.
+        let fin = monde.demandes[4].to_string();
+        assert!(fin.contains("Tout est sain.") && !fin.contains("MISSION relecteur\"},{"));
+        assert_eq!(fil[2].contenu, "Voilà.");
+    }
+
+    #[test]
+    fn les_agents_en_lecture_appeles_ensemble_travaillent_de_front() {
+        let temp = tempfile::tempdir().unwrap();
+        let travail = Travail::ouvrir(temp.path(), &[]).unwrap();
+        let second = Morceau::Outil {
+            index: 1,
+            id: "c2".into(),
+            nom: "lancer_agent".into(),
+            arguments: r#"{"agent":"relecteur","mission":"relis"}"#.into(),
+        };
+        let mut monde = Faux {
+            a_plusieurs: true,
+            tours: vec![vec![lance("explorateur"), second], dit("Fini.")],
+            ..Faux::default()
+        };
+        let preset = Presets::default().presets.remove(0);
+        let fil = derouler(&mut monde, Vec::new(), &preset, Some(&travail), &[]).unwrap();
+        let resultats: Vec<&str> = fil[0].appels.iter().map(|a| a.resultat.as_str()).collect();
+        assert_eq!(
+            resultats,
+            [
+                "Rapport de l'agent explorateur :
+vu",
+                "Rapport de l'agent relecteur :
+vu"
+            ]
+        );
+        // Leurs demandes sont passées par les jumeaux : le monde principal n'a vu que les siennes.
+        assert_eq!(monde.demandes.len(), 2);
+    }
+
+    #[test]
+    fn le_livreur_n_existe_qu_avec_le_droit_de_livrer() {
+        let publie = || appel("github_pr", r#"{"titre":"t","description":"d"}"#);
+        let (monde, fil, _t) = avec_agents(true, vec![vec![lance("livreur")], vec![publie()], dit("Livré.")]);
+        assert_eq!(monde.lancees, ["github_pr"]);
+        assert!(fil[1].appels[0].resultat.contains("Livré."));
+        let (monde, fil, _t) = avec_agents(false, vec![vec![lance("livreur")]]);
+        assert!(monde.lancees.is_empty() && fil[1].appels[0].resultat.contains("pas d'agent"));
+        assert!(!monde.demandes[0]["tools"].to_string().contains("livreur"));
+        // L'assistant principal ne publie jamais lui-même.
+        let (monde, fil, _t) = avec_agents(true, vec![vec![publie()]]);
+        assert!(monde.lancees.is_empty() && fil[1].appels[0].resultat.contains("pas disponible"));
     }
 
     #[test]
@@ -1103,16 +1300,7 @@ mod tests {
             ..Faux::default()
         };
         let preset = Presets::default().presets.remove(0);
-        let fil = derouler(
-            &mut monde,
-            Vec::new(),
-            &preset,
-            None,
-            &[],
-            &cartes::polyvalent(),
-            false,
-        )
-        .unwrap();
+        let fil = derouler(&mut monde, Vec::new(), &preset, None, &[]).unwrap();
         assert_eq!(fil[0].appels[0].resultat, "Réponse de l'utilisateur : A");
         assert_eq!(monde.lancees, [r#"question Lequel ? ["A", "B"]"#]);
     }
@@ -1128,16 +1316,7 @@ mod tests {
             ..Faux::default()
         };
         let preset = Presets::default().presets.remove(0);
-        let fil = derouler(
-            &mut monde,
-            demande_de("fais"),
-            &preset,
-            None,
-            &[],
-            &cartes::polyvalent(),
-            false,
-        )
-        .unwrap();
+        let fil = derouler(&mut monde, demande_de("fais"), &preset, None, &[]).unwrap();
         let roles: Vec<Role> = fil.iter().map(|m| m.role).collect();
         assert_eq!(roles, [Role::User, Role::Assistant, Role::Resume]);
         assert_eq!(fil[2].contenu, "RESUME");
@@ -1165,16 +1344,7 @@ mod tests {
             ..Faux::default()
         };
         let preset = Presets::default().presets.remove(0);
-        derouler(
-            &mut monde,
-            Vec::new(),
-            &preset,
-            Some(&travail),
-            &[],
-            &cartes::polyvalent(),
-            false,
-        )
-        .unwrap()
+        derouler(&mut monde, Vec::new(), &preset, Some(&travail), &[]).unwrap()
     }
 
     #[test]
@@ -1192,26 +1362,9 @@ mod tests {
     }
 
     #[test]
-    fn les_outils_github_viennent_de_la_carte_et_pas_en_lecture() {
-        let publie = || appel("github_pr", r#"{"titre":"t","description":"d"}"#);
-        let github = crate::cartes::lister(&aria_coeur::Dossier::a(tempfile::tempdir().unwrap().path()))
-            .into_iter()
-            .find(|c| c.nom == "github")
-            .unwrap();
-        let (monde, _f, _t) = avec_la_carte(&github, false, publie());
-        assert_eq!(monde.lancees, ["github_pr"]);
-        // La carte d'office ne publie pas, et « Plan d'abord » non plus.
-        for (carte, plan) in [(&cartes::polyvalent(), false), (&github, true)] {
-            let (monde, fil, _t) = avec_la_carte(carte, plan, publie());
-            assert!(monde.lancees.is_empty() && fil[0].appels[0].resultat.contains("pas disponible"));
-        }
-    }
-
-    #[test]
     fn l_agent_n_ecrit_jamais_dans_git() {
-        let (_m, fil, temp) = avec_la_carte(
-            &cartes::polyvalent(),
-            false,
+        let (_m, fil, temp) = dans_un_dossier(
+            true,
             appel(
                 "ecrire_fichier",
                 r#"{"chemin":".Git/hooks/pre-commit","contenu":"x"}"#,
@@ -1229,16 +1382,7 @@ mod tests {
             ..Faux::default()
         };
         let preset = Presets::default().presets.remove(0);
-        let fil = derouler(
-            &mut monde,
-            Vec::new(),
-            &preset,
-            None,
-            &[],
-            &cartes::polyvalent(),
-            false,
-        )
-        .unwrap();
+        let fil = derouler(&mut monde, Vec::new(), &preset, None, &[]).unwrap();
         assert_eq!(fil.len(), 1);
         assert!(monde.demandes[0].get("tools").is_none());
     }

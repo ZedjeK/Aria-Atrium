@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Appel, Message } from '../api';
-import { dernierPlan, nomDossier, resumeAppel } from './agent';
+import { dernierPlan, nomDossier, resumeAppel, agentsAppeles, gesteEnCours, suivreAgent, type AgentEnCours } from './agent';
 
 const appel = (nom: string, args: object, extra: Partial<Appel> = {}): Appel => ({
   id: 'x',
@@ -62,5 +62,32 @@ describe('les gestes sur le web', () => {
 describe('nomDossier', () => {
   it('garde le dernier nom', () => {
     expect(nomDossier('C:\\Projets\\homelab\\')).toBe('homelab');
+  });
+});
+
+describe('les agents', () => {
+  it('ne montre que ceux appelés dans la conversation, avec leur rapport', () => {
+    const lance = {
+      ...appel('lancer_agent', { agent: 'relecteur', mission: 'relis' }),
+      resultat: "Rapport de l'agent relecteur :\nTout va bien.",
+      sous: [appel('lire_fichier', { chemin: 'a' })],
+    };
+    const [un] = agentsAppeles([{ role: 'assistant', contenu: '', date: 0, appels: [appel('lire_fichier', {}), lance] }]);
+    expect([un?.agent, un?.mission, un?.rapport, un?.gestes, un?.echec]).toEqual([
+      'relecteur',
+      'relis',
+      'Tout va bien.',
+      1,
+      false,
+    ]);
+  });
+
+  it('suit un agent de son départ à son rapport', () => {
+    const enCours: AgentEnCours[] = [];
+    suivreAgent(enCours, 'explorateur', '', '');
+    suivreAgent(enCours, 'explorateur', 'lire_fichier', 'a.py');
+    expect(enCours.map(gesteEnCours)).toEqual(['lit a.py']);
+    suivreAgent(enCours, 'explorateur', 'fini', '');
+    expect([enCours[0]?.fini, enCours[0]?.gestes]).toEqual([true, 1]);
   });
 });

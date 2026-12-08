@@ -9,11 +9,9 @@
     listerModifications,
     sourceArtefact,
     type Artefact,
-    type Carte,
     type Modification,
   } from '../api';
-  import { dernierPlan } from '../lib/agent';
-  import { AUTONOMIES } from '../lib/cartes.svelte';
+  import { agentsAppeles, dernierPlan, gesteEnCours } from '../lib/agent';
   import { chat } from '../lib/chat.svelte';
   import { linux } from '../lib/linux.svelte';
   import { modele } from '../lib/modele.svelte';
@@ -25,15 +23,17 @@
     identite: Identite | null;
     /** Le dossier de travail de la conversation affichée. */
     travail: string | null;
-    /** La carte d'agent de la conversation affichée. */
-    carte: Carte | null;
+    /** Les droits donnés au dossier de travail, et comment les changer. */
+    sansDemander: boolean;
+    livrer: boolean;
+    donner: (sansDemander: boolean, livrer: boolean) => void;
     /** La commande de vérification de la conversation, et comment la changer. */
     verification: string | null;
     verifierAvec: (commande: string | null) => void;
     signaler: (texte: string, erreur?: boolean) => void;
   }
 
-  let { identite, travail, carte, verification, verifierAvec, signaler }: Props = $props();
+  let { identite, travail, sansDemander, livrer, donner, verification, verifierAvec, signaler }: Props = $props();
 
   const onglets = [
     { id: 'environnement', titre: 'Environnement' },
@@ -47,6 +47,8 @@
   const montre = $derived(ici.find((a) => a.numero === vue.artefact) ?? ici.at(-1) ?? null);
   const enAttente = $derived(modele.charge ? [] : (moteurs.etat?.moteurs ?? []));
   const plan = $derived(dernierPlan(chat.messages));
+  const appeles = $derived(agentsAppeles(chat.messages));
+  const auTravail = $derived(chat.enCours?.id === chat.id ? chat.agents : []);
   let modifications = $state.raw<Modification[]>([]);
 
   $effect(() => {
@@ -117,16 +119,51 @@
           {/each}
         </dl>
       </Panneau>
-      {#if carte}
-        <Panneau titre="Agent">
-          <p>{carte.nom} : {AUTONOMIES[carte.autonomie].toLowerCase()}.</p>
-          <p>{carte.description}</p>
-        </Panneau>
-      {/if}
+      <Panneau titre="Agents">
+        {#if appeles.length === 0 && auTravail.length === 0}
+          <p>Aucun appelé dans cette conversation : le modèle les lance quand la demande s'y prête.</p>
+        {:else}
+          <ul>
+            {#each appeles as a (a.id)}
+              <li>
+                <details>
+                  <summary>{a.agent}{a.echec ? ' (échec)' : ''}, {a.gestes} geste(s)</summary>
+                  <p>{a.mission}</p>
+                </details>
+              </li>
+            {/each}
+            {#each auTravail as a, n (n)}
+              <li>{a.agent} : {gesteEnCours(a)}</li>
+            {/each}
+          </ul>
+        {/if}
+      </Panneau>
       <Panneau titre="Dossier de travail">
         {#if travail}
           <p class="code">{travail}</p>
-          <p>L'agent lit ce dossier librement ; ce qu'il peut y changer dépend de sa carte.</p>
+          <p>Le modèle et ses agents lisent ce dossier librement.</p>
+          <label class="droit">
+            <input
+              type="checkbox"
+              checked={sansDemander}
+              disabled={chat.enCours !== null}
+              onchange={(e) => donner(e.currentTarget.checked, livrer)}
+            />
+            Écrire sans demander
+          </label>
+          <p class="aide">Chaque écriture s'annule dans « Modifs ». Les commandes PowerShell demandent toujours.</p>
+          <label class="droit">
+            <input
+              type="checkbox"
+              checked={livrer}
+              disabled={chat.enCours !== null}
+              onchange={(e) => donner(sansDemander, e.currentTarget.checked)}
+            />
+            Livrer sur GitHub
+          </label>
+          <p class="aide">
+            L'agent livreur crée une branche, ouvre la demande de fusion et la fusionne si les vérifications réussissent.
+          </p>
           <p>Un <span class="code">MEMOIRE.md</span> à sa racine, s'il existe, est donné au modèle comme notes du projet.</p>
           <label class="verification">
             Vérification après écriture (commande PowerShell)
@@ -235,6 +272,17 @@
 
   .volet :global(.onglet span) {
     padding: 8px 9px 9px 7px;
+  }
+
+  .aide {
+    color: var(--texte-2);
+    font-size: 12px;
+  }
+
+  .droit {
+    display: flex;
+    align-items: center;
+    gap: 8px;
   }
 
   .verification {
