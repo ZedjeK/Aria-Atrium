@@ -41,6 +41,14 @@ pub enum Source {
         programme: &'static str,
         arguments: &'static [&'static str],
     },
+    /// Un programme que son éditeur a déjà installé sur le PC : rien n'est téléchargé.
+    Installe {
+        /// Le cherche depuis le dossier des données locales de l'utilisateur (`%LOCALAPPDATA%`).
+        chercher: fn(&Path) -> Option<PathBuf>,
+        arguments: &'static [&'static str],
+        /// Ce que l'utilisateur doit faire quand il n'est pas là.
+        absent: &'static str,
+    },
     /// Des sources Python prises par Git à un commit précis, lancées dans leur propre environnement fait par `uv`.
     Python {
         uv: Fichier,
@@ -76,6 +84,16 @@ pub struct Connecteur {
     /// Coupés d'office ; l'utilisateur peut les rouvrir dans la liste des outils.
     pub coupes: &'static [&'static str],
 }
+
+/// Les outils d'Unity donnés au modèle : sur les 199 de l'éditeur, une sélection pour lire et modifier la scène, les
+/// objets, les scripts et la console. Le reste (réglages du projet, compilation, paquets, profileur, menus, fermeture
+/// de l'éditeur) pèserait 34 000 jetons et ne se justifie pas ici ; `--tools` accepte `*`.
+const OUTILS_UNITY: &str = "editor_status,editor_search,editor_save_all,editor_playmode_start,editor_playmode_stop,\
+    editor_playmode_pause,console_get,console_status,console_clear,gameobject_*,component_*,scene_create,\
+    scene_get_hierarchy,scene_list_open,scene_open,scene_save,scene_set_active,asset_find,asset_read_text,\
+    asset_write_text,asset_create_folder,material_get_properties,material_set_properties,script_create,script_attach,\
+    script_recompile,script_recompile_status,script_eval,capture_scene_view,capture_game_view,test_list,test_run,\
+    test_status,prefab_create,prefab_instantiate,package_list";
 
 pub const CATALOGUE: &[Connecteur] = &[
     Connecteur {
@@ -148,7 +166,47 @@ pub const CATALOGUE: &[Connecteur] = &[
             "get_blendfile_summary_usage_guess_for_cli",
         ],
     },
+    Connecteur {
+        id: "unity",
+        nom: "Unity",
+        editeur: "Unity (officiel)",
+        resume: "Unity : lire et modifier le projet ouvert dans l'éditeur (scènes, objets, composants, matériaux, \
+                 scripts C#), lire la console, lancer le jeu et les tests, capturer la vue.",
+        quoi: "Agir dans l'éditeur Unity ouvert : lire la scène, créer et modifier des objets, des composants et des \
+               scripts, lancer le jeu. Un de ses outils exécute du C# avec tes droits : lis-le avant d'accepter.",
+        prerequis: "L'outil en ligne de commande d'Unity (Unity Hub 4 l'installe), ton compte connecté (`unity auth \
+                    login`), et un projet Unity 6 ouvert dans l'éditeur avec son paquet Pipeline (`unity pipeline \
+                    install`).",
+        version: "1.0",
+        source: Source::Installe {
+            chercher: unity_installe,
+            arguments: &["--no-banner", "mcp", "--tools", OUTILS_UNITY],
+            absent: "L'outil en ligne de commande d'Unity est introuvable : installe ou mets à jour Unity Hub, qui \
+                     l'installe, ou lance « winget install Unity.CLI ».",
+        },
+        jeton: None,
+        coupes: &[],
+    },
 ];
+
+/// L'outil d'Unity, là où Unity Hub ou son script d'installation le range sous `locale` (`%LOCALAPPDATA%`). Le
+/// paquet du Hub y a son propre dossier : Windows y redirige ce que l'outil y écrit.
+fn unity_installe(locale: &Path) -> Option<PathBuf> {
+    let programme =
+        |base: PathBuf| Some(base.join("Unity").join("bin").join("unity.exe")).filter(|p| p.is_file());
+    if let Some(trouve) = programme(locale.to_path_buf()) {
+        return Some(trouve);
+    }
+    fs::read_dir(locale.join("Packages"))
+        .ok()?
+        .flatten()
+        .filter(|e| {
+            e.file_name()
+                .to_string_lossy()
+                .starts_with("UnityTechnologies.UnityHub_")
+        })
+        .find_map(|e| programme(e.path().join("LocalCache").join("Local")))
+}
 
 pub fn trouver(id: &str) -> Result<&'static Connecteur, String> {
     CATALOGUE
@@ -159,6 +217,7 @@ pub fn trouver(id: &str) -> Result<&'static Connecteur, String> {
 
 pub fn telechargements(connecteur: &Connecteur) -> Vec<Telechargement> {
     match &connecteur.source {
+        Source::Installe { .. } => Vec::new(),
         Source::Archive { archive, .. } => vec![Telechargement {
             quoi: "Le serveur, empreinte vérifiée",
             adresse: archive.adresse,
@@ -395,6 +454,18 @@ pub fn installer(
             depuis_archive(&vers, archive, programme, &mut avancer, &annulee)?,
             arguments.iter().map(|a| (*a).to_owned()).collect(),
         ),
+        Source::Installe {
+            chercher,
+            arguments,
+            absent,
+        } => {
+            let locale = std::env::var_os("LOCALAPPDATA").map(PathBuf::from);
+            let programme = locale
+                .as_deref()
+                .and_then(chercher)
+                .ok_or_else(|| (*absent).to_owned())?;
+            (programme, arguments.iter().map(|a| (*a).to_owned()).collect())
+        }
         Source::Python {
             uv,
             depot,
@@ -453,6 +524,11 @@ mod tests {
                         c.id
                     );
                 }
+                Source::Installe {
+                    arguments, absent, ..
+                } => {
+                    assert!(arguments.contains(&"mcp") && !absent.is_empty(), "{}", c.id);
+                }
                 Source::Python {
                     uv,
                     depot,
@@ -475,6 +551,54 @@ mod tests {
             .filter(|l| l.contains("==") && !l.starts_with(' '))
             .count();
         assert!(paquets > 20 && BIBLIOTHEQUES.matches("--hash=sha256:").count() >= paquets);
+    }
+
+    #[test]
+    fn l_outil_d_unity_se_trouve_ou_le_hub_et_le_script_le_rangent() {
+        let temp = tempfile::tempdir().unwrap();
+        assert!(unity_installe(temp.path()).is_none());
+        let hub = temp
+            .path()
+            .join("Packages")
+            .join("UnityTechnologies.UnityHub_abc")
+            .join("LocalCache")
+            .join("Local")
+            .join("Unity")
+            .join("bin");
+        fs::create_dir_all(&hub).unwrap();
+        fs::write(hub.join("unity.exe"), "").unwrap();
+        // Le dossier d'un autre paquet ne compte pas.
+        let autre = temp
+            .path()
+            .join("Packages")
+            .join("Autre_xyz")
+            .join("LocalCache")
+            .join("Local");
+        fs::create_dir_all(autre.join("Unity").join("bin")).unwrap();
+        assert_eq!(unity_installe(temp.path()), Some(hub.join("unity.exe")));
+        let direct = temp.path().join("Unity").join("bin");
+        fs::create_dir_all(&direct).unwrap();
+        fs::write(direct.join("unity.exe"), "").unwrap();
+        assert_eq!(unity_installe(temp.path()), Some(direct.join("unity.exe")));
+    }
+
+    #[test]
+    fn la_selection_d_outils_d_unity_est_une_liste_sans_blanc() {
+        assert!(
+            OUTILS_UNITY
+                .split(',')
+                .all(|o| !o.is_empty() && !o.contains(char::is_whitespace))
+        );
+        // Ni la fermeture de l'éditeur, ni un menu au choix, ni la suppression d'un fichier, ni un paquet à ajouter.
+        for dangereux in [
+            "editor_quit",
+            "editor_invoke_menu",
+            "asset_delete",
+            "package_add",
+            "build_run",
+        ] {
+            assert!(!OUTILS_UNITY.split(',').any(|o| o == dangereux), "{dangereux}");
+        }
     }
 
     fn github(dossier: &Dossier, jeton: &str) -> Result<(), String> {
@@ -545,6 +669,21 @@ mod tests {
             connexion.images.iter().map(Vec::len).collect::<Vec<_>>()
         );
         assert!(!connexion.images.is_empty());
+    }
+
+    /// L'éditeur Unity ouvert sur un projet avec le paquet Pipeline : le vrai connecteur, ajouté par l'appli, offre sa
+    /// sélection d'outils.
+    #[test]
+    #[ignore = "demande l'éditeur Unity ouvert sur un projet avec Pipeline"]
+    fn le_connecteur_unity_s_ajoute_et_repond() {
+        let temp = tempfile::tempdir().unwrap();
+        let dossier = Dossier::a(temp.path());
+        installer(&dossier, "unity", "", |_, _| {}, || false).unwrap();
+        let offerts = offerts(&dossier, "unity");
+        assert!(offerts.iter().any(|n| n == "scene_get_hierarchy"));
+        assert!(offerts.len() < 80, "{}", offerts.len());
+        super::super::retirer(&dossier, "unity").unwrap();
+        assert!(!racine(&dossier).exists());
     }
 
     #[test]

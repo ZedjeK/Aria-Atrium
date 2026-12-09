@@ -250,6 +250,14 @@ modèle. Les serveurs distants ne sont pas encore pris en charge.
     et un environnement Python à part avec des bibliothèques à empreintes (`mcp/blender/bibliotheques.txt`, paquets
     prêts seulement). Demande Git, Python 3.10 à 3.13 et le module « MCP » dans Blender 5.1 ou plus. Les outils qui
     lancent un autre Blender sont éteints. `execute_blender_code` exécute tout Python : il reste sur « Demander ».
+  - **Unity** (officiel) : Pilote ne télécharge rien. Il lance l'outil `unity` que Unity Hub 4 installe (ou `winget
+    install Unity.CLI`), cherché dans `%LOCALAPPDATA%`, avec `mcp --tools <sélection>` : il parle à l'éditeur ouvert,
+    sur `127.0.0.1`, par le paquet Pipeline du projet. Sur 199 outils (environ 34 000 jetons), 52 sont offerts (environ
+    8 600) : scène, objets, composants, matériaux, scripts, console, jeu, tests, captures. Les réglages du projet, les
+    paquets, les menus, la compilation et la fermeture de l'éditeur ne le sont pas. `script_eval` exécute du C# avec
+    les droits de l'utilisateur : il reste sur « Demander ». Demande un compte Unity connecté, une licence active et
+    un projet Unity 6 avec Pipeline, ouvert dans l'éditeur ; les conditions et la licence sont acceptées par
+    l'utilisateur, jamais par l'appli.
 - **Images** : jusqu'à deux images rendues par un outil (10 Mo au plus, reconnues à leurs octets) sont gardées avec la
   conversation et montrées à un modèle qui voit, dans un message à part.
 - **À la demande** : au-delà de 8 000 caractères de descriptions, le modèle ne reçoit que la liste des connecteurs et
@@ -419,6 +427,7 @@ La 0.27 range tout dans le même dossier, `%USERPROFILE%\.Aria-Pilote`, code com
 | Les sites ouverts dans le navigateur piloté | Agir sur une page à la demande de l'utilisateur | Après accord par site |
 | `github.com` et son serveur de fichiers | Télécharger un connecteur du catalogue | Sur « Télécharger et ajouter » |
 | `projects.blender.org` (par Git), `github.com` (`uv`), `pypi.org` et ses serveurs de fichiers | Installer le connecteur Blender | Sur « Télécharger et ajouter » |
+| `127.0.0.1`, par l'outil d'Unity | Parler à l'éditeur Unity ouvert ; les échanges propres de cet outil avec Unity (compte, `unity analytics`) sont hors du contrôle de Pilote | À chaque appel accepté |
 | `api.github.com`, par le connecteur GitHub et avec son jeton | Ce que les outils du connecteur demandent | À chaque appel accepté |
 | Ce que fait chaque extension | Un serveur MCP est un programme à part : il se connecte où il veut | Quand tu l'as activé ; chaque appel d'outil selon son réglage |
 

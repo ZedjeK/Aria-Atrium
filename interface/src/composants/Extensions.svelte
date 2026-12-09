@@ -233,8 +233,11 @@
   {@const c = choisi}
   <Dialogue titre={`Ajouter ${c.nom}`} fermer={fermerAjout}>
     <ASavoir>{c.quoi}</ASavoir>
-    <Panneau titre="Ce qui sera téléchargé" accentue>
-      <p>{c.editeur}, version {c.version}.</p>
+    <Panneau titre={c.telechargements.length === 0 ? 'Ce qui sera lancé' : 'Ce qui sera téléchargé'} accentue>
+      <p>{c.editeur}.</p>
+      {#if c.telechargements.length === 0}
+        <p>Rien n'est téléchargé : Pilote utilise l'outil déjà installé sur ton PC.</p>
+      {/if}
       {#each c.telechargements as t (t.adresse)}
         <p>{t.quoi} : {t.exacte ? '' : 'environ '}{octetsLisibles(t.taille)}</p>
         <p class="code discret">{t.adresse}</p>
@@ -254,7 +257,7 @@
     {#snippet pied()}
       <Bouton genre="discret" onclick={fermerAjout}>Annuler</Bouton>
       <Bouton genre="principal" desactive={c.aideJeton !== null && !jeton.trim()} onclick={() => installer(c)}>
-        Télécharger et ajouter
+        {c.telechargements.length === 0 ? 'Ajouter' : 'Télécharger et ajouter'}
       </Bouton>
     {/snippet}
   </Dialogue>
