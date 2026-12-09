@@ -1,12 +1,13 @@
 <!--
   La fenêtre d'Aria Atrium : le socle (Fenetre) apporte le menu latéral, le décor, la barre de titre, le bandeau
-  de mise à jour, le Journal et les Paramètres ; l'appli donne son logo, ses pages, ses pastilles d'état et le motif
-  de son fond animé.
+  de mise à jour, le Journal et les Paramètres ; l'appli donne son logo, ses pages, ses pastilles d'état, le motif
+  de son fond animé et la liste de ses conversations, qui vit dans le menu latéral.
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import { Fenetre, type Famille, type Pastille } from 'aria-interface';
   import logo from './logo.svg';
+  import MenuConversations from './composants/MenuConversations.svelte';
   import { abreger } from './lib/abreger';
   import { motifCaps } from './lib/caps';
   import { auLancement as linuxAuLancement } from './lib/linux.svelte';
@@ -22,7 +23,7 @@
     {
       titre: 'Travail',
       pages: [
-        { id: 'conversations', titre: 'Conversations', large: true },
+        { id: 'conversations', titre: 'Conversations', pleine: true },
         { id: 'competences', titre: 'Compétences' },
         { id: 'artefacts', titre: 'Artefacts' },
         { id: 'reglages', titre: 'Réglages' },
@@ -46,6 +47,9 @@
 </script>
 
 <Fenetre {logo} {familles} {pastilles} motif={motifCaps}>
+  {#snippet menu(_page, outils)}
+    <MenuConversations {outils} />
+  {/snippet}
   {#snippet contenu(page, outils)}
     {#if page === 'conversations'}
       <Conversations identite={outils.identite} signaler={outils.signaler} />

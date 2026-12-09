@@ -45,6 +45,8 @@ sont dans `docs/releases/`.
 - Livraison GitHub : branche, commit, demande de fusion, vérifications et fusion, avec les règles imposées par l'appli.
 - Supprimer une conversation (copie gardée), créer et gérer des sections, ranger en glissant.
 - Menu allégé : modèles, moteurs et Linux isolé sont dans « Réglages ».
+- Les conversations sont dans le menu latéral, sur toutes les pages : un clic ouvre la conversation d'où que tu sois.
+  La liste a une largeur fixe, et la conversation prend toute la place qui reste.
 - Une fiche par modèle : contexte, réponses et options de llama.cpp commentées. Elle remplace les presets.
 - Supprimer un modèle : ses fichiers partent à la Corbeille de Windows.
 - Extensions : serveurs MCP locaux, jetons chiffrés, accord par outil.
@@ -66,7 +68,7 @@ sont dans `docs/releases/`.
 - Une compétence importée de plus de 12 000 caractères n'est plus coupée : la limite passe à 24 000, et
   l'enregistrement refuse au-delà en le disant.
 - Reprise de la 0.27 au premier lancement : conversations, presets, modèle par défaut, contexte par modèle.
-- La page « Conversations » prend toute la fenêtre ; liste et panneau droit redimensionnables.
+- La page « Conversations » prend toute la fenêtre ; le panneau droit est redimensionnable.
 - Copier une réponse ou un bloc de code, régénérer, corriger la dernière question, changer de modèle sous la saisie.
 - Ranger les modèles de la 0.27 dans le dossier commun, sur accord ; la 0.27 les retrouve.
 - Retirer les anciennes versions des moteurs, sur accord.

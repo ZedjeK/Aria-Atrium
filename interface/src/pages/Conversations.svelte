@@ -1,33 +1,20 @@
 <!--
-  La page de travail : la liste des conversations, la conversation, le panneau droit.
+  La page de travail : la conversation et le panneau droit. La liste des conversations est dans le menu latéral.
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import { Bouton, Panneau, choisirDossier, choisirFichiers, ecouterFichiers, messageErreur, type Identite } from 'aria-interface';
-  import {
-    changerSection,
-    choisirDossierTravail,
-    classerConversation,
-    creerConversation,
-    listerConversations,
-    listerSections,
-    supprimerConversation,
-    retirerDossierTravail,
-    type Changement,
-    type ChangementSection,
-    type Conversation,
-  } from '../api';
+  import { choisirDossierTravail, retirerDossierTravail, type Changement } from '../api';
   import Fil from '../composants/Fil.svelte';
-  import ListeConversations from '../composants/ListeConversations.svelte';
   import Poignee from '../composants/Poignee.svelte';
   import VoletDroit from '../composants/VoletDroit.svelte';
   import { abreger } from '../lib/abreger';
   import { nomDossier } from '../lib/agent';
   import { annulerCorrection, arreter, chat, envoyer, joindre, ouvrir } from '../lib/chat.svelte';
-  import { aMontrer } from '../lib/classement';
   import { propositions } from '../lib/competences';
   import { chargerCompetences, competences } from '../lib/competences.svelte';
-  import { LISTE, POIGNEE, VOLET, ajuster, borner, retenir } from '../lib/largeurs';
+  import { classer, conversations, nouvelle, relireListe } from '../lib/conversations.svelte';
+  import { POIGNEE, VOLET, ajuster, borner, retenir } from '../lib/largeurs';
   import { charger, lireListe, modele, relire } from '../lib/modele.svelte';
   import { vue } from '../lib/vue.svelte';
 
@@ -41,23 +28,19 @@
   /** Sous cette largeur de page, le panneau droit se pose par-dessus la conversation. */
   const LARGEUR_ETROITE = 920;
 
-  let conversations = $state.raw<Conversation[]>([]);
-  let sectionsCreees = $state.raw<string[]>([]);
   let largeur = $state(0);
 
-  const courante = $derived(aMontrer(conversations, vue.choisie));
+  const courante = $derived(conversations.courante);
   const etroit = $derived(largeur > 0 && largeur < LARGEUR_ETROITE);
   const volet = $derived(etroit ? vue.voletEtroit : vue.voletLarge);
 
-  const affichees = $derived(ajuster(vue.liste, volet && !etroit ? vue.volet : null, largeur));
-  const colonnes = $derived(
-    `${affichees.liste}px ${POIGNEE}px minmax(0, 1fr)` +
-      (affichees.volet === null ? '' : ` ${POIGNEE}px ${affichees.volet}px`),
-  );
+  /** La largeur du panneau droit quand il pousse la conversation ; `null` s'il est replié ou posé par-dessus. */
+  const largeurVolet = $derived(ajuster(volet && !etroit ? vue.volet : null, largeur));
+  const colonnes = $derived(`minmax(0, 1fr)${largeurVolet === null ? '' : ` ${POIGNEE}px ${largeurVolet}px`}`);
 
-  function regler(cote: 'liste' | 'volet', valeur: number) {
-    vue[cote] = borner(valeur, cote === 'liste' ? LISTE : VOLET);
-    retenir(`largeur-${cote}`, vue[cote], localStorage);
+  function regler(valeur: number) {
+    vue.volet = borner(valeur, VOLET);
+    retenir('largeur-volet', vue.volet, localStorage);
   }
 
   const pret = $derived(modele.charge?.pret === true);
@@ -75,35 +58,27 @@
   async function demander() {
     const texte = chat.saisie.trim();
     if ((!texte && chat.joints.length === 0) || !pret || chat.enCours !== null) return;
-    if (!courante) await nouvelle();
+    if (!courante) await nouvelle(signaler);
     if (!courante) return;
     const correction = chat.correction;
     chat.saisie = '';
     chat.correction = false;
     const envoi = envoyer(courante.id, texte, correction ? 'corriger' : 'nouveau');
     // Le titre est posé avant la réponse : la liste est relue sans attendre la fin.
-    setTimeout(() => void relireListe(), 300);
+    setTimeout(() => void relireListe(signaler), 300);
     if (!(await envoi) && chat.saisie === '') {
       chat.saisie = texte;
       chat.correction = correction;
     }
-    await relireListe();
-  }
-
-  async function relireListe() {
-    try {
-      conversations = await listerConversations();
-    } catch (e) {
-      signaler(messageErreur(e), true);
-    }
+    await relireListe(signaler);
   }
 
   async function choisirTravail() {
     try {
       const chemin = await choisirDossier("Choisir le dossier de travail de l'agent");
       if (chemin === null) return;
-      if (!courante) await nouvelle();
-      if (courante) conversations = await choisirDossierTravail(courante.id, chemin);
+      if (!courante) await nouvelle(signaler);
+      if (courante) conversations.liste = await choisirDossierTravail(courante.id, chemin);
     } catch (e) {
       signaler(messageErreur(e), true);
     }
@@ -120,7 +95,7 @@
   async function retirerTravail() {
     if (!courante) return;
     try {
-      conversations = await retirerDossierTravail(courante.id);
+      conversations.liste = await retirerDossierTravail(courante.id);
     } catch (e) {
       signaler(messageErreur(e), true);
     }
@@ -150,74 +125,16 @@
     chargerCompetences().catch((e: unknown) => signaler(messageErreur(e), true));
     void relire();
     if (modele.liste.length === 0) void lireListe();
-    listerConversations()
-      .then(async (lues) => {
-        conversations = lues;
-        sectionsCreees = await listerSections();
-      })
-      .catch((e: unknown) => signaler(messageErreur(e), true));
     return () => void depot.then((arreter) => arreter());
   });
 
-  async function nouvelle() {
-    try {
-      const creee = await creerConversation();
-      conversations = [...conversations, creee];
-      vue.choisie = creee.id;
-      vue.recherche = '';
-      vue.replies['sans'] = false;
-    } catch (e) {
-      signaler(messageErreur(e), true);
-    }
-  }
-
-  async function gererSection(changement: ChangementSection) {
-    try {
-      sectionsCreees = await changerSection(changement);
-      await relireListe();
-    } catch (e) {
-      signaler(messageErreur(e), true);
-    }
-  }
-
-  async function supprimer(id: number) {
-    try {
-      conversations = await supprimerConversation(id);
-      if (vue.choisie === id) vue.choisie = null;
-    } catch (e) {
-      signaler(messageErreur(e), true);
-    }
-  }
-
-  async function classer(id: number, changement: Changement) {
-    // La conversation affichée le reste, même si ce geste la change de place dans la liste.
-    vue.choisie = courante?.id ?? null;
-    try {
-      conversations = await classerConversation(id, changement);
-    } catch (e) {
-      signaler(messageErreur(e), true);
-    }
+  /** Un réglage de la conversation affichée : l'erreur, s'il y en a une, va à la ligne d'état. */
+  function reclasser(id: number, changement: Changement) {
+    void classer(signaler, id, changement);
   }
 </script>
 
 <div class="travail" class:etroit style:grid-template-columns={colonnes} bind:clientWidth={largeur}>
-  <ListeConversations
-    {conversations}
-    choisie={courante?.id ?? null}
-    {nouvelle}
-    {classer}
-    creees={sectionsCreees}
-    gererSection={(c) => void gererSection(c)}
-    supprimer={(id) => void supprimer(id)}
-  />
-  <Poignee
-    nom="de la liste"
-    sens={1}
-    valeur={affichees.liste}
-    changer={(v) => regler('liste', v)}
-    remettre={() => regler('liste', LISTE.defaut)}
-  />
-
   <section class="conversation" aria-label="Conversation">
     <header>
       <h1 title={courante?.titre}>{courante?.titre ?? 'Conversations'}</h1>
@@ -322,14 +239,8 @@
   </section>
 
   {#if volet}
-    {#if affichees.volet !== null}
-      <Poignee
-        nom="du panneau"
-        sens={-1}
-        valeur={affichees.volet}
-        changer={(v) => regler('volet', v)}
-        remettre={() => regler('volet', VOLET.defaut)}
-      />
+    {#if largeurVolet !== null}
+      <Poignee nom="du panneau" sens={-1} valeur={largeurVolet} changer={regler} remettre={() => regler(VOLET.defaut)} />
     {/if}
     <div class="a-droite">
       <VoletDroit
@@ -338,12 +249,12 @@
         sansDemander={courante?.sansDemander ?? false}
         livrer={courante?.livrer ?? false}
         donner={(sansDemander, livrer) => {
-          if (courante) void classer(courante.id, { action: 'droits', sansDemander, livrer });
+          if (courante) reclasser(courante.id, { action: 'droits', sansDemander, livrer });
         }}
         travail={courante?.dossier ?? null}
         verification={courante?.verification ?? null}
         verifierAvec={(commande) => {
-          if (courante) void classer(courante.id, { action: 'verification', commande });
+          if (courante) reclasser(courante.id, { action: 'verification', commande });
         }}
       />
     </div>
@@ -351,9 +262,8 @@
 </div>
 
 <style>
-  /* La page de travail prend toute la fenêtre, au-delà des 1760 px d'une page large du socle (docs\FICHE.md). */
-  :global(main .page.large:has(> .travail)) {
-    max-width: none;
+  /* La page de travail prend toute la zone (page « pleine » du socle), avec des marges plus serrées que les autres. */
+  :global(main .page.pleine:has(> .travail)) {
     padding: 10px 14px 6px;
   }
 
