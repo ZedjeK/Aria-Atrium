@@ -1,6 +1,6 @@
 """Une recherche web avec SearXNG, sans serveur ni port ouvert : l'appli SearXNG est interrogée dans ce processus.
 
-Lancé par Aria Pilote dans le Linux isolé : `python -I -c <ce script> <requête> <langue> <nombre>`.
+Lancé par Aria Atrium dans le Linux isolé : `python -I -c <ce script> <requête> <langue> <nombre>`.
 """
 
 import logging

@@ -11,7 +11,7 @@ use std::time::Duration;
 const ENTETE_MAX: usize = 32 * 1024;
 const CONNEXION: Duration = Duration::from_secs(15);
 const REFUS: &str = "HTTP/1.1 403 Forbidden\r\nContent-Type: text/plain; charset=utf-8\r\nConnection: close\r\n\r\n\
-    Adresse refusée par Aria Pilote : réseau local. Ajoute-la dans « Réglages », onglet « Agent », si tu y tiens.";
+    Adresse refusée par Aria Atrium : réseau local. Ajoute-la dans « Réglages », onglet « Agent », si tu y tiens.";
 
 /// Les adresses locales permises, « hôte » ou « hôte:port », en minuscules.
 pub type Exceptions = Arc<RwLock<Vec<String>>>;

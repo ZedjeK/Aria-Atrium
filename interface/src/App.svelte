@@ -1,5 +1,5 @@
 <!--
-  La fenêtre d'Aria Pilote : le socle (Fenetre) apporte le menu latéral, le décor, la barre de titre, le bandeau
+  La fenêtre d'Aria Atrium : le socle (Fenetre) apporte le menu latéral, le décor, la barre de titre, le bandeau
   de mise à jour, le Journal et les Paramètres ; l'appli donne son logo, ses pages, ses pastilles d'état et le motif
   de son fond animé.
 -->

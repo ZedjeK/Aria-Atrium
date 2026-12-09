@@ -186,8 +186,8 @@
 {#if anciens.length > 0}
   <Panneau titre="Modèles encore dans la 0.27">
     <p>
-      {anciens.length} modèle(s), {octetsLisibles(anciens.reduce((total, m) => total + m.taille, 0))}, sont dans le dossier
-      de données de Pilote : désinstaller en effaçant les données les emporterait.
+      {anciens.length} modèle(s), {octetsLisibles(anciens.reduce((total, m) => total + m.taille, 0))}, sont encore dans le
+      dossier de la 0.27 (<code>.Aria-Pilote</code>) : les ranger ici les garde, même si tu supprimes un jour ce dossier.
     </p>
     <div class="actions">
       <Bouton desactive={occupe} onclick={() => (confirmer = true)}>Ranger dans le dossier commun</Bouton>

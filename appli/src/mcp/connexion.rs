@@ -106,7 +106,7 @@ fn ecouter(sortie: impl Read + Send + 'static) -> Receiver<Value> {
 }
 
 fn client() -> Value {
-    json!({ "name": "Aria Pilote", "version": env!("CARGO_PKG_VERSION") })
+    json!({ "name": "Aria Atrium", "version": env!("CARGO_PKG_VERSION") })
 }
 
 impl Connexion {
@@ -153,11 +153,11 @@ impl Connexion {
                 if sait {
                     Ok(())
                 } else {
-                    Err("ce serveur ne parle aucune version du protocole que Pilote connaît".to_owned())
+                    Err("ce serveur ne parle aucune version du protocole qu'Atrium connaît".to_owned())
                 }
             }
             Err(Echec::Refus(erreur)) if erreur.get("code") == Some(&json!(VERSION_REFUSEE)) => {
-                Err("ce serveur ne parle aucune version du protocole que Pilote connaît".to_owned())
+                Err("ce serveur ne parle aucune version du protocole qu'Atrium connaît".to_owned())
             }
             Err(Echec::Mort) => Err(Echec::Mort.dit()),
             // Toute autre réponse, ou aucune : un serveur d'avant.
@@ -309,7 +309,7 @@ impl Connexion {
             .map_err(|e| e.dit())?;
         if resultat.get("resultType") == Some(&json!("input_required")) {
             return Err(
-                "cet outil demande une saisie en cours de route, ce que Pilote ne gère pas".to_owned(),
+                "cet outil demande une saisie en cours de route, ce qu'Atrium ne gère pas".to_owned(),
             );
         }
         let texte = en_texte(&resultat);

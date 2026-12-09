@@ -132,7 +132,7 @@
           />
           Active
         </label>
-        <span>{c.livree ? 'Livrée avec Pilote' : 'À toi'}</span>
+        <span>{c.livree ? 'Livrée avec Atrium' : 'À toi'}</span>
         <Bouton petit genre="discret" onclick={() => modifier(c)}>Modifier</Bouton>
       </div>
     </Panneau>

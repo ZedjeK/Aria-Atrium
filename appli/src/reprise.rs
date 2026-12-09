@@ -1,6 +1,6 @@
-//! La reprise de la 0.27 (docs\FICHE.md). La 0.27 range tout dans le même dossier que cette version : le socle copie
-//! d'abord son `data\`, on y ajoute `config.json`, et tout se lit depuis cette copie. Les fichiers de la 0.27 ne sont
-//! jamais modifiés.
+//! La reprise de la 0.27 (docs\FICHE.md). La 0.27 (Aria Pilote) range tout dans `%USERPROFILE%\.Aria-Pilote`, un
+//! dossier qui n'est plus celui de l'appli : le socle copie d'abord son `data\`, on y ajoute `config.json`, et tout se
+//! lit depuis cette copie. Les fichiers de la 0.27 ne sont jamais modifiés.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -17,12 +17,21 @@ use crate::messages::{self, Message, Role};
 use crate::presets::{self, Preset, Presets};
 use crate::{conversations, modeles};
 
+/// Le nom du dossier de données de la 0.27 : l'appli s'appelait Aria Pilote, et celui d'aujourd'hui porte son nom actuel.
+pub const ANCIEN_DOSSIER: &str = ".Aria-Pilote";
+
+/// Le dossier de la 0.27, dans le dossier de l'utilisateur : ses données, ses modèles et son `config.json`.
+pub fn ancien_dossier(profil: &Path) -> PathBuf {
+    profil.join(ANCIEN_DOSSIER)
+}
+
 /// `copie` est la copie de `data\` faite par le socle ; `profil`, le dossier de l'utilisateur.
 pub fn reprendre(copie: &Path, dossier: &Dossier, profil: &Path, bilan: &mut Bilan) {
-    let config = lire_config(copie, dossier, bilan);
+    let ancien = ancien_dossier(profil);
+    let config = lire_config(copie, &ancien, bilan);
     reprendre_conversations(copie, dossier, bilan);
     reprendre_presets(copie, dossier, &config, bilan);
-    reprendre_modeles(dossier, profil, &config, bilan);
+    reprendre_modeles(dossier, &ancien, profil, &config, bilan);
     signaler_le_reste(copie, &config, bilan);
 }
 
@@ -30,9 +39,9 @@ fn lire_json(chemin: &Path) -> Option<Value> {
     serde_json::from_str(&fs::read_to_string(chemin).ok()?).ok()
 }
 
-/// `config.json` est à côté de `data\` : il rejoint la copie avant d'être lu.
-fn lire_config(copie: &Path, dossier: &Dossier, bilan: &mut Bilan) -> Value {
-    let original = dossier.racine().join("config.json");
+/// `config.json` est à côté de `data\`, dans le dossier de la 0.27 : il rejoint la copie avant d'être lu.
+fn lire_config(copie: &Path, ancien: &Path, bilan: &mut Bilan) -> Value {
+    let original = ancien.join("config.json");
     if !original.is_file() {
         return Value::Null;
     }
@@ -227,21 +236,18 @@ fn cles(dossiers: &[PathBuf]) -> BTreeMap<String, PathBuf> {
     trouvees
 }
 
-fn reprendre_modeles(dossier: &Dossier, profil: &Path, config: &Value, bilan: &mut Bilan) {
+fn reprendre_modeles(dossier: &Dossier, ancien: &Path, profil: &Path, config: &Value, bilan: &mut Bilan) {
     let declares: Vec<PathBuf> = config
         .get("model_dirs")
         .and_then(Value::as_array)
         .into_iter()
         .flatten()
         .filter_map(Value::as_str)
-        .map(|v| resoudre(v, dossier.racine(), profil))
+        .map(|v| resoudre(v, ancien, profil))
         .filter(|d| d.is_dir())
         .collect();
     // Les deux dossiers d'origine sont déjà cherchés par l'appli.
-    let connus = [
-        dossier.racine().join("models"),
-        profil.join(".lmstudio").join("models"),
-    ];
+    let connus = [ancien.join("models"), profil.join(".lmstudio").join("models")];
     let mut ajoutes = 0;
     for autre in declares.iter().filter(|d| !connus.contains(d)) {
         if modeles::ajouter_dossier(dossier, &autre.display().to_string()).is_ok() {
@@ -331,8 +337,8 @@ mod tests {
     #[test]
     fn une_installation_0_27_est_reprise_sans_etre_modifiee() {
         let temp = tempfile::tempdir().unwrap();
-        let dossier = Dossier::a(temp.path().join(".Aria-Pilote"));
-        let racine = dossier.racine();
+        let dossier = Dossier::a(temp.path().join(".Aria-Atrium"));
+        let racine = ancien_dossier(temp.path());
         let modele = racine.join("models").join("auteur").join("M.gguf");
         poser(&modele, "x");
         let config = format!(

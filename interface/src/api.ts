@@ -271,7 +271,7 @@ export interface EtatLinux {
   installee: boolean;
   majAuLancement: boolean;
   emplacement: string;
-  /** « ancienne » : installée par une autre version de Pilote, à refaire. */
+  /** « ancienne » : installée par une autre version d'Atrium, à refaire. */
   recherche: 'absente' | 'ancienne' | 'prete';
   proposerRecherche: boolean;
 }
@@ -385,7 +385,7 @@ export interface Depot {
   telechargements: number;
   aimes: number;
   licence: string | null;
-  /** Il faut un compte : Pilote ne le télécharge pas. */
+  /** Il faut un compte : Atrium ne le télécharge pas. */
   restreint: boolean;
   modifie: string;
 }

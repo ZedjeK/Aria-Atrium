@@ -1,4 +1,4 @@
-# Espace de travail Rust d'Aria Pilote : l'appli Windows (appli\), posée sur le socle partagé (crate aria-coeur).
+# Espace de travail Rust d'Aria Atrium : l'appli Windows (appli\), posée sur le socle partagé (crate aria-coeur).
 #
 # La version de l'appli vit ici, dans [workspace.package], et nulle part ailleurs : tools\version.ps1 la lit, Tauri
 # la reprend pour l'exe, et le tag vX.Y.Z doit lui correspondre.

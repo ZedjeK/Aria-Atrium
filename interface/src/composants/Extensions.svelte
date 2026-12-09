@@ -236,7 +236,7 @@
     <Panneau titre={c.telechargements.length === 0 ? 'Ce qui sera lancé' : 'Ce qui sera téléchargé'} accentue>
       <p>{c.editeur}.</p>
       {#if c.telechargements.length === 0}
-        <p>Rien n'est téléchargé : Pilote utilise l'outil déjà installé sur ton PC.</p>
+        <p>Rien n'est téléchargé : Atrium utilise l'outil déjà installé sur ton PC.</p>
       {/if}
       {#each c.telechargements as t (t.adresse)}
         <p>{t.quoi} : {t.exacte ? '' : 'environ '}{octetsLisibles(t.taille)}</p>
@@ -268,7 +268,7 @@
   <Dialogue titre={`Retirer ${nom}`} fermer={() => (aRetirer = null)}>
     <Panneau titre="Ce qui sera supprimé" accentue>
       <p>
-        Ce serveur de ta liste et ses variables chiffrées. Un programme que Pilote a téléchargé part avec ; les autres ne
+        Ce serveur de ta liste et ses variables chiffrées. Un programme qu'Atrium a téléchargé part avec ; les autres ne
         sont pas désinstallés.
       </p>
     </Panneau>

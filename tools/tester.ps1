@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-Lance les tests d'Aria Pilote : runtime Visual C++ lié dans l'exe, scripts PowerShell (PSScriptAnalyzer), interface
+Lance les tests d'Aria Atrium : runtime Visual C++ lié dans l'exe, scripts PowerShell (PSScriptAnalyzer), interface
 (svelte-check, vitest), puis Rust (cargo deny, rustfmt, clippy, cargo test).
 
 .DESCRIPTION

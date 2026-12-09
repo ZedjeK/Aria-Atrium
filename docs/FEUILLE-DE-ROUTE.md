@@ -1,4 +1,4 @@
-# Feuille de route d'Aria Pilote
+# Feuille de route d'Aria Atrium
 
 Demande du 2026-12-07 : les fonctions de Claude Code (travailler dans des fichiers, tester dans un Linux isolé et sur
 Windows, recherche web) et les réglages qu'on trouve dans Goose ou LM Studio (modèles, agent, voix). Ce fichier dit où
@@ -8,7 +8,7 @@ on en est ; il se met à jour à chaque lot.
 
 | Sujet | Choix |
 | --- | --- |
-| Exécution | Une distribution WSL réservée à Pilote, isolée ; sur Windows, chaque commande attend un accord |
+| Exécution | Une distribution WSL réservée à Atrium, isolée ; sur Windows, chaque commande attend un accord |
 | Recherche web | SearXNG sur le PC, dans la distribution WSL |
 | Modèles | 100 % locaux, aucun fournisseur en ligne |
 | Voix | Dictée et lecture, en local |
@@ -19,7 +19,7 @@ on en est ; il se met à jour à chaque lot.
 | --- | --- | --- | --- |
 | 1. Fichiers | Dossier de travail par conversation ; lire, lister, chercher ; écrire et modifier avec différences affichées, accord, copie et annulation ; onglets « Plan » et « Modifications » | fait, à essayer | des essais |
 | 2. Commandes Windows | PowerShell dans le dossier de travail, accord à chaque commande, arrêt, sortie en direct, onglets « Terminal » et « Arrière-plan » : fait | fait, à essayer | des essais |
-| 3. Linux isolé | Distribution WSL créée par Pilote, disques Windows non montés ; commandes sans accord et sans réseau à l'intérieur, fichiers passés explicitement ; mise à jour à chaque ouverture | fait, à essayer | des essais |
+| 3. Linux isolé | Distribution WSL créée par Atrium, disques Windows non montés ; commandes sans accord et sans réseau à l'intérieur, fichiers passés explicitement ; mise à jour à chaque ouverture | fait, à essayer | des essais |
 | 4. Recherche web | SearXNG installé à la demande dans la distribution (non embarqué : licence AGPL), lecture d'une page, accord par requête avec « Toujours ici » | fait, à essayer | des essais |
 | 5. Compétences et artefacts | `SKILL.md` (créer, importer, appliquer avec « / »), mémoire de projet, artefacts isolés du réseau et des fichiers | fait, à essayer | des essais |
 | 6. Extensions MCP | Serveurs locaux, accord par outil, jetons chiffrés par DPAPI : fait. Restent les serveurs distants (HTTP) | en partie | tes serveurs à brancher, et dire s'il t'en faut de distants |

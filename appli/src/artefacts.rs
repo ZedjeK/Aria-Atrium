@@ -69,7 +69,7 @@ fn lire_index(dossier: &Dossier) -> Result<Index, String> {
     let index: Index = serde_json::from_str(&texte)
         .map_err(|e| format!("{} est illisible, rien n'a été modifié : {e}", chemin.display()))?;
     if index.format != FORMAT {
-        return Err("les artefacts viennent d'une version plus récente de Pilote".to_owned());
+        return Err("les artefacts viennent d'une version plus récente d'Atrium".to_owned());
     }
     Ok(index)
 }

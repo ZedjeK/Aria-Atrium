@@ -87,6 +87,6 @@ export async function auLancement(): Promise<void> {
     return;
   }
   if (linux.etat.installee && linux.etat.majAuLancement) await mettreAJour();
-  // Une version de Pilote qui valide un autre SearXNG le remplace.
+  // Une version d'Atrium qui valide un autre SearXNG le remplace.
   if (linux.etat.recherche === 'ancienne') await installerWeb();
 }
