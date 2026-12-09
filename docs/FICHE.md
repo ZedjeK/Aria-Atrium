@@ -333,25 +333,26 @@ dépôt privé.
 
 Habillage et formes du socle. Organisation propre à Atrium :
 
-- **Panneau gauche** (256 px) : les familles (Conversations, Modèles, Compétences, Artefacts), puis les conversations classées ; Journal et Paramètres en bas, sans titre de famille.
+- **Panneau gauche** (256 px, le menu du socle) : les pages (Conversations, Compétences, Artefacts, Réglages), puis la liste des conversations classées, sur toutes les pages ; Journal et Paramètres en bas, sans titre de famille.
 - **Centre** : le chat.
 - **Panneau droit** à onglets : Environnement, Plan, puis Modifications, Terminal, Arrière-plan, Artefact, Aperçu. Replié sous 1150 px de large, il se pose par-dessus le chat.
 - **Barre de titre** sur toute la largeur, au-dessus du chat et du panneau droit.
 - **Bouton orange** : « Envoyer » ; il passe au plan administrateur tant qu'un accord est attendu.
 
-En attendant que la fenêtre du socle laisse une appli remplir son menu latéral, la liste des conversations est une
-colonne de la page « Conversations », et le bouton « Panneau » est en tête de la conversation. Le panneau droit se
-pose par-dessus quand la page fait moins de 920 px de large. Les conversations sont rangées dans
-`conversations\index.json` du dossier de données.
+La liste des conversations est le contenu que l'appli met dans le menu latéral du socle : elle défile seule, et
+choisir ou créer une conversation ouvre la page « Conversations » d'où qu'on soit. Le bouton « Panneau » est en tête de
+la conversation. Le panneau droit se pose par-dessus quand la page fait moins de 920 px de large. Les conversations sont
+rangées dans `conversations\index.json` du dossier de données.
 
 **Sections** : créées par « + Section » (gardées même vides), renommées ou retirées sans supprimer de conversation ; une
 conversation s'y glisse à la souris (par les événements de pointeur : le glisser du navigateur est pris par le dépôt
 de fichiers). **Supprimer** demande confirmation, copie la liste et le fil dans les sauvegardes, retire le fil et les
 pièces jointes ; restaurer le fil depuis le « Journal » la fait revenir.
 
-**Largeurs** : la page « Conversations » prend toute la fenêtre (écart au contrat, qui arrête une page large à
-1760 px), et la liste comme le panneau droit s'élargissent à la souris ou aux flèches ; un double clic remet la
-largeur d'origine. Les largeurs sont gardées dans le cache de l'interface. La conversation garde au moins 360 px.
+**Largeurs** : la page « Conversations » est déclarée pleine au socle : elle prend toute la zone, sans la limite de
+1760 px d'une page large. La liste a la largeur fixe du menu ; le panneau droit s'élargit à la souris ou aux flèches, et
+un double clic remet la largeur d'origine. Sa largeur est gardée dans le cache de l'interface. La conversation garde au
+moins 360 px.
 
 ## Terminal
 

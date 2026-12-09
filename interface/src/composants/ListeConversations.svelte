@@ -13,7 +13,8 @@
   interface Props {
     conversations: Conversation[];
     choisie: number | null;
-    nouvelle: () => void;
+    choisir: (id: number) => void;
+    nouvelle: () => Promise<void> | void;
     classer: (id: number, changement: Changement) => Promise<void> | void;
     /** Les sections créées, même vides. */
     creees: string[];
@@ -21,7 +22,7 @@
     supprimer: (id: number) => void;
   }
 
-  let { conversations, choisie, nouvelle, classer, creees, gererSection, supprimer }: Props = $props();
+  let { conversations, choisie, choisir, nouvelle, classer, creees, gererSection, supprimer }: Props = $props();
 
   /** La conversation qu'on glisse, où est la souris, et la partie survolée. */
   let glisse = $state<{ conversation: Conversation; x: number; y: number; cible: string | null } | null>(null);
@@ -141,7 +142,7 @@
   }}
 />
 
-<aside class="liste" aria-label="Conversations">
+<section class="liste" aria-label="Conversations">
   <div class="haut">
     <div class="boutons">
       <Bouton petit onclick={nouvelle}>Nouvelle</Bouton>
@@ -190,7 +191,7 @@
                 aria-current={conversation.id === choisie ? 'true' : undefined}
                 onpointerdown={(e) => appuyer(conversation, e)}
                 onclick={() => {
-                  if (!vientDeGlisser) vue.choisie = conversation.id;
+                  if (!vientDeGlisser) choisir(conversation.id);
                 }}
                 oncontextmenu={(e) => ouvrirMenu(conversation, e)}>{conversation.titre}</button
               >
@@ -209,7 +210,7 @@
       <p class="vide">{vue.recherche.trim() ? 'Aucune conversation trouvée.' : 'Aucune conversation.'}</p>
     {/each}
   </div>
-</aside>
+</section>
 
 {#if menu}
   {@const courante = menu.conversation}
@@ -331,19 +332,20 @@
 {/if}
 
 <style>
+  /* Le menu du socle est déjà un panneau, et il défile seul : la liste n'a ni cadre ni fond à elle. Un filet sur toute
+     la largeur la sépare des pages, comme celui qui précède le Journal. */
   .liste {
     display: flex;
     flex-direction: column;
-    min-height: 0;
-    border: 1px solid var(--ligne);
-    background: var(--panneau);
+    padding-top: 12px;
+    border-top: 1px solid var(--ligne);
   }
 
   .haut {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    padding: 10px;
+    padding: 0 12px 10px;
   }
 
   .haut input {
@@ -352,9 +354,6 @@
   }
 
   .parties {
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
     padding-bottom: 8px;
   }
 
