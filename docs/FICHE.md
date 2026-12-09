@@ -5,8 +5,8 @@ Ce que cette appli a de propre. À relire avant toute modification, et à tenir 
 | | |
 | --- | --- |
 | Nom | Aria Pilote (dépôt et exe : `Aria-Pilote`) |
-| Promesse | Tes modèles d'IA en local, et un agent qui travaille dans tes dossiers sous ton contrôle. Tant que l'agent n'est pas livré, le README ne le promet pas. |
-| Élément orange du logo | Une boussole |
+| Promesse | Tes modèles d'IA en local, et un agent sous ton contrôle. |
+| Symbole de la cartouche | Un carrefour : un centre relié à quatre points (`docs/symbole.svg`) |
 | Fond animé | Des caps : une aiguille et son arc de cercle apparaissent, pivotent vers un cap, puis s'effacent. Au hasard : place, rayon, cap, couleur (cyan, bleu, orange). De 3 à 6 par défaut, vitesse normale. |
 | Stack | Rust, Tauri 2, Svelte 5 (TypeScript) |
 | Socle | `v2.6.0` |
