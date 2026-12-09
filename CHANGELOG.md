@@ -5,6 +5,11 @@ sont dans `docs/releases/`.
 
 ## Non publié
 
+## 1.0.0-essai.1
+
+Première version d'essai de la refonte, publiée en préversion : elle n'est jamais proposée en mise à jour aux versions
+publiées.
+
 ### Ajouté
 
 - Refonte d'Aria Atrium sur le socle commun des applis Aria (Rust, Tauri, Svelte) : fenêtre, installation, mises à
