@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-action-menu-appli"
+description = "Enables the action_menu_appli command without any pre-configured scope."
+commands.allow = ["action_menu_appli"]
+
+[[permission]]
+identifier = "deny-action-menu-appli"
+description = "Denies the action_menu_appli command without any pre-configured scope."
+commands.deny = ["action_menu_appli"]

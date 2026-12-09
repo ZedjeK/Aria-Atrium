@@ -12,7 +12,6 @@
   import { auLancement as linuxAuLancement } from './lib/linux.svelte';
   import { modele } from './lib/modele.svelte';
   import { auLancement, moteurs } from './lib/moteurs.svelte';
-  import { suivreReduction } from './lib/reduction';
   import { resume } from './lib/resume';
   import Artefacts from './pages/Artefacts.svelte';
   import Competences from './pages/Competences.svelte';
@@ -43,8 +42,6 @@
   onMount(() => {
     void auLancement();
     void linuxAuLancement();
-    const arret = suivreReduction();
-    return () => void arret.then((arreter) => arreter());
   });
 </script>
 
