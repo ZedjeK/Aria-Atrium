@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-erreur-interface"
+description = "Enables the erreur_interface command without any pre-configured scope."
+commands.allow = ["erreur_interface"]
+
+[[permission]]
+identifier = "deny-erreur-interface"
+description = "Denies the erreur_interface command without any pre-configured scope."
+commands.deny = ["erreur_interface"]

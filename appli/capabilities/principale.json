@@ -86,7 +86,6 @@
     "allow-repondre-question",
     "allow-supprimer-conversation",
     "allow-lister-sections",
-    "allow-changer-section",
-    "core:window:allow-is-minimized"
+    "allow-changer-section"
   ]
 }

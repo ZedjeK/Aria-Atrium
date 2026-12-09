@@ -17,7 +17,7 @@ tauri-build = { version = "2.7.6", features = [] }
 [dependencies]
 # Le socle partagé des applis Aria (décision 0007). Dans le dépôt modèle, par son chemin ; init.ps1 le remplace par
 # la dépendance git du dépôt modèle, épinglée par le tag de sa version.
-aria-coeur = { git = "https://github.com/ZedjeK/Aria-Modele", tag = "v2.4.0", features = ["fenetre", "moteur", "telechargement", "fichiers"] }
+aria-coeur = { git = "https://github.com/ZedjeK/Aria-Modele", tag = "v2.6.0", features = ["fenetre", "moteur", "telechargement", "fichiers"] }
 # La clé tirée à chaque chargement de modèle.
 getrandom = "0.3.4"
 serde = { version = "1.0.229", features = ["derive"] }
@@ -31,7 +31,6 @@ time = { version = "0.3.55", features = ["macros", "parsing"] }
 # `protocol-asset` : les artefacts sont chargés par leur cadre depuis leur seul dossier.
 tauri = { version = "2.12.7", features = ["tray-icon", "protocol-asset"] }
 # La recherche des moteurs sur GitHub : HTTPS par SChannel, comme le socle.
-ureq = { version = "3.5.2", default-features = false, features = ["native-tls", "win-system-proxy"] }
 # Les moteurs publiés en zip : décompression deflate seule, en Rust.
 zip = { version = "9.8.1", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 

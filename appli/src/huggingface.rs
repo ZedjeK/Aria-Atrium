@@ -6,12 +6,13 @@
 use std::io::Read;
 
 use aria_coeur::donnees::Dossier;
-use aria_coeur::secrets::{Coffre, Dpapi};
+use aria_coeur::http::ureq::Agent;
+use aria_coeur::secrets::Coffre;
 use serde::{Deserialize, Serialize};
-use ureq::Agent;
 
 use crate::decouvrir;
 use crate::liens;
+use crate::protection::Protection;
 
 const SITE: &str = "https://huggingface.co";
 const SECRET: &str = "huggingface";
@@ -59,7 +60,7 @@ fn client() -> Agent {
 }
 
 fn lire(dossier: &Dossier) -> Option<Garde> {
-    let texte = Coffre::du_dossier(dossier, &Dpapi).lire(SECRET).ok()??;
+    let texte = Coffre::du_dossier(dossier, &Protection).lire(SECRET).ok()??;
     serde_json::from_str(&texte).ok()
 }
 
@@ -111,14 +112,14 @@ pub fn enregistrer(dossier: &Dossier, jeton: &str) -> Result<Compte, String> {
         compte: nom.clone(),
     })
     .map_err(|e| e.to_string())?;
-    Coffre::du_dossier(dossier, &Dpapi)
+    Coffre::du_dossier(dossier, &Protection)
         .enregistrer(SECRET, &garde)
         .map_err(|e| e.to_string())?;
     Ok(Compte { nom: Some(nom) })
 }
 
 pub fn oublier(dossier: &Dossier) -> Result<(), String> {
-    Coffre::du_dossier(dossier, &Dpapi)
+    Coffre::du_dossier(dossier, &Protection)
         .supprimer(SECRET)
         .map_err(|e| e.to_string())
 }

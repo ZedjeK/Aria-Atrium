@@ -4,11 +4,10 @@
 use std::io::Read;
 use std::time::Duration;
 
+use aria_coeur::http;
 use aria_coeur::mises_a_jour::{Version, lire_sha256, lire_version};
 use aria_coeur::telechargement::Attendu;
 use serde_json::Value;
-use ureq::Agent;
-use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
 
 /// Un moteur suivi par Pilote. La source est fixée ici, dans l'exe.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -116,21 +115,8 @@ fn fichier(release: &Value, moteur: Moteur, nom: &str) -> Result<Attendu, String
 }
 
 /// Le texte d'une adresse HTTPS, borné à 4 Mo.
-// À remplacer par `aria_coeur::http` avec le socle 2.5.0. D'ici là, le TLS de Windows est choisi explicitement :
-// celui par défaut d'`ureq` n'est pas compilé et ferait planter l'appli à la première requête.
 fn lire(adresse: &str) -> Result<String, String> {
-    let client: Agent = Agent::config_builder()
-        .https_only(true)
-        .timeout_global(Some(Duration::from_secs(20)))
-        .user_agent(concat!("Aria-Pilote/", env!("CARGO_PKG_VERSION")))
-        .tls_config(
-            TlsConfig::builder()
-                .provider(TlsProvider::NativeTls)
-                .root_certs(RootCerts::PlatformVerifier)
-                .build(),
-        )
-        .build()
-        .into();
+    let client = http::client(Duration::from_secs(20));
     let mut reponse = client
         .get(adresse)
         .call()

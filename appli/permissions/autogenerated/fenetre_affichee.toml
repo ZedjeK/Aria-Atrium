@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-fenetre-affichee"
+description = "Enables the fenetre_affichee command without any pre-configured scope."
+commands.allow = ["fenetre_affichee"]
+
+[[permission]]
+identifier = "deny-fenetre-affichee"
+description = "Denies the fenetre_affichee command without any pre-configured scope."
+commands.deny = ["fenetre_affichee"]

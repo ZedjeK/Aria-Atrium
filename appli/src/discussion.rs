@@ -3,9 +3,9 @@
 use std::io::{BufRead, BufReader, Read};
 use std::time::Duration;
 
+use aria_coeur::http::{self, ureq::Agent};
 use serde::Serialize;
 use serde_json::{Value, json};
-use ureq::Agent;
 
 use crate::chargement::PORT;
 use crate::messages::{Message, Role};
@@ -247,7 +247,8 @@ pub fn repondre(
     mut recevoir: impl FnMut(Option<Morceau>) -> bool,
 ) -> Result<(), String> {
     // La boucle locale, en HTTP. Pas de délai global : une réponse longue dure des minutes.
-    let client: Agent = Agent::config_builder()
+    let client: Agent = http::configuration()
+        .https_only(false)
         .timeout_connect(Some(Duration::from_secs(5)))
         .http_status_as_error(false)
         .proxy(None)

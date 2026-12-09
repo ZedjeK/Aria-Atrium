@@ -61,7 +61,6 @@ dependencies = [
  "tauri-build",
  "tempfile",
  "time",
- "ureq",
  "webview2-com",
  "windows",
  "zip",
@@ -69,8 +68,8 @@ dependencies = [
 
 [[package]]
 name = "aria-coeur"
-version = "2.4.0"
-source = "git+https://github.com/ZedjeK/Aria-Modele?tag=v2.4.0#074af77cb658bb1ea4f5c573b9b60da1cefa6216"
+version = "2.6.0"
+source = "git+https://github.com/ZedjeK/Aria-Modele?tag=v2.6.0#46fd15401f14717773cbcc2248845ed3926d3a09"
 dependencies = [
  "serde",
  "serde_json",

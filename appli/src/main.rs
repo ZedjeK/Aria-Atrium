@@ -25,6 +25,7 @@ mod moteurs;
 mod navigateur;
 mod pieces;
 mod presets;
+mod protection;
 mod reglages_agent;
 mod reprise;
 mod terminal;

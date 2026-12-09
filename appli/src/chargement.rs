@@ -11,7 +11,7 @@ use std::process::{Child, Command, Stdio};
 use std::sync::Mutex;
 use std::time::Duration;
 
-use ureq::Agent;
+use aria_coeur::http::{self, ureq::Agent};
 
 use crate::modeles::fiche;
 
@@ -154,8 +154,10 @@ pub fn arreter(enfant: &mut Child) {
 
 /// Le serveur répond-il qu'il est prêt ? Pendant le chargement il répond 503.
 pub fn pret() -> bool {
-    // La boucle locale, en HTTP : rien ne sort du PC, et aucun TLS n'est en jeu.
-    let client: Agent = Agent::config_builder()
+    // La boucle locale, en HTTP : rien ne sort du PC, et aucun TLS n'est en jeu. Le reste de la configuration du
+    // socle est gardé.
+    let client: Agent = http::configuration()
+        .https_only(false)
         .timeout_global(Some(Duration::from_secs(2)))
         .proxy(None)
         .build()

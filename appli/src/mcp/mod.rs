@@ -15,12 +15,13 @@ use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use aria_coeur::donnees::ecrire_entier;
-use aria_coeur::secrets::{Coffre, Dpapi};
+use aria_coeur::secrets::Coffre;
 use aria_coeur::{Dossier, sauvegardes};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use self::connexion::Connexion;
+use crate::protection::Protection;
 
 const FORMAT: u32 = 1;
 const NOM_MAX: usize = 32;
@@ -192,7 +193,7 @@ fn secret(nom: &str) -> String {
 }
 
 fn variables_de(dossier: &Dossier, nom: &str) -> Result<BTreeMap<String, String>, String> {
-    let coffre = Coffre::du_dossier(dossier, &Dpapi);
+    let coffre = Coffre::du_dossier(dossier, &Protection);
     let texte = coffre.lire(&secret(nom)).map_err(|e| e.to_string())?;
     Ok(texte
         .and_then(|t| serde_json::from_str(&t).ok())
@@ -210,7 +211,7 @@ pub fn ajouter(dossier: &Dossier, proposes: Vec<Propose>) -> Result<(), String> 
     if serveurs.len() + proposes.len() > SERVEURS_MAX {
         return Err(format!("{SERVEURS_MAX} serveurs au plus"));
     }
-    let coffre = Coffre::du_dossier(dossier, &Dpapi);
+    let coffre = Coffre::du_dossier(dossier, &Protection);
     for p in proposes {
         if !p.variables.is_empty() {
             let texte = serde_json::to_string(&p.variables).map_err(|e| e.to_string())?;
@@ -271,7 +272,7 @@ pub fn retirer(dossier: &Dossier, nom: &str) -> Result<(), String> {
     if Path::new(&retire.commande).starts_with(&telecharges) {
         let _ = fs::remove_dir_all(telecharges.join(nom_propre(nom)));
     }
-    Coffre::du_dossier(dossier, &Dpapi)
+    Coffre::du_dossier(dossier, &Protection)
         .supprimer(&secret(nom))
         .map_err(|e| e.to_string())?;
     ecrire(dossier, serveurs)

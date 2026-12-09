@@ -9,11 +9,11 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
 
+use aria_coeur::http;
+use aria_coeur::http::ureq::{Agent, config::ConfigBuilder, typestate::AgentScope};
 use aria_coeur::telechargement::{Attendu, telecharger, verifier};
 use serde::Serialize;
 use serde_json::Value;
-use ureq::Agent;
-use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
 
 use crate::huggingface::{self, Refus};
 use crate::modeles::morceau;
@@ -109,18 +109,8 @@ fn encoder(texte: &str) -> String {
 }
 
 /// La configuration des requêtes vers Hugging Face : HTTPS seulement, TLS et certificats de Windows.
-// À remplacer par `aria_coeur::http::configuration()` avec le socle 2.5.0, comme dans `moteurs/publication.rs`.
-pub(crate) fn configuration() -> ureq::config::ConfigBuilder<ureq::typestate::AgentScope> {
-    Agent::config_builder()
-        .https_only(true)
-        .timeout_global(Some(Duration::from_secs(30)))
-        .user_agent(concat!("Aria-Pilote/", env!("CARGO_PKG_VERSION")))
-        .tls_config(
-            TlsConfig::builder()
-                .provider(TlsProvider::NativeTls)
-                .root_certs(RootCerts::PlatformVerifier)
-                .build(),
-        )
+pub(crate) fn configuration() -> ConfigBuilder<AgentScope> {
+    http::configuration().timeout_global(Some(Duration::from_secs(30)))
 }
 
 fn lire_json(adresse: &str) -> Result<Value, String> {
