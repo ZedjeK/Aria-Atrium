@@ -1,111 +1,460 @@
-# Fiche projet : Aria Pilote
+# Fiche projet : Aria Atrium
 
-Relevé du code au 13/11/2026 (version 0.26.0), puis mis à jour avec le navigateur piloté et le bac à sable Linux pour la version 0.27.0. Une ligne « à renseigner » est une décision qui reste à prendre.
+Ce que cette appli a de propre. À relire avant toute modification, et à tenir à jour quand l'appli change.
 
-## Identité
-
-| Élément | Valeur |
+| | |
 | --- | --- |
-| Nom | Aria Pilote |
-| Promesse | Tes modèles d'IA en local, et un agent qui travaille dans tes dossiers sous ton contrôle. |
-| Élément orange du logo | Une boussole |
-| Fond animé | À renseigner : l'interface n'en a pas encore (motif, ce qui est tiré au hasard, nombre par défaut) |
-| Stack | Python 3.11 (FastAPI, uvicorn), interface HTML et JavaScript sans framework, lanceur en C# ; moteurs llama.cpp |
-| Version | `aria_pilote/__init__.py` (`VERSION`) |
-| Critère de réussite de la v0.1 | Sans objet : l'appli est en 0.26 |
+| Nom | Aria Atrium (dépôt et exe : `Aria-Atrium`) |
+| Promesse | Tes modèles d'IA en local, et un agent sous ton contrôle. |
+| Symbole de la cartouche | Un carrefour : un centre relié à quatre points (`docs/symbole.svg`) |
+| Fond animé | Des caps : une aiguille et son arc de cercle apparaissent, pivotent vers un cap, puis s'effacent. Au hasard : place, rayon, cap, couleur (cyan, bleu, orange). De 3 à 6 par défaut, vitesse normale. |
+| Stack | Rust, Tauri 2, Svelte 5 (TypeScript) |
+| Socle | `v2.6.0` |
+| Modules en option | `moteur`, `telechargement`, `carte-graphique`, `fichiers`. Avec l'agent : `notifications`, `droits` ou son successeur (voir les écarts) |
+| Moteurs et modèles | llama.cpp officiel et fork de PrismML (formats PQ2_0 et PTQ1_0), mis à jour au lancement (voir « Mise à jour des moteurs »). Modèles GGUF |
+| Droits administrateur | Non en 1.0. Ensuite, sur un plan validé (voir les écarts) |
+| Démarrage automatique | Non : l'appli ne sert pas en arrière-plan |
+| Installation | Dans `%USERPROFILE%\.Aria-Atrium\programme` (décision 0008) |
+| Linux isolé | Distribution WSL « Aria-Atrium » (voir « Linux isolé ») ; demande WSL déjà en place |
+| Port local | Aucun pour l'interface. llama-server sur `127.0.0.1:8701`, avec une clé tirée à chaque lancement |
+| Données de l'utilisateur | `%USERPROFILE%\.Aria-Atrium` : réglages, conversations, fiches des modèles. Secrètes : les variables des extensions MCP, chiffrées par DPAPI |
+| Écritures hors du dossier de données | Raccourci du Bureau (case décochée d'office) ; dossier commun `%USERPROFILE%\.Aria` ; la distribution déclarée dans WSL, sur clic. Avec l'agent : le dossier attaché à une conversation et ce que font les commandes, avec accord |
+| Données reprises d'une ancienne version | Voir « Reprise de la 0.27 » |
+| Connexions sortantes | Voir « Connexions sortantes » |
+| Composants tiers embarqués | Dans l'exe : polices Space Grotesk et IBM Plex Mono (SIL OFL 1.1), crates Rust et paquets npm. Téléchargés à la demande : llama.cpp et le fork de PrismML (MIT), runtime CUDA (licence NVIDIA), image Debian et ses paquets (licences libres de Debian), SearXNG (AGPL-3.0) et ses paquets Python |
+| Réussite de la 1.0 | À partir du zip : installer, retrouver les conversations de la 0.27, charger un modèle déjà présent et obtenir une réponse en streaming, sans toucher à un fichier ni à une ligne de commande |
+| Prochaine version : objectif | 1.0.0 : le chat local sur le socle, avec l'ossature des deux panneaux et la reprise de la 0.27 |
+| Non-objectifs | Navigateur piloté, contrôle du PC, modèles dans le cloud. Le Linux isolé et SearXNG sont entrés au plan le 2026-12-07 (`docs/FEUILLE-DE-ROUTE.md`) |
+| Plateformes | Windows 11 et Windows 10 22H2, x64 |
+| Budget | Exe de 25 Mo au plus ; 300 Mo de mémoire au repos sans modèle, WebView2 compris ; ouverture en 2 s au plus. Mesuré le 2026-12-07 : exe 6 Mo, 102 Mo au repos, ouverture 0,6 s au plus. Fond animé affiché : environ 25 % d'un cœur ; fenêtre réduite : 0 % |
 
-## Comportement
+## Périmètre
 
-| Élément | Valeur |
-| --- | --- |
-| Droits administrateur | Aucun |
-| Démarrage automatique | Aucun |
-| Bac à sable dans une conversation | Option par conversation, coupée par défaut : les outils du bac à sable (`run_sandbox`, `sandbox_reset`, `sandbox_diff`, `sandbox_apply`) n'existent pour le modèle que si un dossier est attaché, l'option activée et le bac à sable créé ; pas d'accord par commande (rien n'y touche le PC), mais le retour de fichiers dans le projet (`sandbox_apply`) est toujours demandé, délai de 60 s par défaut et 600 s au plus, verrou du plan comme les commandes du PC |
-| Prérequis facultatif | WSL 2, activé par l'utilisateur lui-même, pour le bac à sable Linux ; Aria le détecte seulement |
-| Port local | 8700 (interface), 8701 (llama-server), 8888 (SearXNG) ; version de dev : 8710, 8711, 8898. Écoute sur `127.0.0.1` seulement |
-| Dossier de données | `%USERPROFILE%\.Aria-Pilote` (le code de l'appli s'y trouve aussi) |
+Publication : des versions d'essai `1.0.0-essai.N` tant que l'agent n'est pas livré ; `1.0.0` n'est publiée qu'avec lui, pour que la 0.27 ne propose pas une version qui fait moins qu'elle.
 
-## Données
+| 1.0 | 1.x | Plus tard | Pas cette fois |
+| --- | --- | --- | --- |
+| Socle (installation, mises à jour, journal, paramètres, fond animé) | Agent dans un dossier : diff, sauvegarde, annulation, commandes avec accord | MCP, GitHub avec `gh` | Navigateur piloté |
+| Modèles partagés, llama.cpp et fork de PrismML, mis à jour au lancement | Terminal intégré, onglet Arrière-plan | Souvenirs, persona, fiche « Toi » | Contrôle du PC |
+| Chat en streaming, réglage par modèle, réflexion repliable, Markdown | PowerShell administrateur sur plan validé | Aperçu d'un serveur local | |
+| Panneau gauche : conversations classées (épinglées, sections, groupes, recherche, archives) | Compétences au format `SKILL.md` : créer, importer, appliquer | | |
+| Panneau droit : onglets Environnement et Plan | Artefacts, isolés du réseau et des fichiers | | |
+| Ajouter un modèle GGUF déjà sur le disque | Découvrir (Hugging Face), pièces jointes et vision, optimiser les modèles | | |
+| Reprise de la 0.27 | Linux isolé ; recherche web par SearXNG, dans ce Linux | | |
 
-| Élément | Où |
-| --- | --- |
-| Réglages | `config.json`, `mcp.json` |
-| Conversations, presets, journaux, sauvegardes de l'agent, souvenirs | `data\` |
-| Modèles | `models\` |
-| Moteurs et SearXNG | `engines\`, `services\` |
-| Chromium du navigateur piloté | `chromium\` : fait partie du code, remplacé à chaque mise à jour (il doit aller avec la version de Playwright) |
-| Bac à sable Linux | `bac-a-sable\` : images de base téléchargées (`images\`), disque de la distribution WSL (`disque\`), image utilisée (`image.json`) |
-| Copie du projet de chaque conversation (bac à sable) | `/home/agent/projet-<id>`, dans le disque du bac à sable (`bac-a-sable\disque\`) : ce que git n'ignore pas (jamais `.env`, `.venv` ni modèles), 200 Mo et 20 000 fichiers au plus, sans lien ni jonction qui sorte du projet ; supprimée avec la conversation |
-| Messages mis de côté par « Reprendre d'ici » | `data\conversations\<id>\rewinds.json` : copie des messages retirés (texte des pièces jointes compris), 5 reprises au plus par conversation ; effacée avec la conversation |
-| Notes de chaque copie (bac à sable) | `bac-a-sable\copies\<id>.json` : l'empreinte de chaque fichier au moment de la copie, côté bac à sable et côté projet, pour savoir ce qui a changé ; effacées avec la conversation |
-| Profil du navigateur piloté | `data
-avigateur\profil\` : à part, sans les cookies, mots de passe ni historique de l'utilisateur ; « vider » l'envoie à la corbeille |
-| Compétences et sous-agents personnels | `skills\`, `agents\` |
-| Clé de llama-server | `data\llama.key` : tirée au hasard à chaque chargement, effacée à l'arrêt, en clair le temps de la session |
-| Clé secrète de SearXNG | `services\searxng\settings.yml` : tirée au hasard au premier lancement, en clair |
-| Jetons et variables des serveurs MCP | `mcp.json`, en clair |
-| Jeton GitHub | Jamais lu ni stocké par Aria : il reste dans le coffre de Windows, géré par gh |
+## Mise à jour des moteurs
 
-## Écritures hors du dossier de données
+À chaque lancement, Atrium vérifie la dernière version stable des deux moteurs. La première installation attend un
+clic (environ 1,5 Go pour les deux) ; ensuite, les mises à jour s'installent d'elles-mêmes. Il faut une carte NVIDIA
+(binaires CUDA 12.4).
 
-| Écriture | Accord |
-| --- | --- |
-| Raccourcis « Aria Pilote » sur le bureau et dans le menu Démarrer, à l'installation | Non demandé |
-| Fichiers du dossier de travail attaché à une conversation (le travail de l'agent) | Accord à chaque modification, sauvegarde avant |
-| Fichiers du dossier remis dans leur état d'avant par « Reprendre d'ici » (case décochée d'office) | Accord de l'utilisateur (case cochée), versions actuelles à la corbeille, fichiers retouchés depuis laissés tels quels |
-| Fichiers du projet rapportés depuis le bac à sable (`sandbox_apply`) | Accord à chaque fois, même si les modifs sont autorisées pour la conversation ; diff réel montré, sauvegarde avant, annulable. Jamais : un fichier modifié de son côté depuis la copie (conflit), un binaire, un fichier non UTF-8, ce que git ignore, `.git/` et `.aria/`, un nom que Windows interpréterait autrement (flux de données caché, périphérique) ; les suppressions ne sont pas répercutées |
-| Corbeille de Windows (modèles, sauvegardes et conversations supprimés) | Action de l'utilisateur |
-| Registre de WSL du compte Windows : la distribution `aria-bac-a-sable` y est inscrite à la création, et désinscrite à la suppression | Action de l'utilisateur (création et suppression du bac à sable) |
-| Scripts temporaires `aria-commande-*.ps1` et `aria-hook-*.ps1` dans `%TEMP%`, effacés après usage | Non demandé |
-| Commandes lancées par l'agent ou tapées dans le terminal : peuvent écrire n'importe où | Accord à chaque commande |
-| Contrôle du PC (expérimental, coupé par défaut) : agit dans d'autres applications | Accord par action, sauf actions ordinaires autorisées pour la tâche |
+| | llama.cpp | Fork de PrismML |
+| --- | --- | --- |
+| Version suivie | La dernière release `vX.Y.Z` ; ses binaires sont ceux de la build `bNNNN` qu'elle nomme (`nightly-tag.txt`). Les builds seules (préversions) sont ignorées | La dernière release `prism-bNNNN-...` |
+| Version majeure | Le `X` de la release | Celle de la release stable de llama.cpp sur laquelle sa build est fondée (`0` avant `b12359`, la build de `v1.0.0`) |
+| Dossier dans le socle | `X.Y.Z` | `X.NNNN.0` |
+
+- **Versions acceptées** : jusqu'à la version majeure 1. Une majeure au-delà n'est ni téléchargée ni exécutée : un bandeau la signale, et elle attend une version d'Atrium qui l'a validée.
+- **Sans bloquer** : l'appli s'ouvre tout de suite ; le téléchargement se fait en arrière-plan, et la nouvelle version sert au prochain chargement d'un modèle, jamais pendant qu'un modèle tourne.
+- **Contrôles** : taille et SHA-256 annoncés par GitHub, puis essai (le moteur démarre et répond). S'il échoue, la version précédente reste en place.
+- **Retour arrière** : la version précédente est gardée et se remet d'un clic ; elle n'est alors pas réinstallée au lancement suivant.
+- **Ménage** : sur demande, les versions plus anciennes que la précédente sont retirées, sauf celles qu'une autre appli Aria utilise.
+- **Réglage** : « Mettre à jour les moteurs au lancement », coché d'office ; décoché, Atrium signale la nouvelle version et demande avant d'installer.
+- **Hors ligne** : la version en place continue de servir.
+- Chaque mise à jour est notée au journal et annoncée avec son numéro.
+
+## Modèles
+
+Les GGUF sont cherchés dans `%USERPROFILE%\.Aria\modeles`, dans l'ancien `models\` de la 0.27, dans le dossier de
+LM Studio et dans les dossiers ajoutés (gardés dans `modeles.json`). Lecture seule, sauf « Supprimer » : après la
+liste des fichiers et ton accord, tous les morceaux du modèle (et sa vision s'il était le dernier de son dossier) vont à
+la Corbeille de Windows, qui prévient si l'un d'eux ne peut pas y tenir. Ses réglages sont gardés. Le moteur se lit dans l'en-tête :
+des poids de type 100 et plus ne sont lus que par le fork de PrismML.
+
+Au chargement : `llama-server` sans sa page web, clé passée par l'environnement, répartition carte graphique et
+mémoire laissée au moteur sauf réglage de la fiche. Il est rattaché à un job de Windows et s'arrête avec l'appli. Ce qu'il écrit est dans
+`cache\moteur.log`.
+
+Le chat : les messages sont dans `conversations\<id>.json`. La réponse arrive par un canal Tauri ; la clé du serveur
+ne sort pas du Rust. Les réflexions passées ne sont pas renvoyées au modèle. Le Markdown est découpé puis affiché
+comme du texte, sans HTML injecté ni lien cliquable. La façon de répondre vient de la fiche du modèle chargé.
+
+Sous le fil : copier une réponse ou un bloc de code, régénérer la dernière réponse, corriger la dernière question, et
+choisir le modèle à charger. Régénérer ne remplace l'ancienne réponse qu'une fois la nouvelle arrivée ; régénérer et
+corriger gardent d'abord une copie de la conversation dans `sauvegardes\` (cinq au plus par conversation).
+
+## Découvrir (Hugging Face)
+
+Onglet « Découvrir » de la page « Réglages » : les dépôts GGUF qui répondent aux mots, les plus téléchargés d'abord,
+puis les fichiers d'un dépôt avec leur taille et s'ils tiennent sur la carte. Rien ne part avant « Chercher ».
+
+Le téléchargement va dans `%USERPROFILE%\.Aria\modeles\<auteur>\<dépôt>`, pris à un commit précis, taille et SHA-256
+vérifiés, repris s'il est coupé. Un fichier du même nom mais différent n'est jamais remplacé ; il faut la place du
+fichier plus 2 Go.
+
+**Dépôt à conditions** : l'utilisateur les accepte lui-même sur le site (bouton « Voir les conditions », ouvert dans
+son navigateur) et colle un jeton de lecture, vérifié puis chiffré par DPAPI dans `secrets\`. L'interface ne le relit
+jamais. Il n'est envoyé qu'à `huggingface.co` : Hugging Face répond par une adresse temporaire, d'où le fichier est pris
+sans le jeton, par le téléchargeur du socle.
+
+## Agent
+
+Actif quand une conversation a un dossier de travail, désigné dans la fenêtre « Choisir un dossier » de Windows.
+Refusés : un disque entier, le dossier de données, le dossier commun, Windows, Program Files, ProgramData, et tout
+dossier qui contient l'un d'eux. Les noms donnés par le modèle sont relatifs ; ce qui sort du dossier, y compris par
+une jonction, est refusé.
+
+Outils : lister, lire, chercher (libres) ; écrire, modifier (accord, ou « Toujours ici » jusqu'à la fermeture) ;
+noter un plan ; exécuter une commande PowerShell (accord à chaque fois, jamais « Toujours »). La commande passe encodée
+(ce qui s'exécute est ce qui est montré ; les caractères invisibles sont refusés), sans profil, dans le dossier de
+travail mais sans y être enfermée, arrêtée avec ses processus au bout de cinq minutes ou sur « Arrêter ». Avant chaque écriture, l'état d'avant va dans les sauvegardes ;
+annuler ne remet que si le fichier n'a pas changé depuis, et ne supprime rien sans copie. Au plus 25 étapes par
+demande.
+
+## Linux isolé
+
+Une Debian dans une distribution WSL « Aria-Atrium » à part, créée sur clic (« Réglages », onglet « Linux isolé ») dans
+`%USERPROFILE%\.Aria-Atrium\linux`. L'image est l'officielle de Debian, adresse, taille et SHA-256 fixés dans l'exe.
+La préparation (`appli/src/linux/preparer.sh`) coupe le montage des disques de Windows et le lancement de ses
+programmes, crée le compte `atrium` sans sudo, puis installe Python et git.
+
+Tout ce que fait l'agent (commandes et copies de fichiers) passe par `appli/src/linux/enfermer.sh` : ses propres
+processus et montages, le compte `atrium`, et sont cachés la prise d'interopérabilité (couper `interop` seul la laisse
+ouverte à tous), les prises de WSLg (écran, presse-papiers et micro de Windows), le dossier partagé entre
+distributions et les dossiers des autres conversations ; `/tmp` est neuf à chaque fois. Sans accord, pas de réseau ;
+avec réseau, un accord à chaque fois. Elle est arrêtée avec ses processus au bout de cinq
+minutes, sur « Arrêter », et par un délai tenu dans le Linux si l'appli disparaît.
+
+Outils en plus : `linux_commande`, `linux_deposer` (copie un fichier du dossier de travail), `linux_rapporter` (une
+écriture comme les autres : différences, accord, annulation). Chaque conversation a son dossier dans le Linux
+(`/travail/<id>`). Le dossier personnel de `atrium` (paquets installés par exemple) est commun aux conversations.
+
+À chaque ouverture, les paquets sont mis à jour (réglage coché d'office). Les sources nomment la version installée :
+une mise à jour ne change pas de version majeure de Debian. « Retirer » supprime la distribution, après confirmation.
+
+Limite : une distribution WSL partage son noyau avec les autres. C'est une barrière, pas une machine virtuelle étanche.
+
+## Recherche web
+
+SearXNG, installé sur clic dans le Linux isolé (`/opt/searxng`, à root : l'agent ne peut pas le modifier). Le commit
+est figé dans l'exe et chaque paquet Python a son empreinte (`appli/src/linux/searxng.txt`) ; une version d'Atrium qui
+en valide un autre le réinstalle au lancement. Aucun serveur ni port : chaque recherche est un programme enfermé comme
+les autres, avec le réseau, que le dossier personnel de l'agent ne peut pas détourner (`python -I`, `HOME` inexistant).
+
+Outils : `chercher_web` et `lire_page`, proposés même sans dossier de travail (case « Proposer la recherche web au
+modèle »). La requête ou l'adresse est montrée avant de partir ; « Toujours ici » vaut pour la conversation jusqu'à la
+fermeture. La lecture de page refuse ce PC et le réseau local, à chaque redirection, et rend au plus 8 000 caractères à
+la fois.
+
+## Compétences et mémoire du projet
+
+Des instructions au format `SKILL.md`, dans `skills\<nom>\SKILL.md` du dossier de données ; trois sont livrées
+(`redaction`, `revue-code`, `script-powershell`), et une des tiennes du même nom les remplace. Page « Compétences » :
+créer, importer (le texte est montré avant d'être enregistré), activer, supprimer (avec copie).
+
+Le modèle reçoit la liste des actives (nom et description) et charge celle qui correspond avec `charger_competence`.
+Une demande qui commence par « /nom » reçoit ses instructions, sans que le message gardé change.
+
+**Créées par le modèle** : à la demande de l'utilisateur, il en rédige une avec `creer_competence`. La fiche entière
+(nom, quand l'utiliser, instructions) est montrée avant d'être enregistrée, à chaque fois : une page ou un fichier piégé
+pourrait tenter d'en glisser une. Un nom déjà pris et les caractères invisibles sont refusés ; les agents n'ont pas cet
+outil.
+
+Avec un dossier de travail, les 4 000 premiers octets de son `MEMOIRE.md` sont donnés au modèle comme notes du projet,
+pas comme des ordres : chaque action reste soumise aux mêmes accords.
+
+## Artefacts
+
+Outil `creer_artefact` : le modèle fabrique une page (500 Ko au plus), sans accord puisqu'elle n'écrit que dans
+`artefacts\`. Elle est montrée dans l'onglet « Artefact » et la page « Artefacts » ; la remplacer ou la supprimer garde
+une copie.
+
+Les scripts tournent d'office (choix du 2026-12-07). L'isolation :
+
+- cadre `sandbox="allow-scripts"` sans `allow-same-origin` : ni l'appli, ni ses commandes ;
+- en tête de chaque fichier, `default-src 'none'` : aucune requête réseau, aucun cadre, aucun envoi de formulaire ;
+- la fenêtre n'autorise un cadre qu'à charger le protocole de fichiers, ouvert sur le seul dossier `artefacts\`.
+
+Vérifié le 2026-12-08 avec `docs/sonde-artefact.html` : le cadre voit l'API de Tauri, mais WebView2 ne remet à l'appli
+que les messages du document principal, et aucune commande ne s'exécute. À revérifier à chaque montée de Tauri ou du
+socle.
+
+La fenêtre gagne pour cela `frame-src asset:` et le protocole de fichiers de Tauri (`protocol-asset`). Ce qui n'est pas
+fermé : WebRTC, que ces politiques ne gouvernent pas. La page le retire avant de s'exécuter, mais un script décidé peut
+le retrouver.
+
+## Réglages
+
+Page « Réglages » (les « Paramètres » du socle restent à l'appli elle-même).
+
+- **Fiche de chaque modèle** (onglet « Modèles », « Régler ») : son seul réglage, gardé dans `modeles.json`. Le contexte,
+  la façon de répondre et les options de `llama-server`, chacune commentée ; un champ vide laisse faire. Les réponses la
+  suivent dès l'enregistrement, le moteur au chargement.
+- **Catalogue** (`appli/src/modeles/fiche.rs`) : chaque option a sa forme et ses bornes ; aucun argument libre. Écartés
+  exprès : réseau, clés, outils et MCP du moteur, tout ce qui lit ou écrit un fichier ou télécharge, et ce que l'appli
+  gère. Les options que le moteur en service n'annonce pas dans son aide sont masquées, et non appliquées. Choisir le
+  nombre d'emplacements garde le cache partagé, sans quoi le contexte serait découpé entre eux.
+- **Base des réponses** : le preset « d'office » repris de la 0.27, sinon celui livré (température 0,7, 4 096 tokens).
+- **Instructions permanentes** (4 000 caractères), données à tout modèle. Une copie est faite avant chaque changement.
+
+Après une mise à jour de moteur, le catalogue se vérifie sur lui :
+`ARIA_ESSAI_MOTEUR=<dossier du moteur> cargo test le_moteur_accepte -- --ignored`. Vérifié le 2026-12-08 sur llama.cpp
+1.1.1 et le fork PrismML 0.12303.0 (qui ignore `--moe-cache-cpu-share`), et les 22 réglages de réponse sont relus tels
+quels par llama.cpp 1.1.1.
+
+Mesuré le 2026-12-08 sur Qwen4-35B-A3B IQ3_XXS et une carte de 16 Go : la carte reste occupée à 14 Go environ de 8 192
+à 65 536 tokens de contexte, et la réponse passe d'environ 71 à 64 tokens par seconde. D'où le contexte d'office
+d'un modèle jamais réglé : 65 536, borné à ce que le modèle annonce (non mesuré sur les autres modèles).
+
+## Agents
+
+L'assistant principal travaille avec les droits du dossier, et appelle lui-même (`lancer_agent`) quatre agents figés
+dans l'exe (`appli/src/agent/equipe.rs`) :
+
+| Agent | Pour | Outils | Étapes |
+| --- | --- | --- | --- |
+| `explorateur` | comprendre un projet, trouver où se fait quelque chose | fichiers en lecture | 25 |
+| `chercheur` | comparer plusieurs sources du web | web | 25 |
+| `relecteur` | relire d'un œil neuf | fichiers en lecture, Linux isolé | 25 |
+| `livreur` | publier un changement sur GitHub | fichiers, Linux isolé, git et GitHub | 60 |
+
+- Un agent a son propre fil : il reçoit sa mission, pas la conversation, et ne rend que son rapport. Ce qu'il a fait
+  est gardé avec l'appel (2 000 caractères par résultat) et montré replié. Il n'appelle pas d'agent et ne pose pas de
+  question.
+- Un agent n'est proposé que s'il peut servir : un dossier de travail, la recherche web, ou le droit de livrer.
+- Plusieurs agents en lecture appelés dans la même réponse travaillent en même temps, trois au plus. Mesuré le
+  2026-12-08 sur trois réponses simultanées : environ 1,7 fois plus vite qu'à la suite. Ils partagent le contexte du
+  modèle avec la conversation ; s'il manque, l'agent rend une erreur.
+
+**Droits du dossier de travail**, par conversation, décochés d'office et remis à zéro quand le dossier change :
+« Écrire sans demander » (copie et annulation gardées) et « Livrer sur GitHub ». La liste d'outils donnée au modèle et
+l'exécution de ses appels lisent la même règle (`appli/src/agent/droits.rs`). Les commandes PowerShell et le réseau du
+Linux demandent un accord dans tous les cas.
+
+Une réponse peut demander 25 outils au plus ; les suivants sont ignorés. Réglages communs (`agent.json`) : durée d'une
+commande, langue et nombre de résultats de la recherche. Les cartes `agents\<nom>\AGENT.md` des versions d'essai ne
+sont plus lues ; les fichiers restent en place.
+
+## Extensions (MCP)
+
+Onglet « Extensions » des Réglages : des serveurs MCP **locaux** (transport stdio) dont les outils s'ajoutent à ceux du
+modèle. Les serveurs distants ne sont pas encore pris en charge.
+
+- La configuration « mcpServers » habituelle se colle ; la ligne exacte qui sera lancée est montrée avant l'ajout. Un
+  serveur ajouté ainsi arrive éteint. Seul l'utilisateur ajoute un serveur : le modèle n'a aucun outil pour le faire.
+- **Catalogue** (`appli/src/mcp/catalogue.rs`) : des connecteurs figés, rangés dans `connecteurs\` du dossier de
+  données, ajoutés actifs et supprimés avec leurs fichiers.
+  - **GitHub** 2.3.0 (officiel) : une archive, taille et SHA-256 vérifiés, avec le jeton que l'utilisateur a créé. Les
+    outils qui doubleraient les garde-fous de l'agent livreur (branches, envois, demandes et fusions) sont éteints.
+  - **Blender** 1.0.3 (officiel, Blender Lab) : `uv` 0.13.13 (SHA-256), les sources prises par Git à un commit précis,
+    et un environnement Python à part avec des bibliothèques à empreintes (`mcp/blender/bibliotheques.txt`, paquets
+    prêts seulement). Demande Git, Python 3.10 à 3.13 et le module « MCP » dans Blender 5.1 ou plus. Les outils qui
+    lancent un autre Blender sont éteints. `execute_blender_code` exécute tout Python : il reste sur « Demander ».
+  - **Unity** (officiel) : Atrium ne télécharge rien. Il lance l'outil `unity` que Unity Hub 4 installe (ou `winget
+    install Unity.CLI`), cherché dans `%LOCALAPPDATA%`, avec `mcp --tools <sélection>` : il parle à l'éditeur ouvert,
+    sur `127.0.0.1`, par le paquet Pipeline du projet. Sur 199 outils (environ 34 000 jetons), 52 sont offerts (environ
+    8 600) : scène, objets, composants, matériaux, scripts, console, jeu, tests, captures. Les réglages du projet, les
+    paquets, les menus, la compilation et la fermeture de l'éditeur ne le sont pas. `script_eval` exécute du C# avec
+    les droits de l'utilisateur : il reste sur « Demander ». Demande un compte Unity connecté, une licence active et
+    un projet Unity 6 avec Pipeline, ouvert dans l'éditeur ; les conditions et la licence sont acceptées par
+    l'utilisateur, jamais par l'appli.
+- **Images** : jusqu'à deux images rendues par un outil (10 Mo au plus, reconnues à leurs octets) sont gardées avec la
+  conversation et montrées à un modèle qui voit, dans un message à part.
+- **À la demande** : au-delà de 8 000 caractères de descriptions, le modèle ne reçoit que la liste des connecteurs et
+  charge celui qu'il lui faut avec `charger_connecteur`. Le serveur GitHub entier en pèse environ 50 000.
+- La liste est dans `extensions.json` ; les variables (`env`, les jetons) sont chiffrées par DPAPI dans `secrets\`. Les
+  arguments restent en clair.
+- Protocole : la version 2026-07-28 (sonde `server/discover`), sinon la poignée de main `initialize` des serveurs
+  d'avant. Seuls les outils sont lus ; un outil qui demande une saisie en cours de route est refusé.
+- Par outil : « Demander » (d'office, avec « Toujours ici »), « Toujours », ou « Éteint ». Le modèle les voit sous
+  `mcp__<serveur>__<outil>` ; les agents n'y ont pas accès. Un résultat est une donnée, coupée à 20 000 caractères.
+- Démarré au premier besoin, gardé tant que l'appli vit, rattaché à son job Windows. Délais : 90 s au démarrage,
+  120 s par appel. Sa sortie d'erreur va dans `cache\extension-<nom>.log`.
+
+Vérifié le 2026-12-08 face au SDK Python officiel 2.3.0 (version de juillet) ; Qwen4-35B-A3B a appelé seul le bon
+outil et a signalé, sans obéir, un ordre glissé dans le résultat :
+`ARIA_ESSAI_MCP='<programme>|<arguments>' cargo test sans_obeir -- --ignored --nocapture`.
+
+## Question, vérification, résumé
+
+- **`poser_question`** : l'agent propose 2 à 4 réponses ; l'utilisateur clique ou tape la sienne.
+- **Vérification** : une commande PowerShell par conversation, tapée par l'utilisateur (jamais par le modèle ni lue
+  dans le dossier), lancée par l'appli quand une réponse a écrit des fichiers. En échec, la sortie revient au modèle,
+  qui a deux corrections. Si une écriture est partie sans que les différences soient vues (écritures libres, « Toujours
+  ici »), le dossier est marqué (`non_relus.json`) et la commande demande l'accord, jusqu'à ce qu'il soit donné.
+- **Résumé** : au-delà des trois quarts du contexte, le modèle résume ; il ne reçoit plus que ce résumé et la suite. Le
+  fil entier reste à l'écran et sur le disque.
+
+## Pièces jointes
+
+Bouton « Joindre » ou glisser-déposer, cinq par demande. Images (PNG, JPEG, GIF, BMP, WebP, reconnues à leurs
+premiers octets, 10 Mo au plus) pour un modèle qui a sa vision, et fichiers texte UTF-8 (100 Ko au plus). Les PDF ne
+sont pas lus. Chaque pièce est copiée dans `conversations\<id>\pieces\` sous un nom choisi par l'appli ; son contenu
+est donné au modèle comme une donnée.
+
+## Le modèle choisit seul ses outils
+
+`appli/src/agent/banc.rs` joue des demandes ordinaires, qui ne nomment aucun outil, dans la vraie boucle avec un vrai
+modèle, et vérifie que le bon outil est appelé. À rejouer quand une description d'outil, la consigne ou une compétence
+livrée change, et à compléter à chaque outil neuf :
+
+```
+$env:ARIA_ESSAI_MOTEUR = '<dossier du moteur>'; $env:ARIA_ESSAI_MODELE = '<fichier .gguf>'
+cargo test -p aria-appli banc -- --ignored --nocapture
+```
+
+Le 2026-12-08, Qwen4-35B-A3B IQ3_XXS : 19 demandes sur 19 (dont l'appel des agents explorateur, chercheur et
+relecteur, et une demande simple qui ne doit en appeler aucun) et une image jointe. Le cas de l'explorateur se joue sur
+une trentaine de fichiers : sur trois, les lire soi-même est la bonne réponse.
+
+## Outils GitHub
+
+Pour le seul agent `livreur`, quand « Livrer sur GitHub » est coché et que le dossier de travail est la
+racine d'un dépôt dont `origin` est sur github.com. Ils passent par le `git` et le `gh` du PC, connectés au compte de
+l'utilisateur : `git_etat`, `git_branche`, `git_commit`, `github_pr`, `github_ci` (attend, 10 minutes au plus),
+`github_fusionner`.
+
+Ce que l'appli impose, quoi que demande le modèle :
+
+- le seul dépôt du dossier de travail ; jamais de push forcé ; jamais de commit sur la branche par défaut ;
+- fusion seulement avec au moins une vérification, toutes réussies, GitHub la disant propre, sur le commit local ;
+- après la première version et deux corrections ratées, plus de push ;
+- les fichiers nommés un par un ; ni `.env` ni clés ; un secret reconnaissable arrête le commit ;
+- un changement sous `.github/` demande l'accord ; dépôt public : adresse d'auteur « noreply » exigée ;
+- les « hooks » du dépôt ne s'exécutent pas, et aucun outil de l'agent n'écrit dans `.git`.
+
+Release, tag, suppression, réglages : aucun outil ne les fait.
+
+Essai de bout en bout : `cargo test -p aria-appli le_modele_livre -- --ignored --nocapture` (dépôt jetable). Le
+2026-12-08, Qwen4-35B-A3B a fait un changement, appelé le livreur, et celui-ci l'a mené jusqu'à la fusion sur un
+dépôt privé.
+
+## Interface
+
+Habillage et formes du socle. Organisation propre à Atrium :
+
+- **Panneau gauche** (256 px, le menu du socle) : les pages (Conversations, Compétences, Artefacts, Réglages), puis la liste des conversations classées, sur toutes les pages ; Journal et Paramètres en bas, sans titre de famille.
+- **Centre** : le chat.
+- **Panneau droit** à onglets : Environnement, Plan, puis Modifications, Terminal, Arrière-plan, Artefact, Aperçu. Replié sous 1150 px de large, il se pose par-dessus le chat.
+- **Barre de titre** sur toute la largeur, au-dessus du chat et du panneau droit.
+- **Bouton orange** : « Envoyer » ; il passe au plan administrateur tant qu'un accord est attendu.
+
+La liste des conversations est le contenu que l'appli met dans le menu latéral du socle : elle défile seule, et
+choisir ou créer une conversation ouvre la page « Conversations » d'où qu'on soit. Le bouton « Panneau » est en tête de
+la conversation. Le panneau droit se pose par-dessus quand la page fait moins de 920 px de large. Les conversations sont
+rangées dans `conversations\index.json` du dossier de données.
+
+**Sections** : créées par « + Section » (gardées même vides), renommées ou retirées sans supprimer de conversation ; une
+conversation s'y glisse à la souris (par les événements de pointeur : le glisser du navigateur est pris par le dépôt
+de fichiers). **Supprimer** demande confirmation, copie la liste et le fil dans les sauvegardes, retire le fil et les
+pièces jointes ; restaurer le fil depuis le « Journal » la fait revenir.
+
+**Largeurs** : la page « Conversations » est déclarée pleine au socle : elle prend toute la zone, sans la limite de
+1760 px d'une page large. La liste a la largeur fixe du menu ; le panneau droit s'élargit à la souris ou aux flèches, et
+un double clic remet la largeur d'origine. Sa largeur est gardée dans le cache de l'interface. La conversation garde au
+moins 360 px.
+
+## Terminal
+
+Onglet « Terminal » du panneau droit : un vrai PowerShell (pseudo-console de Windows, xterm.js pour l'affichage), sans
+droits d'administrateur, dans le dossier de travail de la conversation ou à défaut le dossier de l'utilisateur. Un par
+conversation, avec le profil PowerShell de l'utilisateur ; il continue quand on change d'onglet, et s'arrête avec la
+conversation ou l'appli. 200 000 octets d'affichage sont gardés, rien n'est écrit sur le disque. Le modèle n'a aucun
+outil pour le lire ni y taper. Ces commandes ne sont ouvertes qu'à la fenêtre principale ; l'isolation des artefacts
+(`docs/sonde-artefact.html`) se revérifie à chaque montée de Tauri, car elle protège aussi le terminal.
+
+**Arrière-plan** : `lancer_en_fond` (accord comme toute commande, droit de lancer requis), `lire_fond` et `arreter_fond`
+laissent tourner un serveur ou un long traitement : cinq en route au plus par conversation, 20 000 octets de sortie
+gardés, onglet « Arrière-plan » avec « Arrêter ». Tout s'arrête avec la conversation ou l'appli ; rien n'est écrit sur
+le disque. Pendant une commande ordinaire, sa sortie s'affiche au fil de l'eau sous la réponse (pas encore pour le
+Linux isolé).
+
+« PowerShell admin » ouvre une fenêtre à part, après l'invite de Windows : l'appli n'y écrit rien.
+
+La politique de la fenêtre reste stricte (`style-src 'self'`) : les styles que xterm.js fabrique sont recopiés dans des
+feuilles construites (`interface/src/lib/styles-construits.ts`). À revérifier à chaque montée de xterm.js.
+
+## Navigateur piloté
+
+Éteint d'office (« Réglages », onglet « Agent »). Une seconde fenêtre de l'appli, avec le moteur WebView2 déjà présent,
+un profil à part (`navigateur\`) et **aucun port de débogage** : l'appli la pilote de l'intérieur par le protocole
+DevTools. Choisi le 2026-12-08 : Edge n'est pas installé comme navigateur sur le PC de référence.
+
+- **La page n'a aucun droit sur l'appli** : les commandes sont accordées à des fenêtres nommées, dont « navigateur »
+  n'est pas ; les adresses en `.localhost` (interface et fichiers de l'appli) sont refusées ; pas de téléchargement ;
+  une nouvelle fenêtre s'ouvre dans la même.
+- **Réseau local bloqué** : tout passe par un filtre sur `127.0.0.1` (`appli/src/navigateur/proxy.rs`) qui résout les
+  noms et ne se connecte qu'à des adresses publiques, plus celles ajoutées par l'utilisateur. WebRTC hors proxy et QUIC
+  coupés. Écart au contrat : ce port n'a pas de jeton ; un programme local peut s'en servir, sans rien y gagner de plus
+  que les adresses ajoutées.
+- **Accords** : ouvrir un site ou y écrire (« Toujours ici » par site et conversation) ; à chaque fois pour un clic qui
+  envoie un formulaire ou dont le texte engage (envoyer, payer, supprimer, publier, réserver…), et pour « Entrée ».
+- **À l'utilisateur** : les champs secrets (mot de passe, carte, code) ne sont ni lus ni remplis. **Vérification
+  humaine** (CAPTCHA) : l'appli la détecte, met la page devant lui et attend « C'est fait » ; tout de suite si elle
+  barre la page, au moment d'envoyer si elle est sur un formulaire (passée plus tôt, elle expirerait). Aucun
+  contournement. « Je prends la main » : le modèle ne touche et ne lit plus rien.
+- Les agents n'y ont pas accès. La page est lue et préparée dans un monde isolé de ses scripts.
+
+Vérifié le 2026-12-08 dans le vrai moteur (`ARIA_ESSAI_NAVIGATEUR=<rapport>` avec la version de débogage et un
+`USERPROFILE` temporaire) : commandes de l'appli et fichiers refusés à la page, aucune demande reçue par un serveur
+local non permis, mot de passe non lu, clic, saisie, liste et envoi, détection des vérifications.
+
+## Reprise de la 0.27
+
+La 0.27 s'appelait Aria Pilote : elle range tout dans `%USERPROFILE%\.Aria-Pilote`, code compris. Aria Atrium a son
+propre dossier, `%USERPROFILE%\.Aria-Atrium` : le nom de l'appli a changé avant la 1.0, et le dossier suit le nom.
+
+- **Repris** : contexte réglé par modèle, dossiers de modèles, modèle par défaut (`config.json`), conversations (`data\conversations\`, texte et réflexion), presets (`data\presets.json`) et celui choisi d'office. Copie avant reprise : le socle copie `data\`, l'appli y ajoute `config.json`.
+- **Désinstallation** : effacer les données d'Atrium n'efface pas le dossier de la 0.27 ni ses modèles. Le README le dit.
+- **Laissés intacts jusqu'à leur version** : personas, fiche « Toi », souvenirs, sauvegardes de l'agent, `mcp.json`, compétences et sous-agents.
+- **Modèles** : lus là où ils sont. L'onglet « Modèles » des Réglages propose de les ranger dans le dossier commun ; rien ne bouge sans accord, aucun fichier déjà là n'est remplacé, et le dossier est ajouté aux réglages de la 0.27 après une copie de son `config.json`.
 
 ## Connexions sortantes
 
 | Destination | Pourquoi | Quand |
 | --- | --- | --- |
-| `api.github.com` | Dernière version d'Aria Pilote : un GET anonyme des tags du dépôt | Au démarrage, au plus une fois par 24 h, si la recherche de mises à jour est activée (elle l'est par défaut) ; et sur demande |
-| `api.github.com` | Dernière build de chaque moteur | Sur demande seulement |
-| `github.com` et ses serveurs de fichiers | Téléchargement des moteurs | Sur demande |
-| `huggingface.co` et ses serveurs de fichiers | Recherche et téléchargement de modèles | Sur demande |
-| Moteurs de recherche configurés dans SearXNG | Recherche web de l'agent | Avec accord, si le web est activé |
-| Toute page publique | `web_fetch` de l'agent | Avec accord ; adresses locales et du réseau local refusées |
-| Toute page publique, et ce qu'elle charge ou envoie | `naviguer` de l'agent, dans le Chromium embarqué, puis ses actions (`cliquer`, `taper`, `choisir`) qui peuvent envoyer un formulaire au site | Avec accord, action par action (les boutons sensibles toujours) ; chaque requête de la page (redirections, images, scripts, WebSocket) vers ta machine ou ton réseau local est bloquée, sauf les `adresse:port` ajoutés par l'utilisateur dans Réglages › Web et navigateur (vide par défaut, jamais les ports d'Aria) |
-| Serveurs MCP distants | Outils ajoutés par l'utilisateur | Selon leur réglage (accord par défaut) |
-| GitHub par git et gh | Travail de l'agent sur un dépôt | Accord à chaque commande qui sort du PC |
-| `salsa.debian.org` (Debian) ou `dl-cdn.alpinelinux.org` (Alpine) | Image de base du bac à sable, à une version épinglée, refusée si son empreinte SHA-256 diffère | À la création du bac à sable, si l'image n'est pas déjà téléchargée |
-| Dépôts de paquets de la distribution (Debian ou Alpine) | Python 3, pip, venv, git, curl et make, installés par root (`apt-get` ou `apk`) à la création du bac à sable ; le réseau de l'agent, lui, reste coupé par la règle ci-dessous | À la création du bac à sable, si la case « outils de développement » est cochée (par défaut) |
-| Rien, depuis le bac à sable, pour l'agent | Réseau de l'utilisateur `agent` (uid 61000) coupé par nftables : boucle locale seulement en mode réseau NAT de WSL ; réglage « Internet public » (Réglages › Bac à sable) coupé par défaut, qui laisse passer Internet mais jamais les adresses privées, la passerelle Windows ni le réseau local. **Avec lui, le contenu de la copie du projet peut sortir** (un envoi ressemble à un téléchargement) : l'interface demande une confirmation à l'activation, et dit ce que ça ouvre | Règle rechargée et vérifiée avant chaque commande de l'agent |
-| `github.com/astral-sh/python-build-standalone`, `codeload.github.com` | Construction de l'exe seulement (Python portable, SearXNG) | Jamais par l'appli installée |
-| `cdn.playwright.dev` (et ses miroirs `playwright.download.prss.microsoft.com`) | Construction de l'exe et version de dev : Chromium du navigateur piloté | Jamais par l'appli installée |
+| `api.github.com` | Chercher une nouvelle version | Au lancement si la case est cochée, ou sur demande |
+| `github.com` et son serveur de fichiers | Télécharger la mise à jour | Sur clic |
+| `api.github.com` (`ggml-org/llama.cpp`, `PrismML-Eng/llama.cpp`) | Chercher la dernière version des moteurs | À chaque lancement, ou sur demande |
+| `github.com` et son serveur de fichiers | Télécharger llama.cpp, le fork de PrismML et leur runtime, taille et SHA-256 vérifiés | Au lancement quand une version acceptée est sortie (réglage coché), ou sur clic |
+| `huggingface.co` (API) | Chercher des modèles et lire la liste de leurs fichiers | Sur « Chercher » ou « Voir » |
+| `huggingface.co` et ses serveurs de fichiers | Télécharger un modèle, taille et SHA-256 vérifiés | Sur « Télécharger » |
+| `huggingface.co`, avec le jeton de l'utilisateur | Vérifier le jeton, puis l'accès à un dépôt à conditions | Sur « Enregistrer » et « Télécharger » |
+| `github.com` et `api.github.com` (par le `git` et le `gh` du PC) | Branches, commits, demandes de fusion, vérifications, fusion | Par l'agent livreur, « Livrer sur GitHub » coché |
+| `salsa.debian.org` et son serveur de fichiers | Télécharger l'image Debian du Linux isolé | Sur clic « Installer » |
+| `deb.debian.org`, `security.debian.org` (depuis le Linux) | Installer et mettre à jour ses paquets, signés par Debian | À l'installation, puis à chaque ouverture (réglage coché) ou sur clic |
+| `github.com` (`searxng/searxng`), `pypi.org` et `files.pythonhosted.org` (depuis le Linux) | Installer SearXNG et ses paquets, versions figées | Sur clic « Installer la recherche », ou au lancement si Atrium en valide une nouvelle |
+| Les moteurs de recherche de SearXNG, et les pages lues (depuis le Linux) | Chercher et lire | Après ton accord sur la requête ou l'adresse |
+| Ce que l'agent demande (depuis le Linux) | Une commande qui veut Internet | Après ton accord, commande par commande |
+| Les sites ouverts dans le navigateur piloté | Agir sur une page à la demande de l'utilisateur | Après accord par site |
+| `github.com` et son serveur de fichiers | Télécharger un connecteur du catalogue | Sur « Télécharger et ajouter » |
+| `projects.blender.org` (par Git), `github.com` (`uv`), `pypi.org` et ses serveurs de fichiers | Installer le connecteur Blender | Sur « Télécharger et ajouter » |
+| `127.0.0.1`, par l'outil d'Unity | Parler à l'éditeur Unity ouvert ; les échanges propres de cet outil avec Unity (compte, `unity analytics`) sont hors du contrôle d'Atrium | À chaque appel accepté |
+| `api.github.com`, par le connecteur GitHub et avec son jeton | Ce que les outils du connecteur demandent | À chaque appel accepté |
+| Ce que fait chaque extension | Un serveur MCP est un programme à part : il se connecte où il veut | Quand tu l'as activé ; chaque appel d'outil selon son réglage |
 
-## Composants tiers embarqués
+Chaque nouvelle destination s'écrit ici avant son code.
 
-| Composant | Licence |
-| --- | --- |
-| llama.cpp (officiel) et le fork de PrismML | MIT |
-| SearXNG, au commit épinglé dans `tools/install_searxng.py` | AGPL-3.0 |
-| python-build-standalone | Voir sa licence (plusieurs composants) |
-| xterm.js et son module fit | MIT |
-| Playwright (paquet Python et son pilote Node.js) | Apache-2.0 |
-| Chromium (build « Chrome for Testing » fournie par Playwright) | BSD-3-Clause, et les licences de ses composants (fichier `ABOUT` livré avec lui) |
-| FFmpeg et winldd, téléchargés par Playwright avec Chromium | FFmpeg : LGPL-2.1 (`COPYING.LGPLv2.1` livré avec lui) ; winldd : outil de Playwright |
-| Space Grotesk, IBM Plex Mono | SIL OFL 1.1 |
-| Paquets Python de `requirements.txt` | Chacun la sienne |
-| Image de base du bac à sable (Debian ou Alpine) et ses outils de développement (case décochable), téléchargés à la création, jamais livrés dans l'exe | Celles de chaque distribution |
+## Écarts au contrat
 
-## Écarts au contrat des applis Aria
+### PowerShell administrateur sur plan validé (1.x)
 
-Relevés en écrivant cette fiche ; chacun se traite par une PR à part, le contrat d'abord.
+Le contrat prévoit une élévation pour une opération déclarée dans le code. Atrium veut en plus exécuter un plan proposé par l'agent. Il faut une décision dans Aria-Modele avant le code.
 
-| Écart | Règle du contrat |
-| --- | --- |
-| Raccourcis créés sans demander | Aucun raccourci créé sans accord |
-| Jetons des serveurs MCP en clair dans `mcp.json` | Aucun secret en clair : au minimum DPAPI |
-| Scripts temporaires dans `%TEMP%` | Rien dans `%TEMP%` |
-| Pas de fond animé | Fond animé obligatoire, avec ses réglages |
-| Pas d'icône de notification ni d'instance unique | Icône de notification pour une appli en fond ; relancer ramène la fenêtre existante |
-| Pas de `build.ps1`, `tools/tester.ps1`, `tools/version.ps1` | Interface commune des dépôts |
-| Job de CI nommé `unittest` | Le modèle l'appelle `tests` ; ici, le ruleset exige `unittest` : ne pas le renommer sans changer le ruleset dans la même opération |
-| Pas de `CHANGELOG.md`, `LICENCES-TIERS.txt`, `docs/releases/` | Fichiers à tenir à jour |
-| Mise à jour : l'appli lit les tags et renvoie vers la release, sans télécharger ni vérifier d'empreinte | Proposer, télécharger depuis la release, vérifier le SHA-256, garder l'ancienne version |
+Conditions :
+
+- Le plan est affiché en entier (commandes, effet, retour arrière), validé dans l'appli, puis à l'invite UAC. Un plan, une élévation ; le processus se termine ensuite.
+- Ce qui s'exécute est exactement ce qui a été validé : aucun fichier modifiable sans droits ne peut le changer. Le module `droits` actuel passe ses demandes par des fichiers de `cache\eleve\`, modifiables sans droits : il ne peut pas porter un plan tel quel.
+- PowerShell vient de `System32`, sans profil ni modules du dossier de l'utilisateur.
+- Le processus élevé n'écrit rien dans un dossier modifiable sans droits, et sa sortie est lue comme une donnée.
+- Chaque essai est noté au journal.
+- Un bouton « PowerShell admin » ouvre par ailleurs une fenêtre à part pour l'utilisateur ; l'agent n'y écrit jamais.
+- Revue de sécurité avant la première version d'essai qui l'embarque.
+
+### Moteurs mis à jour sans clic
+
+Le contrat veut une source épinglée, et la décision 0009 propose les mises à jour de moteur. Atrium les installe au lancement, avec un accord donné une fois par un réglage. La source (les deux dépôts) est fixée dans l'exe, mais l'empreinte est celle que GitHub annonce : elle prouve que le téléchargement est intact, pas que la release est saine. Le README le dit dans « Limites à connaître ».
+
+### Modèles hors du dossier commun
+
+La décision 0009 range les modèles dans `%USERPROFILE%\.Aria`. Atrium lit aussi, sans y écrire, les dossiers que l'utilisateur ajoute (dont celui de LM Studio) et l'ancien dossier `models\` de la 0.27, dans `%USERPROFILE%\.Aria-Pilote`, tant qu'il n'a pas accepté le déplacement.

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-etat-linux"
+description = "Enables the etat_linux command without any pre-configured scope."
+commands.allow = ["etat_linux"]
+
+[[permission]]
+identifier = "deny-etat-linux"
+description = "Denies the etat_linux command without any pre-configured scope."
+commands.deny = ["etat_linux"]

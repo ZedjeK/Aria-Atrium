@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-ranger-ancienne-version"
+description = "Enables the ranger_ancienne_version command without any pre-configured scope."
+commands.allow = ["ranger_ancienne_version"]
+
+[[permission]]
+identifier = "deny-ranger-ancienne-version"
+description = "Denies the ranger_ancienne_version command without any pre-configured scope."
+commands.deny = ["ranger_ancienne_version"]

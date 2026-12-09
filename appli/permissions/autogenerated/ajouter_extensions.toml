@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-ajouter-extensions"
+description = "Enables the ajouter_extensions command without any pre-configured scope."
+commands.allow = ["ajouter_extensions"]
+
+[[permission]]
+identifier = "deny-ajouter-extensions"
+description = "Denies the ajouter_extensions command without any pre-configured scope."
+commands.deny = ["ajouter_extensions"]

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-installer-linux"
+description = "Enables the installer_linux command without any pre-configured scope."
+commands.allow = ["installer_linux"]
+
+[[permission]]
+identifier = "deny-installer-linux"
+description = "Denies the installer_linux command without any pre-configured scope."
+commands.deny = ["installer_linux"]

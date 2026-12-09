@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-choisir-dossier-travail"
+description = "Enables the choisir_dossier_travail command without any pre-configured scope."
+commands.allow = ["choisir_dossier_travail"]
+
+[[permission]]
+identifier = "deny-choisir-dossier-travail"
+description = "Denies the choisir_dossier_travail command without any pre-configured scope."
+commands.deny = ["choisir_dossier_travail"]

@@ -1,0 +1,187 @@
+//! Les messages d'une conversation, dans `conversations\<id>.json` du dossier de données.
+
+use std::fs;
+use std::io::ErrorKind;
+use std::num::NonZeroUsize;
+use std::path::PathBuf;
+
+use crate::pieces::Piece;
+use aria_coeur::Dossier;
+use aria_coeur::donnees::ecrire_entier;
+use aria_coeur::sauvegardes;
+use serde::{Deserialize, Serialize};
+
+const FORMAT: u32 = 1;
+/// Les copies gardées d'une conversation réécrite.
+const COPIES: NonZeroUsize = NonZeroUsize::new(5).unwrap();
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Role {
+    User,
+    Assistant,
+    /// La vérification lancée par l'appli après des écritures.
+    Verification,
+    /// Le résumé qui remplace, pour le modèle, tout ce qui le précède.
+    Resume,
+}
+
+/// Un outil demandé par le modèle, et ce qu'il a donné.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Appel {
+    pub id: String,
+    pub nom: String,
+    /// Les arguments, en JSON, tels que le modèle les a écrits.
+    pub arguments: String,
+    pub resultat: String,
+    /// Le numéro de la modification faite, s'il y en a une.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub modification: Option<u32>,
+    #[serde(default)]
+    pub refuse: bool,
+    /// Pour un appel d'agent : les outils qu'il a lui-même appelés.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sous: Vec<Appel>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Message {
+    pub role: Role,
+    pub contenu: String,
+    /// La réflexion du modèle, montrée repliée et jamais renvoyée au modèle.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reflexion: Option<String>,
+    /// Millisecondes depuis 1970.
+    pub date: u64,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub appels: Vec<Appel>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pieces: Vec<Piece>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+struct Fil {
+    format: u32,
+    messages: Vec<Message>,
+}
+
+fn chemin(dossier: &Dossier, id: u64) -> PathBuf {
+    dossier.racine().join("conversations").join(format!("{id}.json"))
+}
+
+pub fn lire(dossier: &Dossier, id: u64) -> Result<Vec<Message>, String> {
+    let chemin = chemin(dossier, id);
+    let texte = match fs::read_to_string(&chemin) {
+        Ok(texte) => texte,
+        Err(e) if e.kind() == ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(e) => return Err(format!("lecture impossible de {} : {e}", chemin.display())),
+    };
+    serde_json::from_str::<Fil>(&texte)
+        .ok()
+        .filter(|f| f.format == FORMAT)
+        .map(|f| f.messages)
+        .ok_or_else(|| format!("{} est illisible, rien n'a été modifié", chemin.display()))
+}
+
+/// Écrit le fil d'une conversation en entier.
+pub fn remplacer(dossier: &Dossier, id: u64, messages: Vec<Message>) -> Result<(), String> {
+    let fil = Fil {
+        format: FORMAT,
+        messages,
+    };
+    let texte = serde_json::to_vec_pretty(&fil).map_err(|e| e.to_string())?;
+    ecrire_entier(&chemin(dossier, id), &texte).map_err(|e| e.to_string())
+}
+
+/// Réécrit un fil dont des messages disparaissent : une copie est gardée d'abord, sans quoi rien ne change.
+pub fn reecrire(dossier: &Dossier, id: u64, messages: Vec<Message>) -> Result<(), String> {
+    let fichier = chemin(dossier, id);
+    sauvegardes::sauvegarder(dossier, &fichier).map_err(|e| e.to_string())?;
+    remplacer(dossier, id, messages)?;
+    sauvegardes::elaguer(dossier, &fichier, COPIES);
+    Ok(())
+}
+
+/// Le fil sans la dernière réponse.
+pub fn sans_derniere_reponse(mut messages: Vec<Message>) -> Vec<Message> {
+    while messages.last().is_some_and(|m| m.role != Role::User) {
+        messages.pop();
+    }
+    messages
+}
+
+/// Le fil sans la dernière demande ni ce qui la suit.
+pub fn sans_dernier_echange(mut messages: Vec<Message>) -> Vec<Message> {
+    let fin = messages.iter().rposition(|m| m.role == Role::User).unwrap_or(0);
+    messages.truncate(fin);
+    messages
+}
+
+/// Ajoute un message et rend le fil complet.
+pub fn ajouter(dossier: &Dossier, id: u64, message: Message) -> Result<Vec<Message>, String> {
+    let mut messages = lire(dossier, id)?;
+    messages.push(message);
+    remplacer(dossier, id, messages.clone())?;
+    Ok(messages)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn message(role: Role, contenu: &str) -> Message {
+        Message {
+            role,
+            contenu: contenu.to_owned(),
+            reflexion: None,
+            date: 1,
+            appels: Vec::new(),
+            pieces: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn les_messages_se_relisent_dans_l_ordre_par_conversation() {
+        let temp = tempfile::tempdir().unwrap();
+        let dossier = Dossier::a(temp.path());
+        ajouter(&dossier, 1, message(Role::User, "bonjour")).unwrap();
+        ajouter(&dossier, 1, message(Role::Assistant, "salut")).unwrap();
+        let fil = lire(&dossier, 1).unwrap();
+        assert_eq!(fil.len(), 2);
+        assert_eq!((fil[0].role, fil[1].contenu.as_str()), (Role::User, "salut"));
+        assert!(lire(&dossier, 2).unwrap().is_empty());
+    }
+
+    #[test]
+    fn retirer_la_reponse_ou_l_echange_laisse_le_debut_du_fil() {
+        let fil = vec![
+            message(Role::User, "a"),
+            message(Role::Assistant, "b"),
+            message(Role::User, "c"),
+            message(Role::Assistant, "d"),
+        ];
+        assert_eq!(sans_derniere_reponse(fil.clone()).len(), 3);
+        assert_eq!(sans_dernier_echange(fil.clone()).len(), 2);
+        assert!(sans_dernier_echange(Vec::new()).is_empty());
+    }
+
+    #[test]
+    fn reecrire_garde_une_copie_de_l_ancien_fil() {
+        let temp = tempfile::tempdir().unwrap();
+        let dossier = Dossier::a(temp.path());
+        ajouter(&dossier, 1, message(Role::User, "ancienne")).unwrap();
+        reecrire(&dossier, 1, Vec::new()).unwrap();
+        assert!(lire(&dossier, 1).unwrap().is_empty());
+        let copies = sauvegardes::lister(&dossier);
+        assert_eq!(copies.len(), 1);
+    }
+
+    #[test]
+    fn un_fil_illisible_n_est_pas_ecrase() {
+        let temp = tempfile::tempdir().unwrap();
+        let dossier = Dossier::a(temp.path());
+        ecrire_entier(&chemin(&dossier, 1), b"pas du json").unwrap();
+        assert!(ajouter(&dossier, 1, message(Role::User, "x")).is_err());
+        assert_eq!(fs::read_to_string(chemin(&dossier, 1)).unwrap(), "pas du json");
+    }
+}

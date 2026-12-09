@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-etat-navigateur"
+description = "Enables the etat_navigateur command without any pre-configured scope."
+commands.allow = ["etat_navigateur"]
+
+[[permission]]
+identifier = "deny-etat-navigateur"
+description = "Denies the etat_navigateur command without any pre-configured scope."
+commands.deny = ["etat_navigateur"]

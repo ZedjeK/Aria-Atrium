@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-supprimer-competence"
+description = "Enables the supprimer_competence command without any pre-configured scope."
+commands.allow = ["supprimer_competence"]
+
+[[permission]]
+identifier = "deny-supprimer-competence"
+description = "Denies the supprimer_competence command without any pre-configured scope."
+commands.deny = ["supprimer_competence"]

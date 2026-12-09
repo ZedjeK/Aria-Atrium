@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-arreter-arriere-plan"
+description = "Enables the arreter_arriere_plan command without any pre-configured scope."
+commands.allow = ["arreter_arriere_plan"]
+
+[[permission]]
+identifier = "deny-arreter-arriere-plan"
+description = "Denies the arreter_arriere_plan command without any pre-configured scope."
+commands.deny = ["arreter_arriere_plan"]

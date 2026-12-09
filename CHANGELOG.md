@@ -1,0 +1,85 @@
+# Journal des versions
+
+Un bloc par version, le plus récent en haut. Les notes complètes d'une version
+sont dans `docs/releases/`.
+
+## Non publié
+
+## 1.0.0-essai.1
+
+Première version d'essai de la refonte, publiée en préversion : elle n'est jamais proposée en mise à jour aux versions
+publiées.
+
+### Ajouté
+
+- Refonte d'Aria Atrium sur le socle commun des applis Aria (Rust, Tauri, Svelte) : fenêtre, installation, mises à
+  jour, journal et paramètres. Les modèles et le chat viennent ensuite.
+- Nouveau nom : Aria Pilote devient Aria Atrium. L'appli a son propre dossier, `%USERPROFILE%\.Aria-Atrium`, et la
+  distribution du Linux isolé s'appelle « Aria-Atrium ». Le dossier de la 0.27, `%USERPROFILE%\.Aria-Pilote`, n'est ni
+  modifié ni effacé : la reprise le lit toujours, et son ancienne distribution se retire avec `wsl --unregister
+  Aria-Pilote`. Les secrets ne suivent pas le changement de nom : tes variables d'extensions et ton jeton Hugging Face
+  sont à ressaisir.
+- Conversations classées : épinglées, sections, recherche et archives, gardées sur ce PC.
+- Panneau droit avec ses onglets Environnement et Plan, et fond animé « des caps ».
+- Page « Modèles » : installation et mise à jour de llama.cpp et du fork de PrismML, retour à la version précédente,
+  versions majeures non validées ignorées.
+- Mes modèles : les GGUF du dossier commun, de la 0.27, de LM Studio et des dossiers ajoutés, avec leur moteur.
+- Charger et décharger un modèle, sur la boucle locale avec une clé neuve ; le moteur s'arrête avec l'appli.
+- Discuter avec le modèle chargé : réponse en direct, arrêt, réflexion repliée, Markdown, presets, conversations
+  enregistrées sur ce PC.
+- Agent dans un dossier de travail : lire, chercher, écrire avec accord et différences, annuler, plan.
+- L'agent propose des commandes PowerShell, exécutées une à une avec accord.
+- Linux isolé (distribution WSL à part) : l'agent y essaie du code sans accord et sans réseau ; le réseau et le
+  retour d'un fichier vers Windows attendent un accord. Paquets mis à jour à chaque ouverture.
+- Recherche web (SearXNG dans le Linux isolé) : chercher et lire des pages, chaque requête acceptée, avec
+  « Toujours ici » pour la conversation.
+- Compétences au format SKILL.md : créer, importer, activer ; le modèle les charge, « /nom » les impose.
+- Le modèle rédige une compétence à ta demande ; tu la relis avant qu'elle soit enregistrée.
+- Le MEMOIRE.md du dossier de travail est donné au modèle comme notes du projet.
+- Artefacts : le modèle fabrique des pages interactives, montrées dans un cadre isolé.
+- Réglages : instructions permanentes.
+- Contexte d'office à 65 536 (au plus celui du modèle), au lieu de 8 192.
+- « Découvrir » : chercher des modèles GGUF sur Hugging Face et les télécharger, vérifiés. Dépôts à conditions :
+  jeton chiffré, conditions acceptées par toi sur le site.
+- Quatre agents intégrés (explorateur, chercheur, relecteur, livreur GitHub) que le modèle appelle lui-même ; leurs
+  droits se cochent sur le dossier de travail.
+- Durée des commandes, langue et nombre de résultats de la recherche réglables.
+- L'agent pose des questions à boutons ; ta commande de vérification passe après ses écritures ; la conversation
+  est résumée quand le contexte se remplit.
+- Pièces jointes : images (modèles avec vision) et fichiers texte, par « Joindre » ou glisser-déposer.
+- Livraison GitHub : branche, commit, demande de fusion, vérifications et fusion, avec les règles imposées par l'appli.
+- Supprimer une conversation (copie gardée), créer et gérer des sections, ranger en glissant.
+- Menu allégé : modèles, moteurs et Linux isolé sont dans « Réglages ».
+- Les conversations sont dans le menu latéral, sur toutes les pages : un clic ouvre la conversation d'où que tu sois.
+  La liste a une largeur fixe, et la conversation prend toute la place qui reste.
+- Une fiche par modèle : contexte, réponses et options de llama.cpp commentées. Elle remplace les presets.
+- Supprimer un modèle : ses fichiers partent à la Corbeille de Windows.
+- Extensions : serveurs MCP locaux, jetons chiffrés, accord par outil.
+- Catalogue de connecteurs (GitHub, Blender, Unity), versions figées et empreintes vérifiées ; outils chargés à la
+  demande. Unity utilise l'outil que son Hub installe, et se limite à 52 outils sur 199.
+- Les images renvoyées par un outil sont montrées à un modèle qui voit.
+- Onglet « Terminal » : un vrai PowerShell dans le dossier de la conversation, et un bouton « PowerShell admin ».
+- Commandes en arrière-plan (onglet « Arrière-plan »), et sortie des commandes affichée au fil de l'eau.
+- Navigateur piloté (éteint d'office) : formulaires, accords avant d'envoyer ou de payer, CAPTCHA à ta main, réseau
+  local bloqué.
+- Nouveau logo : le A de la famille Aria dans sa cartouche, avec un carrefour orange. L'icône de l'appli, l'image du README
+  et l'aperçu du dépôt suivent.
+- Une fenêtre qui reste vide est signalée : au journal, puis par une boîte de Windows au bout de 30 secondes.
+- Le fond animé se met en pause quand la fenêtre est réduite.
+
+### Corrigé avant publication
+
+- Plus de 25 outils demandés d'un coup ne bloquent plus la conversation.
+- Une compétence importée de plus de 12 000 caractères n'est plus coupée : la limite passe à 24 000, et
+  l'enregistrement refuse au-delà en le disant.
+- Reprise de la 0.27 au premier lancement : conversations, presets, modèle par défaut, contexte par modèle.
+- La page « Conversations » prend toute la fenêtre ; le panneau droit est redimensionnable.
+- Copier une réponse ou un bloc de code, régénérer, corriger la dernière question, changer de modèle sous la saisie.
+- Ranger les modèles de la 0.27 dans le dossier commun, sur accord ; la 0.27 les retrouve.
+- Retirer les anciennes versions des moteurs, sur accord.
+
+### Corrigé
+
+- Fenêtre réduite, le fond animé ne consomme plus de processeur.
+- Plus aucune demande n'est envoyée à un moteur qui s'est arrêté.
+- Un dossier de modèles qui n'est qu'un renvoi ailleurs n'est plus vidé par le rangement.

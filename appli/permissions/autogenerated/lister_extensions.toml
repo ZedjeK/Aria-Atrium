@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-lister-extensions"
+description = "Enables the lister_extensions command without any pre-configured scope."
+commands.allow = ["lister_extensions"]
+
+[[permission]]
+identifier = "deny-lister-extensions"
+description = "Denies the lister_extensions command without any pre-configured scope."
+commands.deny = ["lister_extensions"]

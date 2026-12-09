@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-lister-competences"
+description = "Enables the lister_competences command without any pre-configured scope."
+commands.allow = ["lister_competences"]
+
+[[permission]]
+identifier = "deny-lister-competences"
+description = "Denies the lister_competences command without any pre-configured scope."
+commands.deny = ["lister_competences"]

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-enregistrer-competence"
+description = "Enables the enregistrer_competence command without any pre-configured scope."
+commands.allow = ["enregistrer_competence"]
+
+[[permission]]
+identifier = "deny-enregistrer-competence"
+description = "Denies the enregistrer_competence command without any pre-configured scope."
+commands.deny = ["enregistrer_competence"]

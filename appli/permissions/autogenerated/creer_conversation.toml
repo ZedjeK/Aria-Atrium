@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-creer-conversation"
+description = "Enables the creer_conversation command without any pre-configured scope."
+commands.allow = ["creer_conversation"]
+
+[[permission]]
+identifier = "deny-creer-conversation"
+description = "Denies the creer_conversation command without any pre-configured scope."
+commands.deny = ["creer_conversation"]

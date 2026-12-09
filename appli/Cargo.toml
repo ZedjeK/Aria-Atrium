@@ -1,0 +1,46 @@
+[package]
+name = "aria-appli"
+description = "L'appli Windows : fenêtre Tauri, interface Svelte, appels à Windows."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# Interface embarquée dans l'exe (build.ps1 l'active) ; sans elle, la fenêtre charge le serveur de développement.
+custom-protocol = ["tauri/custom-protocol"]
+
+[build-dependencies]
+tauri-build = { version = "2.7.6", features = [] }
+
+[dependencies]
+# Le socle partagé des applis Aria (décision 0007). Dans le dépôt modèle, par son chemin ; init.ps1 le remplace par
+# la dépendance git du dépôt modèle, épinglée par le tag de sa version.
+aria-coeur = { git = "https://github.com/ZedjeK/Aria-Modele", tag = "v2.6.0", features = ["fenetre", "moteur", "telechargement", "fichiers"] }
+# La clé tirée à chaque chargement de modèle.
+getrandom = "0.3.4"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.157"
+# Retrouver le modèle par défaut de la 0.27, désigné par une empreinte SHA-1 de son chemin.
+sha1 = "0.11.0"
+# Les différences montrées avant qu'une écriture de l'agent soit acceptée.
+similar = "3.2.1"
+# Les dates des conversations de la 0.27.
+time = { version = "0.3.55", features = ["macros", "parsing"] }
+# `protocol-asset` : les artefacts sont chargés par leur cadre depuis leur seul dossier.
+tauri = { version = "2.12.7", features = ["tray-icon", "protocol-asset"] }
+# La recherche des moteurs sur GitHub : HTTPS par SChannel, comme le socle.
+# Les moteurs publiés en zip : décompression deflate seule, en Rust.
+zip = { version = "9.8.1", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+
+# Le job qui arrête le moteur avec l'appli, et la place libre avant de télécharger un modèle.
+[target.'cfg(windows)'.dependencies]
+webview2-com = "0.39.1"
+windows = { version = "0.62.2", features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Console", "Win32_System_JobObjects", "Win32_System_Pipes", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+
+[dev-dependencies]
+tempfile = "3.27.0"
+
+[lints]
+workspace = true

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-apercu-ancienne-version"
+description = "Enables the apercu_ancienne_version command without any pre-configured scope."
+commands.allow = ["apercu_ancienne_version"]
+
+[[permission]]
+identifier = "deny-apercu-ancienne-version"
+description = "Denies the apercu_ancienne_version command without any pre-configured scope."
+commands.deny = ["apercu_ancienne_version"]

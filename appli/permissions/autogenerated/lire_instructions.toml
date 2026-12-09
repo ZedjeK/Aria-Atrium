@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-lire-instructions"
+description = "Enables the lire_instructions command without any pre-configured scope."
+commands.allow = ["lire_instructions"]
+
+[[permission]]
+identifier = "deny-lire-instructions"
+description = "Denies the lire_instructions command without any pre-configured scope."
+commands.deny = ["lire_instructions"]

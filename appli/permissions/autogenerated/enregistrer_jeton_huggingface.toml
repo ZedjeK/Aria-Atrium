@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-enregistrer-jeton-huggingface"
+description = "Enables the enregistrer_jeton_huggingface command without any pre-configured scope."
+commands.allow = ["enregistrer_jeton_huggingface"]
+
+[[permission]]
+identifier = "deny-enregistrer-jeton-huggingface"
+description = "Denies the enregistrer_jeton_huggingface command without any pre-configured scope."
+commands.deny = ["enregistrer_jeton_huggingface"]

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-lire-accord"
+description = "Enables the lire_accord command without any pre-configured scope."
+commands.allow = ["lire_accord"]
+
+[[permission]]
+identifier = "deny-lire-accord"
+description = "Denies the lire_accord command without any pre-configured scope."
+commands.deny = ["lire_accord"]

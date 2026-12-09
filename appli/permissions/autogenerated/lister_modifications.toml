@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-lister-modifications"
+description = "Enables the lister_modifications command without any pre-configured scope."
+commands.allow = ["lister_modifications"]
+
+[[permission]]
+identifier = "deny-lister-modifications"
+description = "Denies the lister_modifications command without any pre-configured scope."
+commands.deny = ["lister_modifications"]

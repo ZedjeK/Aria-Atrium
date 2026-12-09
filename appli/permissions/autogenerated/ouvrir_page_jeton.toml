@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-ouvrir-page-jeton"
+description = "Enables the ouvrir_page_jeton command without any pre-configured scope."
+commands.allow = ["ouvrir_page_jeton"]
+
+[[permission]]
+identifier = "deny-ouvrir-page-jeton"
+description = "Denies the ouvrir_page_jeton command without any pre-configured scope."
+commands.deny = ["ouvrir_page_jeton"]

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-lire-reglages-agent"
+description = "Enables the lire_reglages_agent command without any pre-configured scope."
+commands.allow = ["lire_reglages_agent"]
+
+[[permission]]
+identifier = "deny-lire-reglages-agent"
+description = "Denies the lire_reglages_agent command without any pre-configured scope."
+commands.deny = ["lire_reglages_agent"]

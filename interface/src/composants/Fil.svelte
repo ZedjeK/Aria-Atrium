@@ -1,0 +1,268 @@
+<!--
+  Le fil d'une conversation. Il suit la réponse tant qu'on est en bas ; remonter pour relire l'arrête.
+-->
+<script lang="ts">
+  import { chat, corriger, regenerer } from '../lib/chat.svelte';
+  import { derniereDemande, pendant } from '../lib/fil';
+  import { modele } from '../lib/modele.svelte';
+  import { gesteEnCours, missionDe, resumeAppel } from '../lib/agent';
+  import Accord from './Accord.svelte';
+  import Copier from './Copier.svelte';
+  import Markdown from './Markdown.svelte';
+
+  let zone = $state<HTMLDivElement | null>(null);
+  let enBas = true;
+
+  const enCours = $derived(chat.enCours && chat.enCours.id === chat.id ? chat.enCours : null);
+  const vue = $derived(enCours ? pendant(chat.messages, enCours.envoi, enCours.demande, enCours.relu) : null);
+  const montres = $derived(vue?.montres ?? chat.messages);
+  /** Corriger et régénérer ne visent que la fin du fil, quand aucune réponse n'arrive. */
+  const libre = $derived(chat.enCours === null);
+  const aCorriger = $derived(libre ? derniereDemande(chat.messages)?.index : undefined);
+
+  $effect(() => {
+    // Lus pour que l'effet suive le fil et la réponse.
+    void [montres.length, enCours?.texte, enCours?.reflexion, chat.accord?.numero, chat.sortie];
+    if (zone && enBas) zone.scrollTop = zone.scrollHeight;
+  });
+
+  function suivre() {
+    if (zone) enBas = zone.scrollHeight - zone.scrollTop - zone.clientHeight < 40;
+  }
+</script>
+
+<div class="fil" bind:this={zone} onscroll={suivre}>
+  {#each montres as message, i (`${message.date}-${i}`)}
+    {#if message.role === 'user'}
+      {#if message.contenu}<p class="demande">{message.contenu}</p>{/if}
+      {#if message.pieces?.length}
+        <p class="pieces">
+          {#each message.pieces as piece, n (n)}
+            <span>{piece.genre === 'image' ? 'Image' : 'Fichier'} : {piece.nom}</span>
+          {/each}
+        </p>
+      {/if}
+      {#if i === aCorriger}
+        <div class="actions droite">
+          <button type="button" class="action" onclick={corriger}>Corriger</button>
+        </div>
+      {/if}
+    {:else if message.role === 'resume'}
+      <details class="appli">
+        <summary>Contexte presque plein : la conversation a été résumée pour la suite</summary>
+        <Markdown texte={message.contenu} />
+      </details>
+    {:else if message.role === 'verification'}
+      <details class="appli" open={message.contenu.includes('échec')}>
+        <summary>{message.contenu.split('\n')[0]}</summary>
+        <pre>{message.contenu}</pre>
+      </details>
+    {:else}
+      <article>
+        {#if message.reflexion}
+          <details>
+            <summary>Réflexion</summary>
+            <p class="reflexion">{message.reflexion}</p>
+          </details>
+        {/if}
+        {#if message.contenu}<Markdown texte={message.contenu} />{/if}
+        {#each message.appels ?? [] as appel (appel.id)}
+          <details class="outil">
+            <summary>{resumeAppel(appel)}</summary>
+            {#if appel.nom === 'lancer_agent'}
+              {@const mission = missionDe(appel)}
+              <p class="mission">Mission : {mission.mission}</p>
+              <Markdown texte={mission.rapport} />
+              {#if appel.sous?.length}
+                <details>
+                  <summary>Ses gestes ({appel.sous.length})</summary>
+                  {#each appel.sous as geste (geste.id)}
+                    <details class="outil">
+                      <summary>{resumeAppel(geste)}</summary>
+                      <pre>{geste.resultat}</pre>
+                    </details>
+                  {/each}
+                </details>
+              {/if}
+            {:else}
+              <pre>{appel.resultat}</pre>
+            {/if}
+          </details>
+        {/each}
+        <div class="actions">
+          {#if message.contenu}<Copier texte={message.contenu} nom="la réponse" />{/if}
+          {#if libre && i === montres.length - 1}
+            <button
+              type="button"
+              class="action"
+              disabled={modele.charge?.pret !== true}
+              title={modele.charge?.pret ? 'Demander une autre réponse' : 'Charge un modèle pour régénérer'}
+              onclick={() => void regenerer()}>Régénérer</button
+            >
+          {/if}
+        </div>
+      </article>
+    {/if}
+  {/each}
+  {#if enCours}
+    {#if vue?.ajouterDemande}
+      <p class="demande">{enCours.demande}</p>
+    {/if}
+    <article aria-busy="true">
+      {#if enCours.reflexion}
+        <details>
+          <summary>Réflexion…</summary>
+          <p class="reflexion">{enCours.reflexion}</p>
+        </details>
+      {/if}
+      {#each chat.agents as agent, n (n)}
+        <p class="attente">Agent {agent.agent} : {gesteEnCours(agent)}</p>
+      {/each}
+      {#if chat.sortie}<pre class="direct">{chat.sortie}</pre>{/if}
+      {#if enCours.texte}
+        <Markdown texte={enCours.texte} />
+      {:else}
+        <p class="attente">{chat.accord ? 'En attente de ta réponse ci-dessous.' : 'Le modèle travaille…'}</p>
+      {/if}
+    </article>
+  {/if}
+  <Accord />
+  {#if montres.length === 0 && !enCours}
+    <p class="attente">Conversation vide.</p>
+  {/if}
+  {#if chat.erreur}<p class="erreur" role="alert">{chat.erreur}</p>{/if}
+</div>
+
+<style>
+  .pieces {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+    margin: 0;
+    font-size: 12px;
+    color: var(--texte-2);
+  }
+
+  .pieces span {
+    border: 1px solid var(--ligne);
+    padding: 2px 8px;
+  }
+
+  .appli {
+    border: 1px solid var(--ligne);
+    padding: 6px 10px;
+    color: var(--texte-2);
+    font-size: 12.5px;
+  }
+
+  .appli pre {
+    max-height: 30vh;
+    overflow: auto;
+    white-space: pre-wrap;
+    user-select: text;
+  }
+
+  .fil {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 6px;
+  }
+
+  .demande {
+    align-self: flex-end;
+    max-width: 85%;
+    margin: 0;
+    padding: 8px 14px;
+    border: 1px solid color-mix(in srgb, var(--cyan) 40%, transparent);
+    background: var(--panneau);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    user-select: text;
+  }
+
+  article {
+    padding: 10px 14px 0;
+    border: 1px solid var(--ligne);
+    background: var(--panneau);
+  }
+
+  .direct {
+    display: flex;
+    flex-direction: column-reverse;
+    max-height: 24vh;
+    overflow: auto;
+    border: 1px solid var(--ligne);
+    padding: 8px;
+    font-size: 12px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    user-select: text;
+  }
+
+  .mission {
+    white-space: pre-wrap;
+    user-select: text;
+  }
+
+  details {
+    margin-bottom: 10px;
+    color: var(--texte-2);
+  }
+
+  summary {
+    cursor: pointer;
+  }
+
+  .reflexion {
+    padding-left: 12px;
+    border-left: 2px solid var(--ligne);
+    white-space: pre-wrap;
+    font-size: 13px;
+    user-select: text;
+  }
+
+  .actions {
+    display: flex;
+    gap: 4px;
+    margin: 0 0 8px;
+  }
+
+  .droite {
+    justify-content: flex-end;
+    margin-top: -8px;
+  }
+
+  .outil {
+    margin-bottom: 6px;
+    font-size: 13px;
+  }
+
+  .outil pre {
+    max-height: 220px;
+    margin: 4px 0 0;
+    overflow: auto;
+    padding: 8px 10px;
+    border: 1px solid var(--ligne);
+    background: var(--fond);
+    font-size: 12px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    user-select: text;
+  }
+
+  .attente {
+    margin: 0 0 10px;
+    color: var(--texte-2);
+  }
+
+  .erreur {
+    margin: 0;
+    color: var(--rouge);
+    overflow-wrap: anywhere;
+  }
+</style>

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-regler-maj-moteurs"
+description = "Enables the regler_maj_moteurs command without any pre-configured scope."
+commands.allow = ["regler_maj_moteurs"]
+
+[[permission]]
+identifier = "deny-regler-maj-moteurs"
+description = "Denies the regler_maj_moteurs command without any pre-configured scope."
+commands.deny = ["regler_maj_moteurs"]

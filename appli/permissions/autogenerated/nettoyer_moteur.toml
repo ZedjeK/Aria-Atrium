@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-nettoyer-moteur"
+description = "Enables the nettoyer_moteur command without any pre-configured scope."
+commands.allow = ["nettoyer_moteur"]
+
+[[permission]]
+identifier = "deny-nettoyer-moteur"
+description = "Denies the nettoyer_moteur command without any pre-configured scope."
+commands.deny = ["nettoyer_moteur"]

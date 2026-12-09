@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-journal-extension"
+description = "Enables the journal_extension command without any pre-configured scope."
+commands.allow = ["journal_extension"]
+
+[[permission]]
+identifier = "deny-journal-extension"
+description = "Denies the journal_extension command without any pre-configured scope."
+commands.deny = ["journal_extension"]

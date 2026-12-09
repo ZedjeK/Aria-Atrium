@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-compte-huggingface"
+description = "Enables the compte_huggingface command without any pre-configured scope."
+commands.allow = ["compte_huggingface"]
+
+[[permission]]
+identifier = "deny-compte-huggingface"
+description = "Denies the compte_huggingface command without any pre-configured scope."
+commands.deny = ["compte_huggingface"]

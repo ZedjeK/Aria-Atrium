@@ -1,0 +1,40 @@
+# Feuille de route d'Aria Atrium
+
+Demande du 2026-12-07 : les fonctions de Claude Code (travailler dans des fichiers, tester dans un Linux isolé et sur
+Windows, recherche web) et les réglages qu'on trouve dans Goose ou LM Studio (modèles, agent, voix). Ce fichier dit où
+on en est ; il se met à jour à chaque lot.
+
+## Décisions prises
+
+| Sujet | Choix |
+| --- | --- |
+| Exécution | Une distribution WSL réservée à Atrium, isolée ; sur Windows, chaque commande attend un accord |
+| Recherche web | SearXNG sur le PC, dans la distribution WSL |
+| Modèles | 100 % locaux, aucun fournisseur en ligne |
+| Voix | Dictée et lecture, en local |
+
+## Lots, dans l'ordre
+
+| Lot | Contenu | État | Ce qu'il faut de l'utilisateur |
+| --- | --- | --- | --- |
+| 1. Fichiers | Dossier de travail par conversation ; lire, lister, chercher ; écrire et modifier avec différences affichées, accord, copie et annulation ; onglets « Plan » et « Modifications » | fait, à essayer | des essais |
+| 2. Commandes Windows | PowerShell dans le dossier de travail, accord à chaque commande, arrêt, sortie en direct, onglets « Terminal » et « Arrière-plan » : fait | fait, à essayer | des essais |
+| 3. Linux isolé | Distribution WSL créée par Atrium, disques Windows non montés ; commandes sans accord et sans réseau à l'intérieur, fichiers passés explicitement ; mise à jour à chaque ouverture | fait, à essayer | des essais |
+| 4. Recherche web | SearXNG installé à la demande dans la distribution (non embarqué : licence AGPL), lecture d'une page, accord par requête avec « Toujours ici » | fait, à essayer | des essais |
+| 5. Compétences et artefacts | `SKILL.md` (créer, importer, appliquer avec « / »), mémoire de projet, artefacts isolés du réseau et des fichiers | fait, à essayer | des essais |
+| 6. Extensions MCP | Serveurs locaux, accord par outil, jetons chiffrés par DPAPI : fait. Restent les serveurs distants (HTTP) | en partie | tes serveurs à brancher, et dire s'il t'en faut de distants |
+| 7. Réglages complets | Fiche par modèle, instructions, question, vérification, résumé, pièces jointes, outils GitHub, recherche Hugging Face : fait. Reste le serveur local compatible OpenAI | en partie | des essais ; dire si tu veux le serveur local |
+| 8. Voix | Dictée (whisper.cpp) et lecture en français ; licences à vérifier avant d'embarquer quoi que ce soit | à faire | accord pour les modèles téléchargés |
+| 9. Sous-agents et tâches longues | Quatre agents appelés par le modèle, en parallèle en lecture : fait. Restent les notifications | en partie | des essais |
+| 10. PowerShell administrateur | Sur plan validé : une décision dans Aria-Modele d'abord (fiche, « Écarts au contrat ») | à faire | ta décision |
+| 10 bis. Navigateur piloté | Pour les formulaires et les pages à CAPTCHA : une fenêtre visible de l'appli, avec un profil à part ; l'utilisateur valide lui-même un CAPTCHA puis le modèle reprend, et peut prendre la main à tout moment ; accord avant tout envoi, publication, suppression ou achat ; mots de passe et cartes tapés par lui, jamais lus par le modèle ; réseau local bloqué sauf exceptions ajoutées. La recherche reste à SearXNG. Référence : le navigateur de la 0.27 | fait, à essayer | des essais sur de vrais sites |
+| 11. Version d'essai | Socle à jour, README, licences, notes, zip `1.0.0-essai.N` | à faire | publier le socle, valider et publier la version |
+
+## Restent hors du plan tant qu'ils ne sont pas demandés
+
+Contrôle du PC.
+
+## Reste à vérifier de la 1.0
+
+Installation par le bouton « Installer », désinstallation, mise à jour intégrée (demande une version publiée),
+annulation d'un téléchargement et d'un chargement, restauration d'une copie.
