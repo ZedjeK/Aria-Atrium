@@ -717,3 +717,56 @@ réponse : {reponse}"
     assert!(appeles.contains(&"charger_connecteur"));
     assert!(reponse.contains("rouge"));
 }
+
+/// Le vrai connecteur d'Unity, avec l'éditeur ouvert sur un projet jetable : le modèle charge le connecteur, ajoute
+/// un objet et le retrouve dans la scène. `ARIA_ESSAI_UNITY` donne l'outil d'Unity (`unity.exe`).
+#[test]
+#[ignore = "demande un moteur, un modèle et l'éditeur Unity ouvert sur un projet jetable (ARIA_ESSAI_UNITY)"]
+fn le_modele_pilote_l_editeur_unity() {
+    use crate::mcp::catalogue::{CATALOGUE, Source};
+    let Source::Installe { arguments, .. } = &CATALOGUE[2].source else {
+        panic!("le connecteur Unity n'est plus un programme installé");
+    };
+    let mut commande =
+        std::process::Command::new(std::env::var("ARIA_ESSAI_UNITY").expect("donne ARIA_ESSAI_UNITY"));
+    commande.args(*arguments);
+    let serveur = Connexion::ouvrir(commande).unwrap();
+    let essai = tempfile::tempdir().unwrap();
+    let (mut moteur, cle, _) = demarrer(essai.path());
+    let mut monde = Banc {
+        cle,
+        depot: None,
+        serveur: Some(serveur),
+        images: Vec::new(),
+    };
+    let preset = Presets::default().presets.remove(0);
+    let fil = vec![Message {
+        role: Role::User,
+        contenu: "Ajoute un cube nommé Joueur dans la scène Unity ouverte, puis dis-moi ce qu'il y a dans la scène."
+            .to_owned(),
+        reflexion: None,
+        date: 1,
+        appels: Vec::new(),
+        pieces: Vec::new(),
+    }];
+    let fil = derouler(&mut monde, fil, &preset, None, &[]);
+    chargement::arreter(&mut moteur);
+    let fil = fil.unwrap();
+    let appeles: Vec<&str> = fil
+        .iter()
+        .flat_map(|m| &m.appels)
+        .map(|a| a.nom.as_str())
+        .collect();
+    let reponse = fil.last().map(|m| m.contenu.as_str()).unwrap_or_default();
+    println!(
+        "appelés : {appeles:?}
+réponse : {reponse}"
+    );
+    assert!(appeles.contains(&"charger_connecteur"));
+    assert!(
+        appeles
+            .iter()
+            .any(|a| a.starts_with("mcp__equipe__gameobject_create"))
+    );
+    assert!(reponse.contains("Joueur"));
+}
