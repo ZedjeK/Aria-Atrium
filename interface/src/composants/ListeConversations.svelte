@@ -332,10 +332,13 @@
 {/if}
 
 <style>
-  /* Le menu du socle est déjà un panneau, et il défile seul : la liste n'a ni cadre ni fond à elle. */
+  /* Le menu du socle est déjà un panneau, et il défile seul : la liste n'a ni cadre ni fond à elle. Un filet sur toute
+     la largeur la sépare des pages, comme celui qui précède le Journal. */
   .liste {
     display: flex;
     flex-direction: column;
+    padding-top: 12px;
+    border-top: 1px solid var(--ligne);
   }
 
   .haut {
