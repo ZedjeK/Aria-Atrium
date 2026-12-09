@@ -10,7 +10,11 @@
 
 ## Ce qu'il fait
 
-Refonte en cours sur le socle commun des applis Aria. Cette branche ouvre la fenêtre, s'installe, se met à jour,
+> **Aria Atrium n'a pas encore de version publiée.** La dernière à télécharger est
+> [Aria Pilote 0.27.0](https://github.com/ZedjeK/Aria-Atrium/releases/tag/v0.27.0), son ancien nom ; son code est au
+> tag `v0.27.0`. Ce qui suit décrit la 1.0.0 en préparation.
+
+Refonte en cours sur le socle commun des applis Aria. Elle ouvre la fenêtre, s'installe, se met à jour,
 et a ses pages Journal et Paramètres. Tu peux créer des conversations et les classer (épingler, ranger en sections en les
 glissant, renommer, archiver, supprimer, chercher). La page « Réglages » installe et met à jour les deux moteurs (llama.cpp et le fork de
 PrismML), liste tes modèles GGUF là où ils sont, te laisse ajouter un dossier ou mettre un modèle à la Corbeille. Tu peux charger un modèle et discuter
@@ -33,8 +37,7 @@ modèle te le montre avant. Tu peux lui brancher des serveurs MCP locaux (« Ré
 accord, sauf les outils que tu autorises. Tu peux lui ouvrir un navigateur qu'il pilote sous tes yeux, pour les formulaires ; tu fais les CAPTCHA et les mots de passe. Le panneau droit a ton propre terminal PowerShell, que le modèle ne voit pas. Il peut te poser une question à boutons, relancer ta commande de test après ses écritures, et résume la conversation
 quand le contexte se remplit. Tu peux joindre des images (si le modèle voit) et des fichiers texte.
 Avec « Livrer sur GitHub », l'agent livreur mène un changement jusqu'à la fusion sur le dépôt du
-dossier (il faut `git` et `gh` connecté). La version publiée reste la 0.27, sur la branche
-`main`.
+dossier (il faut `git` et `gh` connecté).
 
 ## Avant de commencer
 
