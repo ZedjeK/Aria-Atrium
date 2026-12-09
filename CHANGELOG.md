@@ -50,6 +50,8 @@ sont dans `docs/releases/`.
 - Commandes en arrière-plan (onglet « Arrière-plan »), et sortie des commandes affichée au fil de l'eau.
 - Navigateur piloté (éteint d'office) : formulaires, accords avant d'envoyer ou de payer, CAPTCHA à ta main, réseau
   local bloqué.
+- Nouveau logo : le A de la famille Aria dans sa cartouche, avec un carrefour orange. L'icône de l'appli, l'image du README
+  et l'aperçu du dépôt suivent.
 - Une fenêtre qui reste vide est signalée : au journal, puis par une boîte de Windows au bout de 30 secondes.
 - Le fond animé se met en pause quand la fenêtre est réduite.
 

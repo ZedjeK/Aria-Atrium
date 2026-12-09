@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/logo.png" width="160" alt="Logo d'Aria Pilote : un A néon glitché avec une boussole orange">
+  <img src="docs/logo.png" width="160" alt="Logo d'Aria Pilote : le A néon de la famille Aria dans sa cartouche, avec un carrefour orange">
 </p>
 
 <h1 align="center">Aria Pilote</h1>
