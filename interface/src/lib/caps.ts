@@ -1,4 +1,4 @@
-// Le fond animé de Pilote : des caps. Une aiguille et son arc de cercle apparaissent, pivotent vers un cap, puis
+// Le fond animé d'Atrium : des caps. Une aiguille et son arc de cercle apparaissent, pivotent vers un cap, puis
 // s'effacent (docs\FICHE.md). Les règles du fond (nombre, vitesse, pause) sont celles du socle.
 import type { ElementFond, HasardElement, MotifFond } from 'aria-interface';
 

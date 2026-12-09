@@ -1,8 +1,8 @@
-Aria Pilote : composants tiers embarqués
+Aria Atrium : composants tiers embarqués
 =========================================
 
 Ce fichier liste tout ce que l'exe embarque et qui n'a pas été écrit pour
-Aria Pilote. Il est mis à jour à chaque version et joint au zip.
+Aria Atrium. Il est mis à jour à chaque version et joint au zip.
 
 Pour chaque composant : nom, version, source officielle, licence, et la façon
 dont il a été vérifié (empreinte SHA-256 publiée, signature, ou compilation

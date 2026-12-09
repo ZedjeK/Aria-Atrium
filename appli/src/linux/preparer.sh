@@ -1,4 +1,4 @@
-# Prépare la distribution « Aria-Pilote » : un compte sans privilège pour l'agent, les disques de Windows et le
+# Prépare la distribution « Aria-Atrium » : un compte sans privilège pour l'agent, les disques de Windows et le
 # lancement de ses programmes coupés, puis les outils. Lancé en root par l'appli ; relançable sans danger.
 set -eu
 
@@ -16,14 +16,14 @@ appendWindowsPath = false
 systemd = false
 
 [user]
-default = pilote
+default = atrium
 CONF
 
 # Le compte de l'agent : sans sudo, sans mot de passe.
-if ! id pilote >/dev/null 2>&1; then
-    useradd --create-home --shell /bin/bash pilote
+if ! id atrium >/dev/null 2>&1; then
+    useradd --create-home --shell /bin/bash atrium
 fi
-install -d -o pilote -g pilote -m 750 /home/pilote
+install -d -o atrium -g atrium -m 750 /home/atrium
 # Les dossiers des conversations : leur parent est à root.
 install -d -o root -g root -m 755 /travail
 

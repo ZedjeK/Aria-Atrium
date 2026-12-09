@@ -266,7 +266,7 @@ fn inventaire(dossier: &Dossier) -> Result<Inventaire, String> {
     let profil = std::env::var_os("USERPROFILE")
         .ok_or_else(|| "le dossier de l'utilisateur est introuvable".to_owned())?;
     let reglages = modeles::reglages(dossier)?;
-    let sources = modeles::sources(dossier, &commun.modeles(), profil.as_ref(), reglages.dossiers());
+    let sources = modeles::sources(&commun.modeles(), profil.as_ref(), reglages.dossiers());
     let mut trouves = modeles::inventorier(&sources);
     for modele in &mut trouves {
         modele.contexte_choisi = reglages.contexte(&modele.chemin);
@@ -1667,7 +1667,7 @@ pub fn nettoyer_moteur(etat: State<'_, Etat>, moteur: String) -> Result<EtatMote
     let mut restes = Vec::new();
     for version in moteurs::anciennes(&installees, &choix.ecartees(moteur)) {
         let nom = format!("{} {}", moteur.nom, publication::afficher(moteur, version));
-        match socle::effacer(&commun, "Aria-Pilote", moteur.id, version, false) {
+        match socle::effacer(&commun, moteurs::APPLI, moteur.id, version, false) {
             Ok(()) => journal::consigner(&etat.dossier, "moteur", &format!("{nom} retiré")),
             Err(e) => restes.push(format!("{nom} : {e}")),
         }
@@ -1686,8 +1686,9 @@ pub fn ranger_modeles(etat: State<'_, Etat>) -> Result<String, String> {
     let profil = std::env::var_os("USERPROFILE")
         .ok_or_else(|| "le dossier de l'utilisateur est introuvable".to_owned())?;
     let _verrou = verrou();
-    let _commun = commun.verrouiller("Aria-Pilote")?;
-    let bilan = deplacement::deplacer(&etat.dossier.racine().join("models"), &commun.modeles());
+    let _commun = commun.verrouiller(moteurs::APPLI)?;
+    let ancien = crate::reprise::ancien_dossier(std::path::Path::new(&profil));
+    let bilan = deplacement::deplacer(&ancien.join("models"), &commun.modeles());
     modeles::suivre(&etat.dossier, &bilan.deplaces)?;
     let ancienne = deplacement::dire_a_la_0_27(&etat.dossier, &commun.modeles(), profil.as_ref());
     let mut phrases = vec![format!(

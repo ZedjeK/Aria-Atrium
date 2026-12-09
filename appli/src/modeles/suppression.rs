@@ -186,8 +186,8 @@ mod tests {
     #[ignore = "laisse un petit fichier d'essai dans la Corbeille de ce PC"]
     fn la_corbeille_recoit_le_fichier() {
         let temp = tempfile::tempdir().unwrap();
-        poser(temp.path(), &["essai-corbeille-aria-pilote.gguf"]);
-        let fichier = temp.path().join("essai-corbeille-aria-pilote.gguf");
+        poser(temp.path(), &["essai-corbeille-aria-atrium.gguf"]);
+        let fichier = temp.path().join("essai-corbeille-aria-atrium.gguf");
         a_la_corbeille(std::slice::from_ref(&fichier)).unwrap();
         assert!(!fichier.exists());
     }

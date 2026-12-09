@@ -1,4 +1,4 @@
-//! Aria Pilote : l'exe Windows. Le socle (crate aria-coeur, fonction `fenetre`) prépare le dossier de données,
+//! Aria Atrium : l'exe Windows. Le socle (crate aria-coeur, fonction `fenetre`) prépare le dossier de données,
 //! propose l'installation, ouvre la fenêtre Tauri et tient tout le contrat ; l'appli lui donne son identité et ses
 //! propres commandes, listées dans build.rs.
 
@@ -43,7 +43,7 @@ const PROMESSE: &str = "Tes modèles d'IA tournent sur ton PC, et tes conversati
 
 /// Ce que l'appli dit d'elle-même, rempli par init.ps1.
 const IDENTITE: Identite = Identite {
-    nom: "Pilote",
+    nom: "Atrium",
     promesse: PROMESSE,
     // La version de `[workspace.package]` dans Cargo.toml : celle de l'appli, pas celle du socle.
     version: env!("CARGO_PKG_VERSION"),
@@ -144,9 +144,10 @@ fn main() {
     {
         appli = appli.preparer(|constructeur| constructeur.plugin(navigateur::essai::greffon()));
     }
-    // La 0.27 range ses données dans le `data\` du même dossier : le socle le copie avant la reprise, une seule fois.
+    // La 0.27 (Aria Atrium) range ses données dans le `data\` de son propre dossier : le socle le copie avant la
+    // reprise, une seule fois.
     if let Some(profil) = std::env::var_os("USERPROFILE").map(PathBuf::from) {
-        let ancien = profil.join(".Aria-Pilote").join("data");
+        let ancien = reprise::ancien_dossier(&profil).join("data");
         appli = appli.reprendre(ancien, move |copie, dossier, bilan| {
             reprise::reprendre(copie, dossier, &profil, bilan);
         });

@@ -1,9 +1,9 @@
 ﻿<#
 .SYNOPSIS
-Compile Aria Pilote en un exe portable, dans .work\sortie\.
+Compile Aria Atrium en un exe portable, dans .work\sortie\.
 
 .DESCRIPTION
-Compile l'interface (Svelte, dans interface\dist), puis l'exe Rust qui l'embarque : Aria-Pilote.exe, un seul
+Compile l'interface (Svelte, dans interface\dist), puis l'exe Rust qui l'embarque : Aria-Atrium.exe, un seul
 fichier, rien à extraire au lancement, rien d'autre à installer. L'exe s'appuie sur WebView2, déjà présent sous
 Windows 11. Ne demande pas les droits administrateur et ne lance rien. Les versions des outils vont dans
 .work\outils.txt, que tools\empaqueter.ps1 recopie dans BUILDINFO.txt.
@@ -74,7 +74,7 @@ finally { Pop-Location }
 Push-Location -LiteralPath $racine
 try {
     # custom-protocol : l'interface est embarquée dans l'exe au lieu d'être chargée depuis le serveur de développement.
-    Lancer "La compilation d'Aria Pilote" { cargo build --release --locked -p aria-appli --features custom-protocol }
+    Lancer "La compilation d'Aria Atrium" { cargo build --release --locked -p aria-appli --features custom-protocol }
 }
 finally { Pop-Location }
 
@@ -82,7 +82,7 @@ $cible = Join-Path $racine 'target'
 if ($env:CARGO_TARGET_DIR) { $cible = $env:CARGO_TARGET_DIR }
 $compile = Join-Path $cible 'release\aria-appli.exe'
 if (-not (Test-Path -LiteralPath $compile)) { throw "aria-appli.exe est absent de $cible\release après la compilation." }
-$exe = Join-Path $sortie 'Aria-Pilote.exe'
+$exe = Join-Path $sortie 'Aria-Atrium.exe'
 Copy-Item -LiteralPath $compile -Destination $exe
 
 $outils = @(

@@ -88,7 +88,7 @@ fn fenetre(app: &AppHandle) -> Result<WebviewWindow, String> {
         .map_err(|_| "adresse vide refusée".to_owned())?;
     let poignee = app.clone();
     let neuve = WebviewWindowBuilder::new(app, FENETRE, WebviewUrl::External(vide))
-        .title("Navigateur d'Aria Pilote")
+        .title("Navigateur d'Aria Atrium")
         .inner_size(1100.0, 820.0)
         .data_directory(profil)
         .additional_browser_args(&arguments)
@@ -170,7 +170,7 @@ fn dans_la_page(fenetre: &WebviewWindow, action: &str, parametres: &Value) -> Re
     let monde = cdp(
         fenetre,
         "Page.createIsolatedWorld",
-        &json!({ "frameId": cadre, "worldName": "aria-pilote" }),
+        &json!({ "frameId": cadre, "worldName": "aria-atrium" }),
     )?;
     let resultat = cdp(
         fenetre,

@@ -192,10 +192,13 @@ pub fn suivre(dossier: &Dossier, deplaces: &[(PathBuf, PathBuf)]) -> Result<(), 
 }
 
 /// Les dossiers où chercher : les trois connus, puis ceux de l'utilisateur.
-pub fn sources(dossier: &Dossier, commun: &Path, profil: &Path, ajoutes: &[String]) -> Vec<Source> {
+pub fn sources(commun: &Path, profil: &Path, ajoutes: &[String]) -> Vec<Source> {
     let connues = [
         ("Dossier commun", commun.to_path_buf()),
-        ("Pilote 0.27", dossier.racine().join("models")),
+        (
+            "Pilote 0.27",
+            crate::reprise::ancien_dossier(profil).join("models"),
+        ),
         ("LM Studio", profil.join(".lmstudio").join("models")),
     ];
     let connues = connues

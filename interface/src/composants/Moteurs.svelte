@@ -25,14 +25,14 @@
 {#each majeurs as moteur (moteur.id)}
   <Bandeau
     etiquette="Version majeure"
-    texte={`${moteur.nom} ${moteur.publiee} est publié. Il n'est ni téléchargé ni lancé : Pilote doit d'abord le valider.`}
+    texte={`${moteur.nom} ${moteur.publiee} est publié. Il n'est ni téléchargé ni lancé : Atrium doit d'abord le valider.`}
   >
     <Bouton genre="discret" petit onclick={() => (lus = [...lus, moteur.id])}>Compris</Bouton>
   </Bandeau>
 {/each}
 
 <ASavoir>
-  Pilote demande leur dernière version à GitHub à chaque lancement. La première installation attend ton clic. Les
+  Atrium demande leur dernière version à GitHub à chaque lancement. La première installation attend ton clic. Les
   versions précédentes restent sur le disque.
 </ASavoir>
 

@@ -1,5 +1,5 @@
 name: "Idée"
-description: "Proposer une amélioration d'Aria Pilote."
+description: "Proposer une amélioration d'Aria Atrium."
 labels: ["enhancement"]
 body:
   - type: textarea

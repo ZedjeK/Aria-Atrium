@@ -1,6 +1,6 @@
 """Lit le texte d'une page web, depuis Internet seulement : ni ce PC, ni le réseau local.
 
-Lancé par Aria Pilote dans le Linux isolé : `python -I -c <ce script> <adresse> <premier caractère>`.
+Lancé par Aria Atrium dans le Linux isolé : `python -I -c <ce script> <adresse> <premier caractère>`.
 """
 
 import ipaddress

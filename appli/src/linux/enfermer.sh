@@ -23,7 +23,7 @@ mount -t tmpfs -o mode=1777 tmpfs /tmp
 mount -t tmpfs -o mode=1777 tmpfs /dev/shm
 
 # Seul le dossier de cette conversation reste visible. Son parent est à root : l'agent ne peut pas y poser de lien.
-install -d -o pilote -g pilote -m 750 "$dossier"
+install -d -o atrium -g atrium -m 750 "$dossier"
 mkdir /tmp/garde
 mount --bind "$dossier" /tmp/garde
 mount -t tmpfs -o mode=755,size=64k tmpfs "$(dirname "$dossier")"
@@ -34,5 +34,5 @@ rmdir /tmp/garde
 cd "$dossier"
 
 # `--pdeathsig` est reposé : changer de compte l'efface, et le programme survivrait à l'arrêt de `unshare`.
-exec setpriv --reuid=pilote --regid=pilote --init-groups --inh-caps=-all --pdeathsig KILL -- \
-    env -i HOME=/home/pilote USER=pilote PATH=/usr/local/bin:/usr/bin:/bin LANG=C.UTF-8 "$@"
+exec setpriv --reuid=atrium --regid=atrium --init-groups --inh-caps=-all --pdeathsig KILL -- \
+    env -i HOME=/home/atrium USER=atrium PATH=/usr/local/bin:/usr/bin:/bin LANG=C.UTF-8 "$@"

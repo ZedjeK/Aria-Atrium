@@ -149,7 +149,7 @@ mod tests {
     #[test]
     fn un_dossier_protege_ou_qui_le_contient_est_refuse() {
         let temp = tempfile::tempdir().unwrap();
-        let donnees = temp.path().join("profil").join(".Aria-Pilote");
+        let donnees = temp.path().join("profil").join(".Aria-Atrium");
         fs::create_dir_all(&donnees).unwrap();
         let interdits = vec![donnees.clone()];
         assert!(Travail::ouvrir(&donnees, &interdits).is_err());

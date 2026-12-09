@@ -1,5 +1,5 @@
 /// <reference types="vitest/config" />
-// Interface d'Aria Pilote : Vite compile le Svelte dans dist\, que Tauri embarque dans l'exe.
+// Interface d'Aria Atrium : Vite compile le Svelte dans dist\, que Tauri embarque dans l'exe.
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { defineConfig, type Plugin } from 'vite';
 import { degeler } from './src/lib/prototypes-geles.ts';

@@ -1,4 +1,4 @@
-"""Lance le serveur officiel de Blender depuis ses sources, sans rien construire. Écrit par Aria Pilote."""
+"""Lance le serveur officiel de Blender depuis ses sources, sans rien construire. Écrit par Aria Atrium."""
 import pathlib
 import sys
 

@@ -1,10 +1,10 @@
-# Fiche projet : Aria Pilote
+# Fiche projet : Aria Atrium
 
 Ce que cette appli a de propre. À relire avant toute modification, et à tenir à jour quand l'appli change.
 
 | | |
 | --- | --- |
-| Nom | Aria Pilote (dépôt et exe : `Aria-Pilote`) |
+| Nom | Aria Atrium (dépôt et exe : `Aria-Atrium`) |
 | Promesse | Tes modèles d'IA en local, et un agent sous ton contrôle. |
 | Symbole de la cartouche | Un carrefour : un centre relié à quatre points (`docs/symbole.svg`) |
 | Fond animé | Des caps : une aiguille et son arc de cercle apparaissent, pivotent vers un cap, puis s'effacent. Au hasard : place, rayon, cap, couleur (cyan, bleu, orange). De 3 à 6 par défaut, vitesse normale. |
@@ -14,10 +14,10 @@ Ce que cette appli a de propre. À relire avant toute modification, et à tenir 
 | Moteurs et modèles | llama.cpp officiel et fork de PrismML (formats PQ2_0 et PTQ1_0), mis à jour au lancement (voir « Mise à jour des moteurs »). Modèles GGUF |
 | Droits administrateur | Non en 1.0. Ensuite, sur un plan validé (voir les écarts) |
 | Démarrage automatique | Non : l'appli ne sert pas en arrière-plan |
-| Installation | Dans `%USERPROFILE%\.Aria-Pilote\programme` (décision 0008) |
-| Linux isolé | Distribution WSL « Aria-Pilote » (voir « Linux isolé ») ; demande WSL déjà en place |
+| Installation | Dans `%USERPROFILE%\.Aria-Atrium\programme` (décision 0008) |
+| Linux isolé | Distribution WSL « Aria-Atrium » (voir « Linux isolé ») ; demande WSL déjà en place |
 | Port local | Aucun pour l'interface. llama-server sur `127.0.0.1:8701`, avec une clé tirée à chaque lancement |
-| Données de l'utilisateur | `%USERPROFILE%\.Aria-Pilote` : réglages, conversations, fiches des modèles. Secrètes : les variables des extensions MCP, chiffrées par DPAPI |
+| Données de l'utilisateur | `%USERPROFILE%\.Aria-Atrium` : réglages, conversations, fiches des modèles. Secrètes : les variables des extensions MCP, chiffrées par DPAPI |
 | Écritures hors du dossier de données | Raccourci du Bureau (case décochée d'office) ; dossier commun `%USERPROFILE%\.Aria` ; la distribution déclarée dans WSL, sur clic. Avec l'agent : le dossier attaché à une conversation et ce que font les commandes, avec accord |
 | Données reprises d'une ancienne version | Voir « Reprise de la 0.27 » |
 | Connexions sortantes | Voir « Connexions sortantes » |
@@ -44,7 +44,7 @@ Publication : des versions d'essai `1.0.0-essai.N` tant que l'agent n'est pas li
 
 ## Mise à jour des moteurs
 
-À chaque lancement, Pilote vérifie la dernière version stable des deux moteurs. La première installation attend un
+À chaque lancement, Atrium vérifie la dernière version stable des deux moteurs. La première installation attend un
 clic (environ 1,5 Go pour les deux) ; ensuite, les mises à jour s'installent d'elles-mêmes. Il faut une carte NVIDIA
 (binaires CUDA 12.4).
 
@@ -54,12 +54,12 @@ clic (environ 1,5 Go pour les deux) ; ensuite, les mises à jour s'installent d'
 | Version majeure | Le `X` de la release | Celle de la release stable de llama.cpp sur laquelle sa build est fondée (`0` avant `b12359`, la build de `v1.0.0`) |
 | Dossier dans le socle | `X.Y.Z` | `X.NNNN.0` |
 
-- **Versions acceptées** : jusqu'à la version majeure 1. Une majeure au-delà n'est ni téléchargée ni exécutée : un bandeau la signale, et elle attend une version de Pilote qui l'a validée.
+- **Versions acceptées** : jusqu'à la version majeure 1. Une majeure au-delà n'est ni téléchargée ni exécutée : un bandeau la signale, et elle attend une version d'Atrium qui l'a validée.
 - **Sans bloquer** : l'appli s'ouvre tout de suite ; le téléchargement se fait en arrière-plan, et la nouvelle version sert au prochain chargement d'un modèle, jamais pendant qu'un modèle tourne.
 - **Contrôles** : taille et SHA-256 annoncés par GitHub, puis essai (le moteur démarre et répond). S'il échoue, la version précédente reste en place.
 - **Retour arrière** : la version précédente est gardée et se remet d'un clic ; elle n'est alors pas réinstallée au lancement suivant.
 - **Ménage** : sur demande, les versions plus anciennes que la précédente sont retirées, sauf celles qu'une autre appli Aria utilise.
-- **Réglage** : « Mettre à jour les moteurs au lancement », coché d'office ; décoché, Pilote signale la nouvelle version et demande avant d'installer.
+- **Réglage** : « Mettre à jour les moteurs au lancement », coché d'office ; décoché, Atrium signale la nouvelle version et demande avant d'installer.
 - **Hors ligne** : la version en place continue de servir.
 - Chaque mise à jour est notée au journal et annoncée avec son numéro.
 
@@ -113,13 +113,13 @@ demande.
 
 ## Linux isolé
 
-Une Debian dans une distribution WSL « Aria-Pilote » à part, créée sur clic (« Réglages », onglet « Linux isolé ») dans
-`%USERPROFILE%\.Aria-Pilote\linux`. L'image est l'officielle de Debian, adresse, taille et SHA-256 fixés dans l'exe.
+Une Debian dans une distribution WSL « Aria-Atrium » à part, créée sur clic (« Réglages », onglet « Linux isolé ») dans
+`%USERPROFILE%\.Aria-Atrium\linux`. L'image est l'officielle de Debian, adresse, taille et SHA-256 fixés dans l'exe.
 La préparation (`appli/src/linux/preparer.sh`) coupe le montage des disques de Windows et le lancement de ses
-programmes, crée le compte `pilote` sans sudo, puis installe Python et git.
+programmes, crée le compte `atrium` sans sudo, puis installe Python et git.
 
 Tout ce que fait l'agent (commandes et copies de fichiers) passe par `appli/src/linux/enfermer.sh` : ses propres
-processus et montages, le compte `pilote`, et sont cachés la prise d'interopérabilité (couper `interop` seul la laisse
+processus et montages, le compte `atrium`, et sont cachés la prise d'interopérabilité (couper `interop` seul la laisse
 ouverte à tous), les prises de WSLg (écran, presse-papiers et micro de Windows), le dossier partagé entre
 distributions et les dossiers des autres conversations ; `/tmp` est neuf à chaque fois. Sans accord, pas de réseau ;
 avec réseau, un accord à chaque fois. Elle est arrêtée avec ses processus au bout de cinq
@@ -127,7 +127,7 @@ minutes, sur « Arrêter », et par un délai tenu dans le Linux si l'appli disp
 
 Outils en plus : `linux_commande`, `linux_deposer` (copie un fichier du dossier de travail), `linux_rapporter` (une
 écriture comme les autres : différences, accord, annulation). Chaque conversation a son dossier dans le Linux
-(`/travail/<id>`). Le dossier personnel de `pilote` (paquets installés par exemple) est commun aux conversations.
+(`/travail/<id>`). Le dossier personnel de `atrium` (paquets installés par exemple) est commun aux conversations.
 
 À chaque ouverture, les paquets sont mis à jour (réglage coché d'office). Les sources nomment la version installée :
 une mise à jour ne change pas de version majeure de Debian. « Retirer » supprime la distribution, après confirmation.
@@ -137,7 +137,7 @@ Limite : une distribution WSL partage son noyau avec les autres. C'est une barri
 ## Recherche web
 
 SearXNG, installé sur clic dans le Linux isolé (`/opt/searxng`, à root : l'agent ne peut pas le modifier). Le commit
-est figé dans l'exe et chaque paquet Python a son empreinte (`appli/src/linux/searxng.txt`) ; une version de Pilote qui
+est figé dans l'exe et chaque paquet Python a son empreinte (`appli/src/linux/searxng.txt`) ; une version d'Atrium qui
 en valide un autre le réinstalle au lancement. Aucun serveur ni port : chaque recherche est un programme enfermé comme
 les autres, avec le réseau, que le dossier personnel de l'agent ne peut pas détourner (`python -I`, `HOME` inexistant).
 
@@ -250,7 +250,7 @@ modèle. Les serveurs distants ne sont pas encore pris en charge.
     et un environnement Python à part avec des bibliothèques à empreintes (`mcp/blender/bibliotheques.txt`, paquets
     prêts seulement). Demande Git, Python 3.10 à 3.13 et le module « MCP » dans Blender 5.1 ou plus. Les outils qui
     lancent un autre Blender sont éteints. `execute_blender_code` exécute tout Python : il reste sur « Demander ».
-  - **Unity** (officiel) : Pilote ne télécharge rien. Il lance l'outil `unity` que Unity Hub 4 installe (ou `winget
+  - **Unity** (officiel) : Atrium ne télécharge rien. Il lance l'outil `unity` que Unity Hub 4 installe (ou `winget
     install Unity.CLI`), cherché dans `%LOCALAPPDATA%`, avec `mcp --tools <sélection>` : il parle à l'éditeur ouvert,
     sur `127.0.0.1`, par le paquet Pipeline du projet. Sur 199 outils (environ 34 000 jetons), 52 sont offerts (environ
     8 600) : scène, objets, composants, matériaux, scripts, console, jeu, tests, captures. Les réglages du projet, les
@@ -331,7 +331,7 @@ dépôt privé.
 
 ## Interface
 
-Habillage et formes du socle. Organisation propre à Pilote :
+Habillage et formes du socle. Organisation propre à Atrium :
 
 - **Panneau gauche** (256 px) : les familles (Conversations, Modèles, Compétences, Artefacts), puis les conversations classées ; Journal et Paramètres en bas, sans titre de famille.
 - **Centre** : le chat.
@@ -400,10 +400,11 @@ local non permis, mot de passe non lu, clic, saisie, liste et envoi, détection 
 
 ## Reprise de la 0.27
 
-La 0.27 range tout dans le même dossier, `%USERPROFILE%\.Aria-Pilote`, code compris.
+La 0.27 s'appelait Aria Pilote : elle range tout dans `%USERPROFILE%\.Aria-Pilote`, code compris. Aria Atrium a son
+propre dossier, `%USERPROFILE%\.Aria-Atrium` : le nom de l'appli a changé avant la 1.0, et le dossier suit le nom.
 
 - **Repris** : contexte réglé par modèle, dossiers de modèles, modèle par défaut (`config.json`), conversations (`data\conversations\`, texte et réflexion), presets (`data\presets.json`) et celui choisi d'office. Copie avant reprise : le socle copie `data\`, l'appli y ajoute `config.json`.
-- **Désinstallation** : effacer les données effacerait aussi la 0.27 et ses modèles, qui sont dans le même dossier. Le README le dit.
+- **Désinstallation** : effacer les données d'Atrium n'efface pas le dossier de la 0.27 ni ses modèles. Le README le dit.
 - **Laissés intacts jusqu'à leur version** : personas, fiche « Toi », souvenirs, sauvegardes de l'agent, `mcp.json`, compétences et sous-agents.
 - **Modèles** : lus là où ils sont. L'onglet « Modèles » des Réglages propose de les ranger dans le dossier commun ; rien ne bouge sans accord, aucun fichier déjà là n'est remplacé, et le dossier est ajouté aux réglages de la 0.27 après une copie de son `config.json`.
 
@@ -421,13 +422,13 @@ La 0.27 range tout dans le même dossier, `%USERPROFILE%\.Aria-Pilote`, code com
 | `github.com` et `api.github.com` (par le `git` et le `gh` du PC) | Branches, commits, demandes de fusion, vérifications, fusion | Par l'agent livreur, « Livrer sur GitHub » coché |
 | `salsa.debian.org` et son serveur de fichiers | Télécharger l'image Debian du Linux isolé | Sur clic « Installer » |
 | `deb.debian.org`, `security.debian.org` (depuis le Linux) | Installer et mettre à jour ses paquets, signés par Debian | À l'installation, puis à chaque ouverture (réglage coché) ou sur clic |
-| `github.com` (`searxng/searxng`), `pypi.org` et `files.pythonhosted.org` (depuis le Linux) | Installer SearXNG et ses paquets, versions figées | Sur clic « Installer la recherche », ou au lancement si Pilote en valide une nouvelle |
+| `github.com` (`searxng/searxng`), `pypi.org` et `files.pythonhosted.org` (depuis le Linux) | Installer SearXNG et ses paquets, versions figées | Sur clic « Installer la recherche », ou au lancement si Atrium en valide une nouvelle |
 | Les moteurs de recherche de SearXNG, et les pages lues (depuis le Linux) | Chercher et lire | Après ton accord sur la requête ou l'adresse |
 | Ce que l'agent demande (depuis le Linux) | Une commande qui veut Internet | Après ton accord, commande par commande |
 | Les sites ouverts dans le navigateur piloté | Agir sur une page à la demande de l'utilisateur | Après accord par site |
 | `github.com` et son serveur de fichiers | Télécharger un connecteur du catalogue | Sur « Télécharger et ajouter » |
 | `projects.blender.org` (par Git), `github.com` (`uv`), `pypi.org` et ses serveurs de fichiers | Installer le connecteur Blender | Sur « Télécharger et ajouter » |
-| `127.0.0.1`, par l'outil d'Unity | Parler à l'éditeur Unity ouvert ; les échanges propres de cet outil avec Unity (compte, `unity analytics`) sont hors du contrôle de Pilote | À chaque appel accepté |
+| `127.0.0.1`, par l'outil d'Unity | Parler à l'éditeur Unity ouvert ; les échanges propres de cet outil avec Unity (compte, `unity analytics`) sont hors du contrôle d'Atrium | À chaque appel accepté |
 | `api.github.com`, par le connecteur GitHub et avec son jeton | Ce que les outils du connecteur demandent | À chaque appel accepté |
 | Ce que fait chaque extension | Un serveur MCP est un programme à part : il se connecte où il veut | Quand tu l'as activé ; chaque appel d'outil selon son réglage |
 
@@ -437,7 +438,7 @@ Chaque nouvelle destination s'écrit ici avant son code.
 
 ### PowerShell administrateur sur plan validé (1.x)
 
-Le contrat prévoit une élévation pour une opération déclarée dans le code. Pilote veut en plus exécuter un plan proposé par l'agent. Il faut une décision dans Aria-Modele avant le code.
+Le contrat prévoit une élévation pour une opération déclarée dans le code. Atrium veut en plus exécuter un plan proposé par l'agent. Il faut une décision dans Aria-Modele avant le code.
 
 Conditions :
 
@@ -451,8 +452,8 @@ Conditions :
 
 ### Moteurs mis à jour sans clic
 
-Le contrat veut une source épinglée, et la décision 0009 propose les mises à jour de moteur. Pilote les installe au lancement, avec un accord donné une fois par un réglage. La source (les deux dépôts) est fixée dans l'exe, mais l'empreinte est celle que GitHub annonce : elle prouve que le téléchargement est intact, pas que la release est saine. Le README le dit dans « Limites à connaître ».
+Le contrat veut une source épinglée, et la décision 0009 propose les mises à jour de moteur. Atrium les installe au lancement, avec un accord donné une fois par un réglage. La source (les deux dépôts) est fixée dans l'exe, mais l'empreinte est celle que GitHub annonce : elle prouve que le téléchargement est intact, pas que la release est saine. Le README le dit dans « Limites à connaître ».
 
 ### Modèles hors du dossier commun
 
-La décision 0009 range les modèles dans `%USERPROFILE%\.Aria`. Pilote lit aussi, sans y écrire, les dossiers que l'utilisateur ajoute (dont celui de LM Studio) et son ancien dossier `models\` tant qu'il n'a pas accepté le déplacement.
+La décision 0009 range les modèles dans `%USERPROFILE%\.Aria`. Atrium lit aussi, sans y écrire, les dossiers que l'utilisateur ajoute (dont celui de LM Studio) et l'ancien dossier `models\` de la 0.27, dans `%USERPROFILE%\.Aria-Pilote`, tant qu'il n'a pas accepté le déplacement.

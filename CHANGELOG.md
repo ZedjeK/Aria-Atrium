@@ -7,8 +7,13 @@ sont dans `docs/releases/`.
 
 ### Ajouté
 
-- Refonte d'Aria Pilote sur le socle commun des applis Aria (Rust, Tauri, Svelte) : fenêtre, installation, mises à
+- Refonte d'Aria Atrium sur le socle commun des applis Aria (Rust, Tauri, Svelte) : fenêtre, installation, mises à
   jour, journal et paramètres. Les modèles et le chat viennent ensuite.
+- Nouveau nom : Aria Pilote devient Aria Atrium. L'appli a son propre dossier, `%USERPROFILE%\.Aria-Atrium`, et la
+  distribution du Linux isolé s'appelle « Aria-Atrium ». Le dossier de la 0.27, `%USERPROFILE%\.Aria-Pilote`, n'est ni
+  modifié ni effacé : la reprise le lit toujours, et son ancienne distribution se retire avec `wsl --unregister
+  Aria-Pilote`. Les secrets ne suivent pas le changement de nom : tes variables d'extensions et ton jeton Hugging Face
+  sont à ressaisir.
 - Conversations classées : épinglées, sections, recherche et archives, gardées sur ce PC.
 - Panneau droit avec ses onglets Environnement et Plan, et fond animé « des caps ».
 - Page « Modèles » : installation et mise à jour de llama.cpp et du fork de PrismML, retour à la version précédente,

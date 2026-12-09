@@ -9,7 +9,7 @@ use aria_coeur::mises_a_jour::{Version, lire_sha256, lire_version};
 use aria_coeur::telechargement::Attendu;
 use serde_json::Value;
 
-/// Un moteur suivi par Pilote. La source est fixée ici, dans l'exe.
+/// Un moteur suivi par Atrium. La source est fixée ici, dans l'exe.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Moteur {
     /// Le nom de son dossier dans le dossier commun.
@@ -30,7 +30,7 @@ pub const PRISM: Moteur = Moteur {
 };
 pub const MOTEURS: [Moteur; 2] = [LLAMA, PRISM];
 
-/// La plus haute version majeure que cette version de Pilote a validée.
+/// La plus haute version majeure que cette version d'Atrium a validée.
 pub const MAJEURE_ACCEPTEE: u32 = 1;
 /// La build de llama.cpp v1.0.0 : le fork de PrismML hérite de la majeure de la build sur laquelle il est fondé.
 const BUILD_V1: u32 = 12359;
@@ -65,7 +65,7 @@ fn build_prism(etiquette: &str) -> Option<u32> {
 }
 
 /// La version d'une build du fork : majeure héritée, puis numéro de build. `suivante` est la première build de la
-/// majeure qui suit celle que Pilote accepte, quand elle est sortie.
+/// majeure qui suit celle qu'Atrium accepte, quand elle est sortie.
 fn version_prism(build: u32, suivante: Option<u32>) -> Version {
     let majeure = if suivante.is_some_and(|premiere| build >= premiere) {
         MAJEURE_ACCEPTEE + 1

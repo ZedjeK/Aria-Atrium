@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/logo.png" width="160" alt="Logo d'Aria Pilote : le A néon de la famille Aria dans sa cartouche, avec un carrefour orange">
+  <img src="docs/logo.png" width="160" alt="Logo d'Aria Atrium : le A néon de la famille Aria dans sa cartouche, avec un carrefour orange">
 </p>
 
-<h1 align="center">Aria Pilote</h1>
+<h1 align="center">Aria Atrium</h1>
 
 <p align="center">
   Tes modèles d'IA tournent sur ton PC, et tes conversations y restent.
@@ -45,14 +45,14 @@ manque, voir « Si ça ne marche pas »). Droits, ports et matériel nécessaire
 
 ## Installation
 
-1. Télécharge `Aria-Pilote-<version>.zip` depuis la page des versions.
+1. Télécharge `Aria-Atrium-<version>.zip` depuis la page des versions.
 2. Décompresse d'abord le zip en entier : clic droit, « Extraire tout ».
    Lancé depuis l'aperçu du zip dans l'Explorateur, l'exe ne s'installe pas : il
    te demande de décompresser d'abord.
-3. Lance `Aria-Pilote.exe` depuis le dossier obtenu. L'appli s'installe avant
+3. Lance `Aria-Atrium.exe` depuis le dossier obtenu. L'appli s'installe avant
    de s'ouvrir :
    - **Installer** range l'exe et ses fichiers dans
-     `%USERPROFILE%\.Aria-Pilote\programme`, garde la version précédente, puis
+     `%USERPROFILE%\.Aria-Atrium\programme`, garde la version précédente, puis
      relance l'appli depuis là. La case « Créer un raccourci sur le Bureau »,
      décochée d'office, ajoute un raccourci sur ton Bureau seulement ; un
      raccourci du même nom qui pointe vers un autre programme reste tel quel.
@@ -78,7 +78,7 @@ Si Windows ou ton antivirus bloque l'exe, voir « Si ça ne marche pas ».
   `.sha256` publié avec la version, et `gh attestation verify` confirme sa
   provenance (voir les notes de version). Restaure-le ensuite depuis la
   quarantaine, et signale le faux positif à l'éditeur de ton antivirus.
-- **« Aria Pilote doit d'abord être décompressé »** : l'exe a été lancé depuis
+- **« Aria Atrium doit d'abord être décompressé »** : l'exe a été lancé depuis
   l'aperçu du zip, et l'Explorateur n'en a extrait que l'exe, sans les fichiers
   livrés à côté de lui. Ferme le message, décompresse le zip en entier (clic
   droit, « Extraire tout »), puis lance l'exe du dossier obtenu.
@@ -101,7 +101,7 @@ Section optionnelle : supprime-la si elle reste vide.
 
 ## Où sont tes données
 
-Tout est dans `%USERPROFILE%\.Aria-Pilote` :
+Tout est dans `%USERPROFILE%\.Aria-Atrium` :
 
 - `reglages.json` : tes réglages ;
 - `journal.json` : les 500 dernières opérations ;
@@ -113,12 +113,15 @@ Tout est dans `%USERPROFILE%\.Aria-Pilote` :
 - `linux\` : le disque du Linux isolé, si tu l'as installé.
 
 Supprimer ce dossier efface tes réglages et tes données : l'appli repart à neuf.
+Aria Atrium s'appelait Aria Pilote jusqu'à la 0.27, et son dossier a changé avec son nom : la reprise lit l'ancien, elle
+ne le déplace pas.
 Pour retirer l'appli elle-même, passe d'abord par « Désinstaller » (voir plus bas).
 
 ## Désinstaller
 
 Si tu as installé le Linux isolé, retire-le d'abord depuis sa page : la désinstallation ne le retire pas de WSL. S'il
-reste, `wsl --unregister Aria-Pilote` le supprime avec tout son contenu.
+reste, `wsl --unregister Aria-Atrium` le supprime avec tout son contenu. Celle d'une version qui s'appelait encore
+Aria Pilote reste elle aussi : `wsl --unregister Aria-Pilote` la supprime.
 
 Dans les paramètres, le panneau « Installation » a un bouton « Désinstaller ». Il
 retire tout ce que l'appli a écrit hors de son dossier de données :
@@ -130,7 +133,7 @@ retire tout ce que l'appli a écrit hors de son dossier de données :
   y as ajouté toi-même reste. Pour cela, l'appli laisse une copie de son exe
   dans `cache\` : elle part avec le dossier de données.
 
-Tes données restent dans `%USERPROFILE%\.Aria-Pilote`, et l'appli te dit où
+Tes données restent dans `%USERPROFILE%\.Aria-Atrium`, et l'appli te dit où
 elles sont : pour tout effacer, supprime ce dossier une fois l'appli fermée.
 
 Avec une version qui n'a pas encore ce bouton : décoche d'abord « Démarrer avec
@@ -160,13 +163,13 @@ de `sauvegardes\versions\<version>\` à la place de ceux de l'appli.
 - **Droits** : l'appli se lance sans droits administrateur.
 - **Connexions sortantes** : `api.github.com` pour chercher une mise à jour (si
   la case est cochée), puis `github.com` et son serveur de fichiers pour la
-  télécharger, sur ton clic. Celles propres à Pilote (moteurs, Hugging Face,
+  télécharger, sur ton clic. Celles propres à Atrium (moteurs, Hugging Face,
   GitHub, recherche, navigateur) sont listées destination par destination dans
   [docs/FICHE.md](docs/FICHE.md).
 - **Secrets** : chiffrés avec la protection des données de Windows (DPAPI) pour
   ton compte, un fichier par secret dans `secrets\`. Une autre appli lancée sous
   ton compte Windows peut les déchiffrer : cette protection vise la copie du
-  dossier sur un autre compte ou un autre PC. Pilote garde ainsi les variables
+  dossier sur un autre compte ou un autre PC. Atrium garde ainsi les variables
   de tes extensions et, si tu l'enregistres, ton jeton Hugging Face.
 
 Signature du code (code signing policy) : voir
@@ -226,8 +229,9 @@ Moteurs : il faut une carte graphique NVIDIA. Ils viennent des releases GitHub d
 l'empreinte vérifiée est celle que GitHub annonce : elle prouve que le téléchargement est intact, pas que la release
 est saine. Les anciennes versions restent sur le disque, dans `%USERPROFILE%\.Aria\moteurs`.
 
-Si tu viens de la 0.27 : son dossier est aussi celui de cette version. Dans « Désinstaller », effacer les données
-effacerait donc aussi la 0.27 et les modèles qu'elle contient. Range d'abord tes modèles dans le dossier commun (« Réglages »,
+Si tu viens de la 0.27 (Aria Pilote) : son dossier, `%USERPROFILE%\.Aria-Pilote`, n'est pas celui de cette version.
+Il n'est jamais modifié, et « Désinstaller » ne l'efface pas : il reste, avec ses modèles et son Python, tant que tu ne le
+supprimes pas toi-même. Pour garder tes modèles quand tu le feras, range-les d'abord dans le dossier commun (« Réglages »,
 onglet « Modèles ») : il n'est jamais effacé.
 
 Mises à jour : l'empreinte SHA-256 vérifie que le téléchargement est intact, pas

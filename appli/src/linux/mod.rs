@@ -1,4 +1,4 @@
-//! Le Linux isolé de l'agent : une distribution WSL « Aria-Pilote » à part. Les disques de Windows n'y sont pas
+//! Le Linux isolé de l'agent : une distribution WSL « Aria-Atrium » à part. Les disques de Windows n'y sont pas
 //! montés, ses programmes ne s'y lancent pas, et tout ce que fait l'agent passe par `enfermer.sh` : compte sans
 //! privilège, ses propres processus, prises de Windows cachées, seul le dossier de sa conversation visible. Le réseau
 //! est coupé, sauf commande acceptée.
@@ -17,7 +17,7 @@ use aria_coeur::telechargement::{Attendu, telecharger, verifier as verifier_fich
 
 use crate::agent::powershell::{suivre, verifier};
 
-pub const NOM: &str = "Aria-Pilote";
+pub const NOM: &str = "Aria-Atrium";
 /// Le script de préparation, envoyé à bash sans les retours chariot qu'un dépôt sous Windows peut ajouter.
 const PREPARER: &str = include_str!("preparer.sh");
 const FICHIER_MAX: u64 = 2 * 1024 * 1024;
@@ -53,7 +53,7 @@ fn texte_de(sortie: &std::process::Output) -> String {
     texte.trim().to_owned()
 }
 
-/// La distribution de Pilote est-elle là ?
+/// La distribution d'Atrium est-elle là ?
 pub fn installee() -> bool {
     wsl().args(["--list", "--quiet"]).output().is_ok_and(|s| {
         String::from_utf8_lossy(&s.stdout)
@@ -350,7 +350,7 @@ mod tests {
             "cacher /run/WSL",
             "cacher /mnt/wslg",
             "tmpfs /tmp",
-            "setpriv --reuid=pilote",
+            "setpriv --reuid=atrium",
         ] {
             assert!(ENFERMER.contains(attendu), "{attendu}");
         }
@@ -383,9 +383,9 @@ mod tests {
         assert_eq!(resume_mise_a_jour("rien"), "Linux mis à jour");
     }
 
-    /// Sur la vraie distribution : `cargo test -p aria-pilote linux -- --ignored`.
+    /// Sur la vraie distribution : `cargo test -p aria-appli linux -- --ignored`.
     #[test]
-    #[ignore = "demande la distribution WSL « Aria-Pilote »"]
+    #[ignore = "demande la distribution WSL « Aria-Atrium »"]
     fn sur_la_vraie_distribution_la_commande_reste_enfermee() {
         assert!(installee());
         let essai = |script: &str, reseau| executer(999, script, reseau, DELAI, || false).unwrap();
@@ -393,7 +393,7 @@ mod tests {
             "id -un; pwd; ls /mnt/c 2>/dev/null | wc -l; ls /run/WSL 2>&1; command -v cmd.exe || echo sans-cmd",
             false,
         );
-        assert!(s.starts_with("pilote\n/travail/999\n0\n"), "{s}");
+        assert!(s.starts_with("atrium\n/travail/999\n0\n"), "{s}");
         assert!(s.contains("Permission denied") && s.contains("sans-cmd"), "{s}");
         let reseau = "python3 -c 'import socket;socket.create_connection((\"deb.debian.org\",443),5);print(\"relié\")'";
         assert!(!essai(reseau, false).contains("relié\n"));

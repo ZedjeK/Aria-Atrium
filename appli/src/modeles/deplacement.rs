@@ -106,7 +106,7 @@ pub fn deplacer(ancien: &Path, commun: &Path) -> Bilan {
 /// Ajoute le dossier commun aux dossiers de modèles de la 0.27, après avoir gardé une copie de son `config.json`.
 /// Rend faux s'il n'y a pas de 0.27 ou si le dossier y est déjà.
 pub fn dire_a_la_0_27(dossier: &Dossier, commun: &Path, profil: &Path) -> Result<bool, String> {
-    let fichier = dossier.racine().join("config.json");
+    let fichier = crate::reprise::ancien_dossier(profil).join("config.json");
     let Ok(texte) = fs::read_to_string(&fichier) else {
         return Ok(false);
     };
@@ -185,8 +185,8 @@ mod tests {
     #[test]
     fn la_0_27_apprend_le_nouveau_dossier_apres_une_copie_de_sa_configuration() {
         let temp = tempfile::tempdir().unwrap();
-        let dossier = Dossier::a(temp.path().join(".Aria-Pilote"));
-        let config = dossier.racine().join("config.json");
+        let dossier = Dossier::a(temp.path().join(".Aria-Atrium"));
+        let config = crate::reprise::ancien_dossier(temp.path()).join("config.json");
         poser(&config, r#"{"model_dirs":["models"],"default_model":"x"}"#);
         let commun = temp.path().join(".Aria").join("modeles");
         assert!(dire_a_la_0_27(&dossier, &commun, temp.path()).unwrap());

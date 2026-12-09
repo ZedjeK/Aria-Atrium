@@ -1,4 +1,4 @@
-//! Les moteurs locaux de Pilote (docs\FICHE.md, « Mise à jour des moteurs ») : llama.cpp et le fork de PrismML, rangés
+//! Les moteurs locaux d'Atrium (docs\FICHE.md, « Mise à jour des moteurs ») : llama.cpp et le fork de PrismML, rangés
 //! dans le dossier commun des applis Aria, une version par dossier. Rien n'est supprimé : une version écartée reste
 //! sur le disque.
 
@@ -21,10 +21,10 @@ use serde::{Deserialize, Serialize};
 use self::publication::{MAJEURE_ACCEPTEE, Moteur, Publication, afficher};
 
 const FORMAT: u32 = 1;
-/// Le nom sous lequel Pilote se déclare dans le registre du dossier commun.
-const APPLI: &str = "Aria-Pilote";
+/// Le nom sous lequel Atrium se déclare dans le registre du dossier commun.
+pub(crate) const APPLI: &str = "Aria-Atrium";
 
-/// Les versions que cette version de Pilote accepte de lancer.
+/// Les versions que cette version d'Atrium accepte de lancer.
 pub const PLAGE: Plage = Plage {
     minimum: (0, 0, 0),
     maximum: (MAJEURE_ACCEPTEE + 1, 0, 0),
@@ -126,7 +126,7 @@ pub enum Situation {
     MiseAJour,
     /// La dernière version est écartée par l'utilisateur.
     Ecartee,
-    /// Une majeure que Pilote n'a pas validée : ni téléchargée ni lancée.
+    /// Une majeure qu'Atrium n'a pas validée : ni téléchargée ni lancée.
     VersionMajeure,
     /// Installé, sans nouvelles des publications (hors ligne, ou pas encore vérifié).
     Inconnue,
@@ -197,7 +197,7 @@ pub fn installer(
 ) -> Result<String, String> {
     if publication.fichiers.is_empty() || !PLAGE.contient(publication.version) {
         return Err(
-            "cette version majeure n'est pas validée par Pilote : elle n'est pas installée".to_owned(),
+            "cette version majeure n'est pas validée par Atrium : elle n'est pas installée".to_owned(),
         );
     }
     let nom = afficher(moteur, publication.version);
@@ -238,7 +238,7 @@ pub fn installer(
             socle::declarer_moteur(commun, APPLI, moteur.id, publication.version)?;
             Ok(format!("{} {nom} installé", moteur.nom))
         }
-        Issue::HorsPlage => Err(format!("{} {nom} : version non validée par Pilote", moteur.nom)),
+        Issue::HorsPlage => Err(format!("{} {nom} : version non validée par Atrium", moteur.nom)),
         Issue::EssaiRate(raison) => Err(format!(
             "{} {nom} : essai raté ({raison}). La version d'avant reste en place.",
             moteur.nom

@@ -25,17 +25,17 @@
   Internet attendent ton accord. C'est une barrière solide, pas une machine virtuelle étanche.
 </ASavoir>
 
-<Panneau titre="La distribution « Aria-Pilote »" accentue={linux.etat !== null && !installee}>
+<Panneau titre="La distribution « Aria-Atrium »" accentue={linux.etat !== null && !installee}>
   {#if linux.etat === null}
     <p>Lecture de ce PC…</p>
   {:else if installee}
     <p>Installée, avec Python et git. Son disque est dans :</p>
     <p class="code">{linux.etat.emplacement}</p>
     <p class="discret">
-      La désinstallation d'Aria Pilote ne la retire pas de WSL : retire-la d'abord ici si tu veux tout effacer.
+      La désinstallation d'Aria Atrium ne la retire pas de WSL : retire-la d'abord ici si tu veux tout effacer.
     </p>
   {:else}
-    <p>Pas encore installée. Pilote télécharge l'image officielle de Debian (85 Mo, vérifiée), la crée, puis y installe
+    <p>Pas encore installée. Atrium télécharge l'image officielle de Debian (85 Mo, vérifiée), la crée, puis y installe
       Python et git depuis les serveurs de Debian (environ 65 Mo). WSL doit déjà être en place sur ce PC.</p>
   {/if}
   {#each enCours as tache (tache.id)}
@@ -72,7 +72,7 @@
       </label>
     {:else}
       <p>
-        Pas installée. Pilote télécharge SearXNG depuis GitHub et ses paquets Python depuis PyPI (environ 45 Mo,
+        Pas installée. Atrium télécharge SearXNG depuis GitHub et ses paquets Python depuis PyPI (environ 45 Mo,
         versions figées et vérifiées), dans ce Linux. Les requêtes partiront de ton PC vers les moteurs de recherche.
       </p>
     {/if}
@@ -106,7 +106,7 @@
 {#if aConfirmer}
   <Dialogue titre="Retirer le Linux isolé" fermer={() => (aConfirmer = false)}>
     <Panneau titre="Ce qui sera supprimé" accentue>
-      <p>La distribution « Aria-Pilote » et tout ce que l'agent y a déposé ou produit.</p>
+      <p>La distribution « Aria-Atrium » et tout ce que l'agent y a déposé ou produit.</p>
       <p class="discret">Tes dossiers Windows ne sont pas touchés. Ça ne s'annule pas ; elle se réinstalle.</p>
     </Panneau>
     {#snippet pied()}

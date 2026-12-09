@@ -10,7 +10,7 @@ use serde::Serialize;
 use super::{NOM, arguments, arreter, en_root, lancer, nourrir, wsl};
 use crate::agent::powershell::suivre;
 
-/// La version de SearXNG validée par cette version de Pilote. La changer demande de régénérer `searxng.txt`.
+/// La version de SearXNG validée par cette version d'Atrium. La changer demande de régénérer `searxng.txt`.
 pub const COMMIT: &str = "41017942909eb759cf3f0ed820d7b8001582ef0a";
 const INSTALLER: &str = include_str!("installer_recherche.sh");
 const PAQUETS: &str = include_str!("searxng.txt");
@@ -22,7 +22,7 @@ const DELAI_WEB: Duration = Duration::from_secs(60);
 #[serde(rename_all = "camelCase")]
 pub enum Recherche {
     Absente,
-    /// Installée par une autre version de Pilote : à refaire.
+    /// Installée par une autre version d'Atrium : à refaire.
     Ancienne,
     Prete,
 }
@@ -190,7 +190,7 @@ mod tests {
 
     /// Sur la vraie distribution, avec Internet : `cargo test -p aria-appli linux -- --ignored`.
     #[test]
-    #[ignore = "demande la distribution WSL « Aria-Pilote » avec SearXNG, et Internet"]
+    #[ignore = "demande la distribution WSL « Aria-Atrium » avec SearXNG, et Internet"]
     fn la_recherche_repond_et_la_page_locale_est_refusee() {
         assert_eq!(etat(), Recherche::Prete);
         let trouve = chercher(997, "Debian trixie « notes » de version", "fr-FR", 5, || false).unwrap();
@@ -216,6 +216,6 @@ mod tests {
         .unwrap();
         let page = lire_page(997, "https://www.debian.org/releases/trixie/", 0, || false).unwrap();
         assert!(!page.contains("PIEGE"), "{page}");
-        en_root("rm -rf /travail/997 /home/pilote/.local").unwrap();
+        en_root("rm -rf /travail/997 /home/atrium/.local").unwrap();
     }
 }
