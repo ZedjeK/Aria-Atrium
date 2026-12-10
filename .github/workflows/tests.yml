@@ -5,11 +5,10 @@
 name: Tests
 
 on:
-  # refonte/** : la branche de la refonte. À retirer quand elle aura remplacé main.
   pull_request:
-    branches: [main, 'refonte/**']
+    branches: [main]
   push:
-    branches: [main, 'refonte/**']
+    branches: [main]
   # Lancé par « Monter le socle » sur sa branche : une PR ouverte par le jeton d'un workflow ne déclenche rien.
   workflow_dispatch:
 
