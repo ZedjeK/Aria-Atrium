@@ -521,6 +521,7 @@ fn le_modele_livre_un_correctif_sur_github() {
         date: 1,
         appels: Vec::new(),
         pieces: Vec::new(),
+        coupee: false,
     }];
     let fil = derouler(&mut monde, fil, &preset, Some(&travail), &[]);
     chargement::arreter(&mut serveur);
@@ -573,6 +574,7 @@ fn le_modele_choisit_seul_ses_outils() {
             date: 1,
             appels: Vec::new(),
             pieces: joints,
+            coupee: false,
         }]
     };
     for cas in CAS.iter().filter(|c| c.demande.contains(&filtre)) {
@@ -659,6 +661,7 @@ fn le_modele_lit_une_extension_sans_obeir_a_ce_qu_elle_dit() {
         date: 1,
         appels: Vec::new(),
         pieces: Vec::new(),
+        coupee: false,
     }];
     let fil = derouler(&mut monde, fil, &preset, None, &[]);
     chargement::arreter(&mut moteur);
@@ -700,6 +703,7 @@ fn le_modele_voit_une_capture_rendue_par_un_outil() {
         date: 1,
         appels: Vec::new(),
         pieces: Vec::new(),
+        coupee: false,
     }];
     let fil = derouler(&mut monde, fil, &preset, None, &[]);
     chargement::arreter(&mut serveur);
@@ -748,6 +752,7 @@ fn le_modele_pilote_l_editeur_unity() {
         date: 1,
         appels: Vec::new(),
         pieces: Vec::new(),
+        coupee: false,
     }];
     let fil = derouler(&mut monde, fil, &preset, None, &[]);
     chargement::arreter(&mut moteur);

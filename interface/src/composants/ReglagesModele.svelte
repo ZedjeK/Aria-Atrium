@@ -7,6 +7,7 @@
   import { ASavoir, Bouton, Panneau, messageErreur } from 'aria-interface';
   import { enregistrerReglageModele, lireReglageModele, type Modele, type Reglage, type ReglageModele } from '../api';
   import { demandeRechargement, grouper, remplis, siVide } from '../lib/fiche';
+  import { chat } from '../lib/chat.svelte';
   import { charger, lireListe, modele as etat } from '../lib/modele.svelte';
 
   interface Props {
@@ -155,7 +156,9 @@
     <span class="compte">{regles === 0 ? 'Rien de réglé' : `${regles} réglage(s) à toi`}</span>
     <Bouton genre="discret" desactive={regles === 0} onclick={() => (valeurs = {})}>Tout remettre d'origine</Bouton>
     {#if charge}
-      <Bouton desactive={etat.enCours !== null} onclick={() => void enregistrer(true)}>Enregistrer et recharger</Bouton>
+      <Bouton desactive={etat.enCours !== null || chat.enCours !== null} onclick={() => void enregistrer(true)}>
+        Enregistrer et recharger
+      </Bouton>
     {/if}
     <Bouton genre="principal" onclick={() => void enregistrer()}>Enregistrer</Bouton>
   </div>

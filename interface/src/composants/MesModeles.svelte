@@ -26,6 +26,7 @@
     type Inventaire,
     type Modele,
   } from '../api';
+  import { chat } from '../lib/chat.svelte';
   import { charger, decharger, modele as etat, relire, retenirListe } from '../lib/modele.svelte';
   import ReglagesModele from './ReglagesModele.svelte';
 
@@ -155,11 +156,11 @@
           {/if}
           {#if charge && etat.charge?.pret}
             <span class="charge">chargé</span>
-            <Bouton petit onclick={() => void decharger()}>Décharger</Bouton>
+            <Bouton petit desactive={chat.enCours !== null} onclick={() => void decharger()}>Décharger</Bouton>
           {:else}
             <Bouton
               petit
-              desactive={etat.enCours !== null || modele.probleme !== null}
+              desactive={etat.enCours !== null || chat.enCours !== null || modele.probleme !== null}
               onclick={() => void charger(modele.chemin)}
             >
               {etat.enCours === modele.chemin ? 'Chargement…' : 'Charger'}

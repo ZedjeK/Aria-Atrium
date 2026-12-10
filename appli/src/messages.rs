@@ -57,6 +57,9 @@ pub struct Message {
     pub appels: Vec<Appel>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub pieces: Vec<Piece>,
+    /// La réponse s'est arrêtée à la longueur maximale : elle est incomplète, parfois vide.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub coupee: bool,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -137,6 +140,7 @@ mod tests {
             date: 1,
             appels: Vec::new(),
             pieces: Vec::new(),
+            coupee: false,
         }
     }
 

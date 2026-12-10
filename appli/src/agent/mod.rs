@@ -304,6 +304,7 @@ struct Reponse {
     appels: Vec<Appel>,
     /// Les tokens du contexte occupés après cette réponse.
     occupe: u64,
+    coupee: bool,
 }
 
 impl Reponse {
@@ -333,6 +334,7 @@ impl Reponse {
                 }
             }
             Morceau::Contexte { occupe } => self.occupe = occupe,
+            Morceau::Coupee => self.coupee = true,
             Morceau::Etape
             | Morceau::Accord
             | Morceau::Artefact { .. }
@@ -558,6 +560,7 @@ fn de_l_appli(role: Role, contenu: String, date: u64) -> Message {
         date,
         appels: Vec::new(),
         pieces: Vec::new(),
+        coupee: false,
     }
 }
 
@@ -679,6 +682,7 @@ fn mener<M: Monde>(
             date: 0,
             appels,
             pieces: Vec::new(),
+            coupee: false,
         });
     }
     let bilan = format!(
@@ -871,6 +875,7 @@ pub fn derouler<M: Monde + Send>(
             date: monde.maintenant(),
             appels,
             pieces: monde.images_recues(),
+            coupee: reponse.coupee,
         });
         monde.garder(&fil)?;
         resultat?;
@@ -913,6 +918,7 @@ pub fn derouler<M: Monde + Send>(
         date: monde.maintenant(),
         appels: Vec::new(),
         pieces: Vec::new(),
+        coupee: false,
     });
     monde.garder(&fil)?;
     Ok(fil)
@@ -1119,6 +1125,23 @@ mod tests {
     }
 
     #[test]
+    fn une_reponse_coupee_est_enregistree_comme_telle_meme_vide() {
+        let mut monde = Faux {
+            tours: vec![vec![
+                Morceau::Reflexion {
+                    texte: "je réfléchis".into(),
+                },
+                Morceau::Coupee,
+            ]],
+            ..Faux::default()
+        };
+        let preset = Presets::default().presets.remove(0);
+        let fil = derouler(&mut monde, Vec::new(), &preset, None, &[]).unwrap();
+        let dernier = fil.last().unwrap();
+        assert!(dernier.coupee && dernier.contenu.is_empty());
+    }
+
+    #[test]
     fn au_dela_de_la_limite_les_appels_sont_ignores_sans_se_melanger() {
         let mut reponse = Reponse::default();
         for index in 0..40 {
@@ -1282,6 +1305,7 @@ mod tests {
             date: 1,
             appels: Vec::new(),
             pieces: Vec::new(),
+            coupee: false,
         }]
     }
 

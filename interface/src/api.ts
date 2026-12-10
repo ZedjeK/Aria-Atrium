@@ -163,6 +163,8 @@ export interface Message {
   role: 'user' | 'assistant' | 'verification' | 'resume';
   contenu: string;
   reflexion?: string;
+  /** La réponse s'est arrêtée à la longueur maximale. */
+  coupee?: boolean;
   date: number;
   appels?: Appel[];
 }
@@ -173,6 +175,7 @@ export type Morceau =
   | { genre: 'reflexion'; texte: string }
   | { genre: 'contexte'; occupe: number }
   /** Un message de plus est enregistré. */
+  | { genre: 'coupee' }
   | { genre: 'etape' }
   /** Un accord est attendu. */
   | { genre: 'accord' }

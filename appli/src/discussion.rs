@@ -164,6 +164,8 @@ pub enum Morceau {
         nom: String,
         arguments: String,
     },
+    /// Le moteur s'est arrêté à la longueur maximale : la réponse est incomplète.
+    Coupee,
     /// Un message de plus est enregistré : l'écran relit le fil.
     Etape,
     /// Une page vient d'être fabriquée ou refaite : à montrer.
@@ -228,6 +230,9 @@ pub fn lire_ligne(ligne: &str) -> Result<Option<Vec<Morceau>>, String> {
             arguments: partie("/function/arguments"),
         });
     }
+    if valeur.pointer("/choices/0/finish_reason").and_then(Value::as_str) == Some("length") {
+        morceaux.push(Morceau::Coupee);
+    }
     let tokens = |chemin: &str| valeur.pointer(chemin).and_then(Value::as_u64);
     if let (Some(demande), Some(reponse)) =
         (tokens("/usage/prompt_tokens"), tokens("/usage/completion_tokens"))
@@ -277,7 +282,9 @@ pub fn repondre(
         return Err(detail.unwrap_or_else(|| format!("le moteur refuse la demande ({statut})")));
     }
     for ligne in BufReader::new(reponse.body_mut().as_reader()).lines() {
-        let ligne = ligne.map_err(|e| format!("réponse coupée : {e}"))?;
+        // Le détail de l'erreur réseau, en anglais, n'apprend rien à qui discute.
+        let ligne = ligne
+            .map_err(|_| "réponse coupée : le moteur s'est arrêté ou la connexion s'est perdue".to_owned())?;
         let Some(morceaux) = lire_ligne(&ligne)? else {
             return Ok(());
         };
@@ -306,7 +313,16 @@ mod tests {
             date: 0,
             appels: Vec::new(),
             pieces: Vec::new(),
+            coupee: false,
         }
+    }
+
+    #[test]
+    fn une_reponse_arretee_a_la_longueur_maximale_est_dite_coupee() {
+        let ligne = r#"data: {"choices":[{"delta":{},"finish_reason":"length"}]}"#;
+        assert_eq!(lire_ligne(ligne), Ok(Some(vec![Morceau::Coupee])));
+        let finie = r#"data: {"choices":[{"delta":{},"finish_reason":"stop"}]}"#;
+        assert_eq!(lire_ligne(finie), Ok(Some(Vec::new())));
     }
 
     #[test]
@@ -432,6 +448,7 @@ mod tests {
                 taille: 1,
                 donnees: Some(format!("data:image/png;base64,{n}")),
             }],
+            coupee: false,
         };
         let fil = [tour(1), tour(2), tour(3)];
         let preset = &crate::presets::Presets::default().presets[0];
