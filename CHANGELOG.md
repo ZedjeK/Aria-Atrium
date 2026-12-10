@@ -5,10 +5,25 @@ sont dans `docs/releases/`.
 
 ## Non publié
 
+## 1.0.0-essai.2
+
+Deuxième version d'essai : les défauts relevés en essayant la première.
+
 ### Ajouté
 
 - Les paramètres proposent de ranger le programme et les raccourcis de la 0.27, une fois ses données reprises : rien
   n'est supprimé, tout va dans `sauvegardes\ancienne-version-<date>\`.
+
+### Corrigé
+
+- Une réponse arrêtée à la longueur maximale le dit, au lieu de laisser un vide.
+- « Charger » et « Décharger » attendent la fin de la réponse en cours.
+- Chaque conversation garde ses pièces jointes ; « Régénérer » ne les efface plus, et au-delà de cinq l'appli le dit.
+- Un fil restauré depuis le Journal revient tout de suite dans la liste, avec son titre.
+- Un accord que l'agent attend se voit depuis les autres conversations.
+- Le panneau droit ne recouvre plus la saisie à la taille par défaut.
+- Un champ numérique vide, dans les réglages de l'agent, s'explique en français.
+- Les onglets des réglages ne se déforment plus, et le nom d'un modèle reste lisible en petite fenêtre.
 
 ## 1.0.0-essai.1
 
