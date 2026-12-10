@@ -1,12 +1,14 @@
 //! La reprise de la 0.27 (docs\FICHE.md). La 0.27 (Aria Pilote) range tout dans `%USERPROFILE%\.Aria-Pilote`, un
 //! dossier qui n'est plus celui de l'appli : le socle copie d'abord son `data\`, on y ajoute `config.json`, et tout se
-//! lit depuis cette copie. Les fichiers de la 0.27 ne sont jamais modifiés.
+//! lit depuis cette copie. La reprise ne modifie aucun fichier de la 0.27 ; son programme et ses raccourcis ne se
+//! rangent qu'à la demande, depuis les Paramètres (voir [`restes`]).
 
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use aria_coeur::Dossier;
+use aria_coeur::ancienne_version::Restes;
 use aria_coeur::reprise::Bilan;
 use serde_json::Value;
 use sha1::{Digest, Sha1};
@@ -23,6 +25,41 @@ pub const ANCIEN_DOSSIER: &str = ".Aria-Pilote";
 /// Le dossier de la 0.27, dans le dossier de l'utilisateur : ses données, ses modèles et son `config.json`.
 pub fn ancien_dossier(profil: &Path) -> PathBuf {
     profil.join(ANCIEN_DOSSIER)
+}
+
+/// Le programme de la 0.27 dans son dossier : ce que son lanceur remplace à chaque mise à jour, le lanceur lui-même et
+/// son numéro de version. Ses données (modèles, `data\`, `config.json`, moteurs) n'y sont pas.
+const PROGRAMME_027: [&str; 8] = [
+    "Aria-Pilote.exe",
+    "python",
+    "aria_pilote",
+    "tools",
+    "services",
+    "chromium",
+    "requirements.txt",
+    ".version",
+];
+
+/// Le raccourci que la 0.27 pose sur le Bureau et dans le menu Démarrer.
+const RACCOURCI_027: &str = "Aria Pilote.lnk";
+
+/// Ce que la 0.27 laisse une fois reprise, que les Paramètres proposent de ranger : son programme et ses raccourcis.
+/// Elle note dans `.raccourcis` les dossiers où elle a posé les siens ; elle n'a pas d'entrée de démarrage.
+pub fn restes(profil: &Path) -> Restes {
+    let ancien = ancien_dossier(profil);
+    let mut ailleurs: Vec<PathBuf> = PROGRAMME_027.iter().map(|nom| ancien.join(nom)).collect();
+    let notes = fs::read_to_string(ancien.join(".raccourcis")).unwrap_or_default();
+    ailleurs.extend(
+        notes
+            .lines()
+            .map(|ligne| Path::new(ligne.trim()))
+            .filter(|dossier| dossier.is_absolute())
+            .map(|dossier| dossier.join(RACCOURCI_027)),
+    );
+    Restes {
+        ailleurs,
+        ..Restes::default()
+    }
 }
 
 /// `copie` est la copie de `data\` faite par le socle ; `profil`, le dossier de l'utilisateur.
@@ -326,6 +363,61 @@ mod tests {
     fn poser(chemin: &Path, contenu: &str) {
         fs::create_dir_all(chemin.parent().unwrap()).unwrap();
         fs::write(chemin, contenu).unwrap();
+    }
+
+    #[test]
+    fn les_restes_sont_le_programme_de_la_0_27_et_ses_raccourcis() {
+        let temp = tempfile::tempdir().unwrap();
+        let racine = ancien_dossier(temp.path());
+        let (bureau, menu) = (temp.path().join("Bureau"), temp.path().join("Menu"));
+        poser(
+            &racine.join(".raccourcis"),
+            &format!("{}\n{}\n", bureau.display(), menu.display()),
+        );
+        let restes = restes(temp.path());
+        for attendu in [
+            racine.join("Aria-Pilote.exe"),
+            racine.join("python"),
+            bureau.join("Aria Pilote.lnk"),
+            menu.join("Aria Pilote.lnk"),
+        ] {
+            assert!(restes.ailleurs.contains(&attendu), "{}", attendu.display());
+        }
+        assert!(restes.dans_le_dossier.is_empty() && restes.demarrage.is_empty());
+        restes
+            .verifier(&Dossier::a(temp.path().join(".Aria-Atrium")))
+            .unwrap();
+    }
+
+    #[test]
+    fn les_donnees_de_la_0_27_ne_sont_jamais_des_restes() {
+        let temp = tempfile::tempdir().unwrap();
+        let racine = ancien_dossier(temp.path());
+        let restes = restes(temp.path());
+        assert!(!restes.ailleurs.is_empty());
+        for garde in [
+            "data",
+            "models",
+            "engines",
+            "config.json",
+            "mcp.json",
+            ".raccourcis",
+        ] {
+            let chemin = racine.join(garde);
+            assert!(restes.ailleurs.iter().all(|r| !chemin.starts_with(r)), "{garde}");
+        }
+    }
+
+    #[test]
+    fn un_dossier_de_raccourci_relatif_est_ignore() {
+        let temp = tempfile::tempdir().unwrap();
+        poser(&ancien_dossier(temp.path()).join(".raccourcis"), "Bureau\n\n");
+        assert!(
+            restes(temp.path())
+                .ailleurs
+                .iter()
+                .all(|r| !r.ends_with("Aria Pilote.lnk"))
+        );
     }
 
     #[test]

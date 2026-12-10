@@ -144,10 +144,11 @@ fn main() {
     {
         appli = appli.preparer(|constructeur| constructeur.plugin(navigateur::essai::greffon()));
     }
-    // La 0.27 (Aria Atrium) range ses données dans le `data\` de son propre dossier : le socle le copie avant la
-    // reprise, une seule fois.
+    // La 0.27 (Aria Pilote) range ses données dans le `data\` de son propre dossier : le socle le copie avant la
+    // reprise, une seule fois. Ce qu'elle laisse ensuite se range depuis les Paramètres, avec accord.
     if let Some(profil) = std::env::var_os("USERPROFILE").map(PathBuf::from) {
         let ancien = reprise::ancien_dossier(&profil).join("data");
+        appli = appli.ancienne_version(reprise::restes(&profil));
         appli = appli.reprendre(ancien, move |copie, dossier, bilan| {
             reprise::reprendre(copie, dossier, &profil, bilan);
         });

@@ -5,6 +5,11 @@ sont dans `docs/releases/`.
 
 ## Non publié
 
+### Ajouté
+
+- Les paramètres proposent de ranger le programme et les raccourcis de la 0.27, une fois ses données reprises : rien
+  n'est supprimé, tout va dans `sauvegardes\ancienne-version-<date>\`.
+
 ## 1.0.0-essai.1
 
 Première version d'essai de la refonte, publiée en préversion : elle n'est jamais proposée en mise à jour aux versions
