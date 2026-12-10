@@ -32,7 +32,9 @@
 
 <h1>Réglages</h1>
 
-<SousOnglets {onglets} bind:actif={onglet} />
+<div class="sous-onglets">
+  <SousOnglets {onglets} bind:actif={onglet} />
+</div>
 
 {#if onglet === 'modeles'}
   <MesModeles {signaler} />
@@ -49,3 +51,16 @@
 {:else}
   <Instructions {signaler} />
 {/if}
+
+<style>
+  /* Un libellé sur deux lignes étire tous les onglets, et leur fond de bordure déborde en haut et en bas : chacun tient
+     sur une ligne, et la rangée passe à la suivante quand la place manque. */
+  .sous-onglets :global(.onglets) {
+    flex-wrap: wrap;
+  }
+
+  .sous-onglets :global(.onglet span) {
+    padding: 9px 16px 11px 12px;
+    white-space: nowrap;
+  }
+</style>
