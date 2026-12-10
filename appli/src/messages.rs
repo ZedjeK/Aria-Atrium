@@ -62,7 +62,30 @@ pub struct Message {
 #[derive(Debug, Serialize, Deserialize)]
 struct Fil {
     format: u32,
+    /// Posé à la suppression : la copie gardée le porte, et le fil restauré retrouve son nom.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    titre: Option<String>,
     messages: Vec<Message>,
+}
+
+/// Le titre noté dans un fil, s'il y en a un.
+pub fn titre(dossier: &Dossier, id: u64) -> Option<String> {
+    let texte = fs::read_to_string(chemin(dossier, id)).ok()?;
+    serde_json::from_str::<Fil>(&texte).ok()?.titre
+}
+
+/// Note le titre dans le fil, avant sa suppression.
+///
+/// # Errors
+/// Le fil est illisible ou ne peut pas être écrit : il n'est pas modifié.
+pub fn nommer(dossier: &Dossier, id: u64, titre: &str) -> Result<(), String> {
+    let fil = Fil {
+        format: FORMAT,
+        titre: Some(titre.to_owned()),
+        messages: lire(dossier, id)?,
+    };
+    let texte = serde_json::to_vec_pretty(&fil).map_err(|e| e.to_string())?;
+    ecrire_entier(&chemin(dossier, id), &texte).map_err(|e| e.to_string())
 }
 
 fn chemin(dossier: &Dossier, id: u64) -> PathBuf {
@@ -87,6 +110,7 @@ pub fn lire(dossier: &Dossier, id: u64) -> Result<Vec<Message>, String> {
 pub fn remplacer(dossier: &Dossier, id: u64, messages: Vec<Message>) -> Result<(), String> {
     let fil = Fil {
         format: FORMAT,
+        titre: None,
         messages,
     };
     let texte = serde_json::to_vec_pretty(&fil).map_err(|e| e.to_string())?;

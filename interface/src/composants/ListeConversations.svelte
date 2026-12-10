@@ -13,6 +13,8 @@
   interface Props {
     conversations: Conversation[];
     choisie: number | null;
+    /** La conversation où l'agent attend ton accord. */
+    attend: number | null;
     choisir: (id: number) => void;
     nouvelle: () => Promise<void> | void;
     classer: (id: number, changement: Changement) => Promise<void> | void;
@@ -22,7 +24,7 @@
     supprimer: (id: number) => void;
   }
 
-  let { conversations, choisie, choisir, nouvelle, classer, creees, gererSection, supprimer }: Props = $props();
+  let { conversations, choisie, attend, choisir, nouvelle, classer, creees, gererSection, supprimer }: Props = $props();
 
   /** La conversation qu'on glisse, où est la souris, et la partie survolée. */
   let glisse = $state<{ conversation: Conversation; x: number; y: number; cible: string | null } | null>(null);
@@ -195,6 +197,9 @@
                 }}
                 oncontextmenu={(e) => ouvrirMenu(conversation, e)}>{conversation.titre}</button
               >
+              {#if conversation.id === attend}
+                <span class="attend">accord ?</span>
+              {/if}
               <button
                 type="button"
                 class="plus"
@@ -442,6 +447,12 @@
   li.active {
     border-left-color: var(--cyan);
     background: color-mix(in srgb, var(--cyan) 7%, transparent);
+  }
+
+  .attend {
+    flex: none;
+    color: var(--orange);
+    font-size: 11px;
   }
 
   .titre {

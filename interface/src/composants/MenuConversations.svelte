@@ -4,7 +4,8 @@
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
-  import type { Outils } from 'aria-interface';
+  import { ecouter, type Outils } from 'aria-interface';
+  import { chat } from '../lib/chat.svelte';
   import { charger, classer, conversations, gererSection, nouvelle, supprimer } from '../lib/conversations.svelte';
   import { vue } from '../lib/vue.svelte';
   import ListeConversations from './ListeConversations.svelte';
@@ -15,7 +16,12 @@
 
   let { outils }: Props = $props();
 
-  onMount(() => void charger(outils.signaler));
+  onMount(() => {
+    void charger(outils.signaler);
+    // Un fil restauré depuis le Journal revient dans la liste tout de suite.
+    const restauration = ecouter('restauree', () => void charger(outils.signaler));
+    return () => void restauration.then((arreter) => arreter());
+  });
 
   /** La page de la conversation : on y arrive d'où qu'on soit. */
   const PAGE = 'conversations';
@@ -24,6 +30,7 @@
 <ListeConversations
   conversations={conversations.liste}
   choisie={conversations.courante?.id ?? null}
+  attend={chat.accord ? (chat.enCours?.id ?? null) : null}
   choisir={(id) => {
     vue.choisie = id;
     outils.ouvrir(PAGE);
