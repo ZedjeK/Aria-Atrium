@@ -26,7 +26,7 @@
   let { identite, signaler }: Props = $props();
 
   /** Sous cette largeur de page, le panneau droit se pose par-dessus la conversation. */
-  const LARGEUR_ETROITE = 920;
+  const LARGEUR_ETROITE = 760;
 
   let largeur = $state(0);
 

@@ -11,6 +11,7 @@
     viderNavigateur,
     type ReglagesAgent,
   } from '../api';
+  import { refusDesNombres } from '../lib/reglagesAgent';
 
   interface Props {
     signaler: (texte: string, erreur?: boolean) => void;
@@ -26,6 +27,8 @@
   const enregistrerNavigateur = () =>
     faire(async () => {
       if (!reglages) return;
+      const refus = refusDesNombres(reglages);
+      if (refus) return signaler(refus, true);
       const voulues = adresses.split('\n').map((a) => a.trim()).filter(Boolean);
       reglages = await enregistrerReglagesAgent({ ...$state.snapshot(reglages), exceptions: voulues });
       adresses = reglages.exceptions.join('\n');
@@ -79,6 +82,8 @@
         onclick={() =>
           void faire(async () => {
             if (!reglages) return;
+            const refus = refusDesNombres(reglages);
+            if (refus) return signaler(refus, true);
             reglages = await enregistrerReglagesAgent($state.snapshot(reglages));
             signaler('Réglages de l’agent enregistrés.');
           })}
