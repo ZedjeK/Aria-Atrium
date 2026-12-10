@@ -15,6 +15,7 @@ import { suivreAgent, type AgentEnCours } from './agent';
 import { chargerCompetences } from './competences.svelte';
 import { ajouterSortie } from './duree';
 import { derniereDemande } from './fil';
+import { JOINTS_MAX, JointsGardes, ajouterJoints, sansEnvoyes } from './joints';
 import { relire } from './modele.svelte';
 import { vue } from './vue.svelte';
 
@@ -42,8 +43,11 @@ export const chat = $state({
   erreur: '',
 });
 
+const jointsGardes = new JointsGardes();
+
 export async function ouvrir(id: number | null): Promise<void> {
   if (chat.id === id) return;
+  chat.joints = jointsGardes.changer(chat.id, id, $state.snapshot(chat.joints));
   chat.id = id;
   chat.messages = [];
   chat.occupe = null;
@@ -59,9 +63,17 @@ export async function ouvrir(id: number | null): Promise<void> {
   }
 }
 
-/** Ajoute des fichiers à joindre, sans doublon, cinq au plus. */
+/** Ajoute des fichiers à joindre, et dit ceux qui n'ont pas tenu. */
 export function joindre(chemins: string[]): void {
-  chat.joints = [...new Set([...chat.joints, ...chemins])].slice(0, 5);
+  const { joints, ignores } = ajouterJoints(chat.joints, chemins);
+  chat.joints = joints;
+  if (ignores > 0) chat.erreur = `${JOINTS_MAX} pièces au plus par demande : ${ignores} non ajoutée(s).`;
+}
+
+/** Les pièces parties quittent la conversation qui les a envoyées, affichée ou non. */
+function oublierEnvoyes(id: number, envoyes: string[]): void {
+  if (chat.id === id) chat.joints = sansEnvoyes(chat.joints, envoyes);
+  else jointsGardes.retirer(id, envoyes);
 }
 
 export function corriger(): void {
@@ -88,8 +100,8 @@ export async function envoyer(id: number, demande: string, envoi: Envoi = 'nouve
   chat.sortie = '';
   chat.enCours = { id, envoi, demande, texte: '', reflexion: '', relu: false };
   let parti = false;
+  const joints = envoi === 'regenerer' ? [] : $state.snapshot(chat.joints);
   try {
-    const joints = envoi === 'regenerer' ? [] : $state.snapshot(chat.joints);
     const message = { id, texte: demande, envoi, joints };
     const fil = await envoyerMessage(message, (morceau) => {
       parti = true;
@@ -111,7 +123,7 @@ export async function envoyer(id: number, demande: string, envoi: Envoi = 'nouve
       }
     });
     if (chat.id === id) chat.messages = fil;
-    chat.joints = [];
+    oublierEnvoyes(id, joints);
     // Le modèle a pu en créer une : « / » doit la proposer.
     void chargerCompetences().catch(() => {});
     return true;
@@ -124,6 +136,8 @@ export async function envoyer(id: number, demande: string, envoi: Envoi = 'nouve
       const fil = await lireMessages(id);
       parti ||= envoi !== 'regenerer' && fil.at(-1)?.contenu === demande;
       if (chat.id === id) chat.messages = fil;
+      // La demande enregistrée porte déjà ses pièces : les garder les joindrait une seconde fois.
+      if (parti) oublierEnvoyes(id, joints);
     } catch {
       // L'erreur d'origine est déjà affichée.
     }
