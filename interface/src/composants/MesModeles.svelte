@@ -273,15 +273,17 @@
 
   .modeles li {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 12px;
     padding: 8px 0;
     border-bottom: 1px solid var(--ligne);
   }
 
+  /* Sous cette largeur, le nom garde sa ligne et les boutons passent dessous. */
   .texte {
     display: flex;
-    flex: 1;
+    flex: 1 1 240px;
     flex-direction: column;
     min-width: 0;
   }
