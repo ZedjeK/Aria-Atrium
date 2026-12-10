@@ -144,6 +144,7 @@ mod tests {
                 ..Appel::default()
             }],
             pieces: Vec::new(),
+            coupee: false,
         }
     }
 

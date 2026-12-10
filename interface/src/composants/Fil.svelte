@@ -66,6 +66,12 @@
           </details>
         {/if}
         {#if message.contenu}<Markdown texte={message.contenu} />{/if}
+        {#if message.coupee}
+          <p class="coupee">
+            Réponse coupée : elle a atteint « Longueur maximale (tokens) ». Augmente-la dans Réglages › Modèles ›
+            Régler, puis régénère.
+          </p>
+        {/if}
         {#each message.appels ?? [] as appel (appel.id)}
           <details class="outil">
             <summary>{resumeAppel(appel)}</summary>
@@ -216,6 +222,11 @@
 
   summary {
     cursor: pointer;
+  }
+
+  .coupee {
+    color: var(--texte-2);
+    font-size: 13px;
   }
 
   .reflexion {

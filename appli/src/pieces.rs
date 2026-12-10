@@ -220,6 +220,7 @@ mod tests {
             date: 1,
             appels: Vec::new(),
             pieces,
+            coupee: false,
         }]
     }
 

@@ -417,12 +417,22 @@ pub fn etat_modele() -> Option<ModeleCharge> {
 }
 
 #[tauri::command(async)]
-pub fn decharger_modele(etat: State<'_, Etat>) {
+pub fn decharger_modele(etat: State<'_, Etat>) -> Result<(), String> {
+    pas_pendant_une_reponse()?;
     let mut garde = actif();
     if garde.1.is_some() {
         vider(&mut garde.1);
         journal::consigner(&etat.dossier, "modele", "modèle déchargé");
     }
+    Ok(())
+}
+
+/// Ce qui arrêterait le moteur ou effacerait ce qu'il utilise attend la fin de la réponse.
+fn pas_pendant_une_reponse() -> Result<(), String> {
+    if REPOND.load(Ordering::SeqCst) {
+        return Err("attends la fin de la réponse en cours".to_owned());
+    }
+    Ok(())
 }
 
 /// La version en service du moteur qu'il faut à un modèle, et son dossier.
@@ -447,6 +457,7 @@ fn moteur_de(dossier: &Dossier, fork: bool) -> Result<((u32, u32, u32), PathBuf)
 /// Charge un modèle de l'inventaire avec le moteur qu'il lui faut, et attend qu'il réponde.
 #[tauri::command(async)]
 pub fn charger_modele(app: AppHandle, etat: State<'_, Etat>, chemin: String) -> Result<ModeleCharge, String> {
+    pas_pendant_une_reponse()?;
     // Seul un fichier trouvé par l'inventaire se lance : l'interface ne choisit pas un chemin libre.
     let modele = inventaire(&etat.dossier)?
         .modeles
@@ -674,6 +685,7 @@ fn preparer(
             date: maintenant(),
             appels: Vec::new(),
             pieces: joints,
+            coupee: false,
         },
     )
 }
@@ -2179,9 +2191,7 @@ pub fn main_navigateur(app: AppHandle, etat: State<'_, Etat>, prise: bool) -> Et
 /// Ferme le navigateur et efface son profil : cookies, connexions et historique.
 #[tauri::command(async)]
 pub fn vider_navigateur(app: AppHandle, etat: State<'_, Etat>) -> Result<(), String> {
-    if REPOND.load(Ordering::SeqCst) {
-        return Err("attends la fin de la réponse en cours".to_owned());
-    }
+    pas_pendant_une_reponse()?;
     navigateur::fermer(&app);
     let profil = etat.dossier.racine().join("navigateur");
     // Le moteur met un instant à lâcher ses fichiers après la fermeture de sa fenêtre.
@@ -2228,9 +2238,7 @@ pub fn repondre_question(numero: u64, reponse: String) {
 
 #[tauri::command(async)]
 pub fn supprimer_conversation(etat: State<'_, Etat>, id: u64) -> Result<Vec<Conversation>, String> {
-    if REPOND.load(Ordering::SeqCst) {
-        return Err("attends la fin de la réponse en cours".to_owned());
-    }
+    pas_pendant_une_reponse()?;
     let liste = {
         let _verrou = verrou();
         conversations::supprimer(&etat.dossier, id)?
