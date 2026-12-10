@@ -117,7 +117,9 @@ Tout est dans `%USERPROFILE%\.Aria-Atrium` :
 
 Supprimer ce dossier efface tes réglages et tes données : l'appli repart à neuf.
 Aria Atrium s'appelait Aria Pilote jusqu'à la 0.27, et son dossier a changé avec son nom : la reprise lit l'ancien, elle
-ne le déplace pas.
+ne le déplace pas. Quand tu n'as plus besoin de la 0.27, les paramètres d'Atrium proposent de ranger son programme et ses
+raccourcis dans `sauvegardes\ancienne-version-<date>\` : rien n'est supprimé, ses données restent à leur place, et elle
+ne se lance plus.
 Pour retirer l'appli elle-même, passe d'abord par « Désinstaller » (voir plus bas).
 
 ## Désinstaller
