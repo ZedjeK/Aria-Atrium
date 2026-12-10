@@ -143,6 +143,13 @@
 
     <Fil />
 
+    {#if chat.accord && chat.enCours && chat.enCours.id !== chat.id}
+      <p class="ailleurs" role="status">
+        L'agent attend ton accord dans une autre conversation.
+        <button type="button" class="bascule" onclick={() => (vue.choisie = chat.enCours?.id ?? null)}>Y aller</button>
+      </p>
+    {/if}
+
     <Panneau titre="Ta demande" accentue={!chat.accord}>
       {#if proposees.length > 0}
         <ul class="competences" aria-label="Compétences">
@@ -297,6 +304,15 @@
     font-size: 18px;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .ailleurs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    color: var(--orange);
+    font-size: 13px;
   }
 
   .bascule {

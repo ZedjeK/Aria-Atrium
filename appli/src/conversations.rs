@@ -139,7 +139,10 @@ pub fn lister(dossier: &Dossier) -> Result<Vec<Conversation>, String> {
             continue;
         };
         let Some(premier) = fil.first() else { continue };
-        let titre = nettoyer(premier.contenu.lines().next().unwrap_or_default(), 60);
+        let titre = messages::titre(dossier, id)
+            .map(|t| nettoyer(&t, TITRE_MAX))
+            .filter(|t| !t.is_empty())
+            .unwrap_or_else(|| nettoyer(premier.contenu.lines().next().unwrap_or_default(), 60));
         index.conversations.push(Conversation {
             id,
             titre: if titre.is_empty() {
@@ -169,11 +172,20 @@ pub fn lister(dossier: &Dossier) -> Result<Vec<Conversation>, String> {
 /// l'agent a écrits, et ses artefacts, restent.
 pub fn supprimer(dossier: &Dossier, id: u64) -> Result<Vec<Conversation>, String> {
     let mut index = lire(dossier)?;
-    if !index.conversations.iter().any(|c| c.id == id) {
+    let Some(titre) = index
+        .conversations
+        .iter()
+        .find(|c| c.id == id)
+        .map(|c| c.titre.clone())
+    else {
         return Err("cette conversation n'existe plus".to_owned());
-    }
+    };
     let base = dossier.racine().join("conversations");
     let fil = base.join(format!("{id}.json"));
+    if fil.is_file() {
+        // Un fil illisible reste tel quel : ne pas pouvoir le nommer n'empêche pas de le supprimer.
+        let _ = messages::nommer(dossier, id, &titre);
+    }
     for fichier in [chemin(dossier), fil.clone()] {
         if fichier.is_file() {
             sauvegardes::sauvegarder(dossier, &fichier).map_err(|e| e.to_string())?;
@@ -510,6 +522,14 @@ mod tests {
             r#"{"format":1,"messages":[{"role":"user","contenu":"mon serveur","date":5}]}"#,
         )
         .unwrap();
+        classer(
+            &dossier,
+            id,
+            Changement::Renommer {
+                titre: "VLAN 20".into(),
+            },
+        )
+        .unwrap();
         assert!(supprimer(&dossier, id).unwrap().is_empty());
         assert!(!fil.exists() && lister(&dossier).unwrap().is_empty());
         let copie = sauvegardes::lister(&dossier)
@@ -522,7 +542,7 @@ mod tests {
             .unwrap();
         sauvegardes::restaurer(&dossier, &copie.nom).unwrap();
         let revenue = lister(&dossier).unwrap();
-        assert_eq!((revenue[0].id, revenue[0].titre.as_str()), (id, "mon serveur"));
+        assert_eq!((revenue[0].id, revenue[0].titre.as_str()), (id, "VLAN 20"));
         assert!(creer(&dossier, 2).unwrap().id > id);
     }
 
