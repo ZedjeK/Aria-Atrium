@@ -5,6 +5,10 @@ sont dans `docs/releases/`.
 
 ## Non publié
 
+## 1.0.0-essai.3
+
+Troisième version d'essai : le socle 2.8.0 et ses corrections d'affichage.
+
 ### Modifié
 
 - Socle 2.8.0 : les chemins longs passent à la ligne et les dialogues restent dans la fenêtre, la barre du haut se
