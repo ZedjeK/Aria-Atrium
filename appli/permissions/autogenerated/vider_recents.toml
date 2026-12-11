@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-vider-recents"
+description = "Enables the vider_recents command without any pre-configured scope."
+commands.allow = ["vider_recents"]
+
+[[permission]]
+identifier = "deny-vider-recents"
+description = "Denies the vider_recents command without any pre-configured scope."
+commands.deny = ["vider_recents"]

@@ -148,7 +148,11 @@ fn main() {
     // reprise, une seule fois. Ce qu'elle laisse ensuite se range depuis les Paramètres, avec accord.
     if let Some(profil) = std::env::var_os("USERPROFILE").map(PathBuf::from) {
         let ancien = reprise::ancien_dossier(&profil).join("data");
-        appli = appli.ancienne_version(reprise::restes(&profil));
+        appli = appli
+            .ancienne_version(reprise::restes(&profil))
+            .avertir_ancienne_version(
+                "La 0.27 (Aria Pilote) ne se lancera plus. Ses conversations et ses modèles restent dans son dossier.",
+            );
         appli = appli.reprendre(ancien, move |copie, dossier, bilan| {
             reprise::reprendre(copie, dossier, &profil, bilan);
         });

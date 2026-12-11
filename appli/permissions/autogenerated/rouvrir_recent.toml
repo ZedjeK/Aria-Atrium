@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-rouvrir-recent"
+description = "Enables the rouvrir_recent command without any pre-configured scope."
+commands.allow = ["rouvrir_recent"]
+
+[[permission]]
+identifier = "deny-rouvrir-recent"
+description = "Denies the rouvrir_recent command without any pre-configured scope."
+commands.deny = ["rouvrir_recent"]
