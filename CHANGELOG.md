@@ -5,6 +5,10 @@ sont dans `docs/releases/`.
 
 ## Non publié
 
+## 1.0.0-essai.4
+
+Quatrième version d'essai : un défaut des connecteurs trouvé en jouant la recette de l'essai.3.
+
 ### Corrigé
 
 - Un serveur MCP récent qui met longtemps à démarrer (téléchargé au premier lancement, machine chargée) n'est plus
