@@ -5,6 +5,12 @@ sont dans `docs/releases/`.
 
 ## Non publié
 
+### Modifié
+
+- Socle 2.8.0 : les chemins longs passent à la ligne et les dialogues restent dans la fenêtre, la barre du haut se
+  resserre au lieu de couvrir ses boutons, la liste des conversations garde sa place en petite fenêtre.
+- La fenêtre propose une fois de ranger la 0.27, et prévient qu'elle ne se lancera plus ensuite.
+
 ## 1.0.0-essai.2
 
 Deuxième version d'essai : les défauts relevés en essayant la première.

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-lire-recents"
+description = "Enables the lire_recents command without any pre-configured scope."
+commands.allow = ["lire_recents"]
+
+[[permission]]
+identifier = "deny-lire-recents"
+description = "Denies the lire_recents command without any pre-configured scope."
+commands.deny = ["lire_recents"]

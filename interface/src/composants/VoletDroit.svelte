@@ -315,12 +315,7 @@
     background: var(--panneau);
   }
 
-  /* Les onglets doivent tenir dans un panneau étroit sans l'élargir : ils se resserrent, puis passent à la ligne. */
-  .volet :global(.onglets) {
-    flex-wrap: wrap;
-    min-width: 0;
-  }
-
+  /* Panneau étroit : des onglets plus serrés, pour qu'ils tiennent en deux rangées. */
   .volet :global(.onglet span) {
     padding: 8px 9px 9px 7px;
   }
