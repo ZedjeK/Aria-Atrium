@@ -43,6 +43,8 @@ enum Echec {
     Muet,
     Mort,
     Arret,
+    /// La réponse tardive à la sonde est venue : le serveur est récent, il mettait longtemps à démarrer.
+    Recent,
 }
 
 impl Echec {
@@ -58,6 +60,7 @@ impl Echec {
             Self::Muet => "le serveur ne répond pas".to_owned(),
             Self::Mort => "le serveur s'est arrêté".to_owned(),
             Self::Arret => "arrêté".to_owned(),
+            Self::Recent => "le serveur est récent".to_owned(),
         }
     }
 }
@@ -68,6 +71,10 @@ pub struct Connexion {
     recus: Receiver<Value>,
     prochain: u64,
     moderne: bool,
+    /// Le temps que la sonde `server/discover` attend une réponse.
+    sonde: Duration,
+    /// Le numéro de la sonde restée sans réponse : sa réponse peut encore venir d'un serveur lent à démarrer.
+    sonde_perdue: Option<u64>,
     pub outils: Vec<Outil>,
     /// Le serveur ne répondra plus : à rouvrir.
     pub morte: bool,
@@ -111,7 +118,12 @@ fn client() -> Value {
 
 impl Connexion {
     /// Lance le serveur décrit par `commande`, se présente et lit ses outils.
-    pub fn ouvrir(mut commande: Command) -> Result<Self, String> {
+    pub fn ouvrir(commande: Command) -> Result<Self, String> {
+        Self::ouvrir_avec(commande, SONDE)
+    }
+
+    /// Comme `ouvrir`, avec le temps donné à la sonde : les essais le raccourcissent pour jouer un serveur lent.
+    pub(super) fn ouvrir_avec(mut commande: Command, sonde: Duration) -> Result<Self, String> {
         commande.stdin(Stdio::piped()).stdout(Stdio::piped());
         #[cfg(windows)]
         {
@@ -134,6 +146,8 @@ impl Connexion {
             recus: ecouter(sortie),
             prochain: 1,
             moderne: true,
+            sonde,
+            sonde_perdue: None,
             outils: Vec::new(),
             morte: false,
             images: Vec::new(),
@@ -144,7 +158,8 @@ impl Connexion {
     }
 
     fn presenter(&mut self) -> Result<(), String> {
-        match self.demander("server/discover", json!({}), SONDE, &|| false) {
+        let numero_sonde = self.prochain;
+        match self.demander("server/discover", json!({}), self.sonde, &|| false) {
             Ok(resultat) => {
                 let sait = resultat
                     .get("supportedVersions")
@@ -160,14 +175,19 @@ impl Connexion {
                 Err("ce serveur ne parle aucune version du protocole qu'Atrium connaît".to_owned())
             }
             Err(Echec::Mort) => Err(Echec::Mort.dit()),
-            // Toute autre réponse, ou aucune : un serveur d'avant.
-            Err(_) => {
+            // Toute autre réponse, ou aucune : un serveur d'avant. Un serveur récent lent à démarrer répondra à la sonde
+            // après coup : la poignée de main d'avant l'attend, et le laisse alors récent.
+            Err(echec) => {
+                self.sonde_perdue = matches!(echec, Echec::Muet).then_some(numero_sonde);
                 self.moderne = false;
                 let salut = json!({ "protocolVersion": HERITEE, "capabilities": {}, "clientInfo": client() });
-                self.demander("initialize", salut, DEMARRAGE, &|| false)
-                    .map_err(|e| e.dit())?;
-                self.envoyer(&json!({ "jsonrpc": "2.0", "method": "notifications/initialized" }))
-                    .map_err(|e| e.dit())
+                match self.demander("initialize", salut, DEMARRAGE, &|| false) {
+                    Err(Echec::Recent) => Ok(()),
+                    Err(autre) => Err(autre.dit()),
+                    Ok(_) => self
+                        .envoyer(&json!({ "jsonrpc": "2.0", "method": "notifications/initialized" }))
+                        .map_err(|e| e.dit()),
+                }
             }
         }
     }
@@ -217,6 +237,8 @@ impl Connexion {
                             Some(erreur) => Err(Echec::Refus(erreur.clone())),
                             None => Ok(message.get("result").cloned().unwrap_or_default()),
                         };
+                    } else if self.sonde_tardive_recente(&message) {
+                        return Err(Echec::Recent);
                     }
                 }
                 Err(RecvTimeoutError::Disconnected) => {
@@ -241,6 +263,24 @@ impl Connexion {
                 return Err(echec);
             }
         }
+    }
+
+    /// La réponse, venue après coup, à la sonde laissée sans réponse ? Si elle dit que le serveur parle la version
+    /// récente, il l'est : il mettait seulement longtemps à démarrer. Une erreur, ou une autre version, le laisse ancien.
+    fn sonde_tardive_recente(&mut self, message: &Value) -> bool {
+        let Some(numero) = self.sonde_perdue else {
+            return false;
+        };
+        if message.get("id") != Some(&json!(numero)) {
+            return false;
+        }
+        self.sonde_perdue = None;
+        let sait = message
+            .pointer("/result/supportedVersions")
+            .and_then(Value::as_array)
+            .is_some_and(|v| v.iter().any(|v| v == MODERNE));
+        self.moderne = sait;
+        sait
     }
 
     /// Les serveurs d'avant peuvent interroger le client : seul « ping » a une réponse. Les notifications sont lues et

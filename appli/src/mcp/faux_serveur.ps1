@@ -1,6 +1,7 @@
 # Un faux serveur MCP pour les tests : 'moderne' (2026-07-28) avec -Moderne, sinon d'avant, avec sa poignee de
 # main et un 'ping' vers le client. Texte sans accents : Windows PowerShell 5.1 lit ses scripts sans marque en ANSI.
-param([switch] $Moderne)
+# -Retard : millisecondes d'attente avant de lire l'entree, comme un serveur qui se telecharge au premier lancement.
+param([switch] $Moderne, [int] $Retard = 0)
 $ErrorActionPreference = 'Stop'
 
 function Send-Message($objet) {
@@ -8,6 +9,7 @@ function Send-Message($objet) {
     [Console]::Out.Flush()
 }
 
+if ($Retard -gt 0) { Start-Sleep -Milliseconds $Retard }
 $pret = $false
 while ($null -ne ($ligne = [Console]::In.ReadLine())) {
     $m = ConvertFrom-Json $ligne

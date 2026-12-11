@@ -5,6 +5,11 @@ sont dans `docs/releases/`.
 
 ## Non publié
 
+### Corrigé
+
+- Un serveur MCP récent qui met longtemps à démarrer (téléchargé au premier lancement, machine chargée) n'est plus
+  pris pour un ancien : Atrium attend sa réponse au lieu de lui parler la version d'avant, qui l'aurait refusé.
+
 ## 1.0.0-essai.3
 
 Troisième version d'essai : le socle 2.8.0 et ses corrections d'affichage.

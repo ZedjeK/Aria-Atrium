@@ -378,6 +378,8 @@ pub fn nom_modele(serveur: &str, outil: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    use std::time::Duration;
+
     use serde_json::json;
 
     use super::*;
@@ -447,6 +449,35 @@ mod tests {
             commande.arg("-Moderne");
         }
         Connexion::ouvrir(commande).unwrap()
+    }
+
+    /// Le faux serveur, qui met trois secondes à lire son entrée devant une sonde qui n'en attend qu'une demie : un
+    /// serveur lancé par `npx` au premier lancement, ou une machine chargée.
+    fn essai_lent(moderne: bool) -> Connexion {
+        let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/mcp/faux_serveur.ps1");
+        let mut commande = Command::new("powershell");
+        commande
+            .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"])
+            .arg(script)
+            .env("ARIA_ESSAI", "vu");
+        if moderne {
+            commande.arg("-Moderne");
+        }
+        commande.args(["-Retard", "3000"]);
+        Connexion::ouvrir_avec(commande, Duration::from_millis(500)).unwrap()
+    }
+
+    #[test]
+    #[cfg(windows)]
+    fn un_serveur_lent_a_demarrer_garde_sa_version() {
+        for moderne in [true, false] {
+            let mut c = essai_lent(moderne);
+            assert_eq!(c.recent(), moderne, "moderne : {moderne}");
+            let noms: Vec<&str> = c.outils.iter().map(|o| o.nom.as_str()).collect();
+            assert_eq!(noms, ["additionner", "secret"], "moderne : {moderne}");
+            let somme = c.appeler("additionner", json!({ "a": 2, "b": 3 }), &|| false);
+            assert_eq!(somme.unwrap(), "5", "moderne : {moderne}");
+        }
     }
 
     #[test]
