@@ -315,7 +315,8 @@
     background: var(--panneau);
   }
 
-  /* Panneau étroit : des onglets plus serrés, pour qu'ils tiennent en deux rangées. */
+  /* Panneau étroit : des onglets plus serrés, pour qu'ils tiennent en deux rangées. Variante demandée au socle :
+     ZedjeK/Aria-Modele#217. */
   .volet :global(.onglet span) {
     padding: 8px 9px 9px 7px;
   }
