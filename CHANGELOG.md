@@ -5,6 +5,10 @@ sont dans `docs/releases/`.
 
 ## Non publié
 
+### Corrigé
+
+- Un échec face à Hugging Face (recherche, fiche, accès, jeton) se note au Journal, plus seulement à l'écran.
+
 ## 1.0.0-essai.5
 
 Cinquième version d'essai : le socle 2.10.0.

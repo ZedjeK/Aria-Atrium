@@ -2044,8 +2044,12 @@ pub fn enregistrer_instructions(etat: State<'_, Etat>, instructions: String) -> 
 }
 
 #[tauri::command(async)]
-pub fn chercher_modeles(texte: String) -> Result<Vec<Depot>, String> {
-    decouvrir::chercher(&texte)
+pub fn chercher_modeles(etat: State<'_, Etat>, texte: String) -> Result<Vec<Depot>, String> {
+    huggingface::noter_echec(
+        &etat.dossier,
+        "recherche de modèles ratée",
+        decouvrir::chercher(&texte),
+    )
 }
 
 /// La fiche d'un dépôt, avec la mémoire de la carte pour dire ce qui y tient.
@@ -2057,9 +2061,10 @@ pub struct FicheMontree {
 }
 
 #[tauri::command(async)]
-pub fn fiche_modele(depot: String) -> Result<FicheMontree, String> {
+pub fn fiche_modele(etat: State<'_, Etat>, depot: String) -> Result<FicheMontree, String> {
+    let fiche = decouvrir::fiche(&depot, None);
     Ok(FicheMontree {
-        fiche: decouvrir::fiche(&depot, None)?,
+        fiche: huggingface::noter_echec(&etat.dossier, "fiche d'un modèle non lue", fiche)?,
         carte: decouvrir::memoire_carte(),
     })
 }
@@ -2111,7 +2116,8 @@ pub fn compte_huggingface(etat: State<'_, Etat>) -> Compte {
 
 #[tauri::command(async)]
 pub fn enregistrer_jeton_huggingface(etat: State<'_, Etat>, jeton: String) -> Result<Compte, String> {
-    let compte = huggingface::enregistrer(&etat.dossier, &jeton)?;
+    let compte = huggingface::enregistrer(&etat.dossier, &jeton);
+    let compte = huggingface::noter_echec(&etat.dossier, "jeton Hugging Face non enregistré", compte)?;
     journal::consigner(&etat.dossier, "modele", "jeton Hugging Face enregistré");
     Ok(compte)
 }
@@ -2137,8 +2143,9 @@ pub fn ouvrir_huggingface(depot: Option<String>) -> Result<(), String> {
 
 #[tauri::command(async)]
 pub fn acces_modele(etat: State<'_, Etat>, depot: String, commit: String) -> Result<Acces, String> {
-    let fiche = decouvrir::fiche(&depot, Some(&commit))?;
-    decouvrir::acces(&fiche, huggingface::jeton(&etat.dossier).as_deref())
+    let acces = decouvrir::fiche(&depot, Some(&commit))
+        .and_then(|fiche| decouvrir::acces(&fiche, huggingface::jeton(&etat.dossier).as_deref()));
+    huggingface::noter_echec(&etat.dossier, "accès à un modèle non vérifié", acces)
 }
 
 #[tauri::command(async)]
