@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-socle-choisir-fichiers"
+description = "Enables the socle_choisir_fichiers command without any pre-configured scope."
+commands.allow = ["socle_choisir_fichiers"]
+
+[[permission]]
+identifier = "deny-socle-choisir-fichiers"
+description = "Denies the socle_choisir_fichiers command without any pre-configured scope."
+commands.deny = ["socle_choisir_fichiers"]
