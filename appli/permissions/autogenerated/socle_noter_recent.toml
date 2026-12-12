@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-socle-noter-recent"
+description = "Enables the socle_noter_recent command without any pre-configured scope."
+commands.allow = ["socle_noter_recent"]
+
+[[permission]]
+identifier = "deny-socle-noter-recent"
+description = "Denies the socle_noter_recent command without any pre-configured scope."
+commands.deny = ["socle_noter_recent"]
