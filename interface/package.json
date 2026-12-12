@@ -14,7 +14,7 @@
     "@tauri-apps/api": "2.13.0",
     "@xterm/addon-fit": "0.11.0",
     "@xterm/xterm": "6.0.0",
-    "aria-interface": "https://github.com/ZedjeK/Aria-Modele/releases/download/v2.8.0/aria-interface-2.8.0.tgz"
+    "aria-interface": "https://github.com/ZedjeK/Aria-Modele/releases/download/v2.10.0/aria-interface-2.10.0.tgz"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "7.3.2",

@@ -17,7 +17,7 @@ tauri-build = { version = "2.7.6", features = [] }
 [dependencies]
 # Le socle partagé des applis Aria (décision 0007). Dans le dépôt modèle, par son chemin ; init.ps1 le remplace par
 # la dépendance git du dépôt modèle, épinglée par le tag de sa version.
-aria-coeur = { git = "https://github.com/ZedjeK/Aria-Modele", tag = "v2.8.0", features = ["fenetre", "moteur", "telechargement", "fichiers"] }
+aria-coeur = { git = "https://github.com/ZedjeK/Aria-Modele", tag = "v2.10.0", features = ["fenetre", "moteur", "telechargement", "fichiers"] }
 # La clé tirée à chaque chargement de modèle.
 getrandom = "0.3.4"
 serde = { version = "1.0.229", features = ["derive"] }
