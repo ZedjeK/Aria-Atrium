@@ -5,6 +5,23 @@ sont dans `docs/releases/`.
 
 ## Non publié
 
+## 1.0.0-essai.5
+
+Cinquième version d'essai : le socle 2.10.0.
+
+### Ajouté
+
+- « Vérifier maintenant », dans les Paramètres, cherche une nouvelle version quand tu le demandes.
+
+### Modifié
+
+- Socle 2.10.0.
+
+### Corrigé
+
+- Une page s'ouvre toujours en haut, même quand la précédente avait défilé.
+- Une recherche de mise à jour qui échoue au lancement se note au Journal avec sa cause.
+
 ## 1.0.0-essai.4
 
 Quatrième version d'essai : un défaut des connecteurs trouvé en jouant la recette de l'essai.3.
