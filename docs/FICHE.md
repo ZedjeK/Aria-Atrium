@@ -9,7 +9,7 @@ Ce que cette appli a de propre. À relire avant toute modification, et à tenir 
 | Symbole de la cartouche | Un carrefour : un centre relié à quatre points (`docs/symbole.svg`) |
 | Fond animé | Des caps : une aiguille et son arc de cercle apparaissent, pivotent vers un cap, puis s'effacent. Au hasard : place, rayon, cap, couleur (cyan, bleu, orange). De 3 à 6 par défaut, vitesse normale. |
 | Stack | Rust, Tauri 2, Svelte 5 (TypeScript) |
-| Socle | `v2.6.0` |
+| Socle | `v2.10.0` |
 | Modules en option | `moteur`, `telechargement`, `carte-graphique`, `fichiers`. Avec l'agent : `notifications`, `droits` ou son successeur (voir les écarts) |
 | Moteurs et modèles | llama.cpp officiel et fork de PrismML (formats PQ2_0 et PTQ1_0), mis à jour au lancement (voir « Mise à jour des moteurs »). Modèles GGUF |
 | Droits administrateur | Non en 1.0. Ensuite, sur un plan validé (voir les écarts) |
