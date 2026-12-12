@@ -7,6 +7,7 @@ use std::io::Read;
 
 use aria_coeur::donnees::Dossier;
 use aria_coeur::http::ureq::Agent;
+use aria_coeur::journal;
 use aria_coeur::secrets::Coffre;
 use serde::{Deserialize, Serialize};
 
@@ -198,6 +199,15 @@ pub fn adresse_directe(adresse: &str, jeton: &str) -> Result<Direct, Refus> {
     Err(Refus::Autre("trop de redirections".to_owned()))
 }
 
+/// Note au journal un échec face à Hugging Face, et rend le résultat tel quel. Ni les mots cherchés ni le jeton
+/// n'entrent dans `quoi`.
+///
+/// # Errors
+/// Celle de `resultat`, inchangée.
+pub fn noter_echec<T>(dossier: &Dossier, quoi: &str, resultat: Result<T, String>) -> Result<T, String> {
+    resultat.inspect_err(|e| journal::consigner(dossier, "modele", &format!("{quoi} : {e}")))
+}
+
 /// Ouvre une page de Hugging Face dans le navigateur de l'utilisateur.
 pub fn ouvrir_page(adresse: &str) -> Result<(), String> {
     if !adresse
@@ -212,6 +222,20 @@ pub fn ouvrir_page(adresse: &str) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn un_echec_est_note_au_journal_et_pas_une_reussite() {
+        let temp = tempfile::tempdir().unwrap();
+        let dossier = Dossier::a(temp.path());
+        assert_eq!(noter_echec(&dossier, "recherche ratée", Ok(1)), Ok(1));
+        assert!(journal::lire(&dossier).is_empty());
+
+        let rate: Result<(), String> = Err("Hugging Face injoignable".to_owned());
+        assert_eq!(noter_echec(&dossier, "recherche ratée", rate.clone()), rate);
+        let lignes = journal::lire(&dossier);
+        assert_eq!(lignes.len(), 1);
+        assert_eq!(lignes[0].bilan, "recherche ratée : Hugging Face injoignable");
+    }
 
     #[test]
     fn le_jeton_ne_suit_que_les_redirections_de_hugging_face() {
