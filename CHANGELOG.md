@@ -5,6 +5,15 @@ sont dans `docs/releases/`.
 
 ## Non publié
 
+## 1.0.0-essai.6
+
+Sixième version d'essai : le socle 2.11.0.
+
+### Modifié
+
+- Socle 2.11.0 : le correcteur orthographique et SmartScreen du composant d'affichage sont coupés, pour qu'il parle moins
+  à Microsoft. Les champs de texte ne soulignent plus les fautes.
+
 ### Corrigé
 
 - Un échec face à Hugging Face (recherche, fiche, accès, jeton) se note au Journal, plus seulement à l'écran.
