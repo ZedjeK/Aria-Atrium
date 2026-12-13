@@ -544,9 +544,11 @@ fn attendre(
             vider(&mut garde.1);
             return Err("chargement annulé".to_owned());
         }
-        if !matches!(a.enfant.try_wait(), Ok(None)) {
+        let fin = a.enfant.try_wait();
+        if !matches!(fin, Ok(None)) {
             garde.1 = None;
-            return Err(chargement::raison(&demande.journal));
+            let code = fin.ok().flatten().and_then(|statut| statut.code());
+            return Err(chargement::raison_d_arret(code, &demande.journal));
         }
         if repond {
             a.modele.pret = true;

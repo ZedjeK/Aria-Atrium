@@ -17,6 +17,9 @@ use crate::modeles::fiche;
 
 pub const PORT: u16 = 8701;
 
+/// `STATUS_DLL_NOT_FOUND` (`0xC0000135`) : Windows n'a pas trouvé une bibliothèque dont le programme a besoin.
+const BIBLIOTHEQUE_ABSENTE: i32 = -1_073_741_515;
+
 /// Ce qu'il faut pour lancer un modèle.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Demande {
@@ -168,8 +171,19 @@ pub fn pret() -> bool {
         .is_ok_and(|r| r.status().as_u16() == 200)
 }
 
+/// Pourquoi le moteur s'est arrêté pendant le chargement, d'après son code de sortie et ce qu'il a écrit.
+pub fn raison_d_arret(code: Option<i32>, journal: &Path) -> String {
+    // Le moteur s'arrête alors avant d'écrire quoi que ce soit : seul son code de sortie le dit.
+    if code == Some(BIBLIOTHEQUE_ABSENTE) {
+        return "une bibliothèque manque au moteur, sans doute Visual C++ : installe-le depuis \
+                https://aka.ms/vs/17/release/vc_redist.x64.exe (Microsoft), puis recharge le modèle"
+            .to_owned();
+    }
+    raison(journal)
+}
+
 /// Les dernières lignes du moteur qui disent ce qui n'a pas marché.
-pub fn raison(journal: &Path) -> String {
+fn raison(journal: &Path) -> String {
     let mut octets = Vec::new();
     if let Ok(mut fichier) = File::open(journal) {
         // Une lecture coupée donne ce qui a pu être lu.
@@ -317,5 +331,21 @@ mod tests {
             "error: out of memory · failed to load model"
         );
         assert_eq!(extraire_raison(""), "le moteur n'a rien dit");
+    }
+
+    #[test]
+    fn une_bibliotheque_absente_dit_quoi_installer() {
+        let temp = tempfile::tempdir().unwrap();
+        let journal = temp.path().join("moteur.log");
+        fs::write(&journal, "").unwrap();
+        // 0xC0000135, STATUS_DLL_NOT_FOUND : le code vu sur un Windows sans Visual C++.
+        let dite = raison_d_arret(Some(-1_073_741_515), &journal);
+        assert!(dite.contains("Visual C++"), "{dite}");
+        assert!(
+            dite.contains("https://aka.ms/vs/17/release/vc_redist.x64.exe"),
+            "{dite}"
+        );
+        assert_eq!(raison_d_arret(Some(1), &journal), "le moteur n'a rien dit");
+        assert_eq!(raison_d_arret(None, &journal), "le moteur n'a rien dit");
     }
 }

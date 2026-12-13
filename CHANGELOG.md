@@ -8,6 +8,8 @@ sont dans `docs/releases/`.
 ### Corrigé
 
 - Un échec face à Hugging Face (recherche, fiche, accès, jeton) se note au Journal, plus seulement à l'écran.
+- Sur un PC sans Visual C++, le chargement d'un modèle dit ce qui manque et où le prendre, au lieu de « le moteur n'a
+  rien dit ».
 
 ## 1.0.0-essai.5
 
