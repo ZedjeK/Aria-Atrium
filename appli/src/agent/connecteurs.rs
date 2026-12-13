@@ -96,7 +96,31 @@ pub fn charger(externes: &[OutilExterne], arguments: &str) -> Result<String, Str
     if outils.is_empty() {
         return Err(format!("pas de connecteur « {nom} » dans la liste"));
     }
-    Ok(format!("Connecteur chargé. Ses outils : {}.", outils.join(", ")))
+    let mut dit = format!("Connecteur chargé. Ses outils : {}.", outils.join(", "));
+    if let Some(mode) = mode_de(externes, &nom) {
+        dit.push_str("\n\n");
+        dit.push_str(mode);
+    }
+    Ok(dit)
+}
+
+/// Le mode d'emploi d'un connecteur, porté par chacun de ses outils.
+fn mode_de<'a>(externes: &'a [OutilExterne], nom: &str) -> Option<&'a str> {
+    externes
+        .iter()
+        .find(|o| o.connecteur == nom && !o.mode_d_emploi.is_empty())
+        .map(|o| o.mode_d_emploi.as_str())
+}
+
+/// Les modes d'emploi de tous les connecteurs, pour la consigne quand leurs outils sont donnés d'office.
+pub fn modes_d_emploi(externes: &[OutilExterne]) -> String {
+    let mut dite = String::new();
+    for nom in liste(externes).into_keys() {
+        if let Some(mode) = mode_de(externes, nom) {
+            dite.push_str(&format!("\n\nConnecteur {nom}. {mode}"));
+        }
+    }
+    dite
 }
 
 /// Les connecteurs déjà chargés dans la conversation : demandés, ou dont un outil a servi.
@@ -129,7 +153,30 @@ mod tests {
             schema: json!({ "type": "object" }),
             connecteur: connecteur.to_owned(),
             resume: String::new(),
+            mode_d_emploi: String::new(),
         }
+    }
+
+    #[test]
+    fn le_mode_d_emploi_arrive_avec_le_connecteur() {
+        let mut externes = vec![
+            outil("blender", "scene", "d"),
+            outil("blender", "capture", "d"),
+            outil("github", "issues", "d"),
+        ];
+        for o in externes.iter_mut().filter(|o| o.connecteur == "blender") {
+            o.mode_d_emploi = "Cadre avec jump_to_view3d_object_by_name.".to_owned();
+        }
+        let charge = charger(&externes, r#"{"nom":"blender"}"#).unwrap();
+        assert!(charge.ends_with("\n\nCadre avec jump_to_view3d_object_by_name."));
+        assert_eq!(
+            charger(&externes, r#"{"nom":"github"}"#).unwrap(),
+            "Connecteur chargé. Ses outils : mcp__github__issues."
+        );
+        assert_eq!(
+            modes_d_emploi(&externes),
+            "\n\nConnecteur blender. Cadre avec jump_to_view3d_object_by_name."
+        );
     }
 
     fn appel(nom: &str, arguments: &str) -> Message {

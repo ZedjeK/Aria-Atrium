@@ -5,6 +5,13 @@ sont dans `docs/releases/`.
 
 ## Non publié
 
+### Modifié
+
+- Quand le modèle charge un connecteur, il lit aussi son mode d'emploi : celui que donne le serveur, et pour Blender
+  des conseils d'Atrium (cadrer une vue, chercher dans la documentation avant de deviner, ne pas laisser d'objets à
+  moitié construits).
+- Le modèle voit les rendus de Blender (aperçu de la vue, vignette), plus seulement le chemin du fichier.
+
 ### Corrigé
 
 - Une vérification des moteurs qui échoue (sans réseau, par exemple) se note au Journal, plus seulement à l'écran.

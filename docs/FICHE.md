@@ -250,6 +250,10 @@ modèle. Les serveurs distants ne sont pas encore pris en charge.
     et un environnement Python à part avec des bibliothèques à empreintes (`mcp/blender/bibliotheques.txt`, paquets
     prêts seulement). Demande Git, Python 3.10 à 3.13 et le module « MCP » dans Blender 5.1 ou plus. Les outils qui
     lancent un autre Blender sont éteints. `execute_blender_code` exécute tout Python : il reste sur « Demander ».
+    Le serveur écrit ses rendus dans `blender_mcp\` du dossier temporaire de Blender et n'en renvoie que le chemin :
+    Atrium lit l'image et la montre au modèle, seulement s'il s'agit d'un PNG ou d'un JPEG rangé directement dans un
+    dossier `blender_mcp` sous `%TEMP%` (liens résolus), dans la limite de taille des images. Un dossier temporaire
+    réglé ailleurs dans les préférences de Blender laisse le rendu non montré.
   - **Unity** (officiel) : Atrium ne télécharge rien. Il lance l'outil `unity` que Unity Hub 4 installe (ou `winget
     install Unity.CLI`), cherché dans `%LOCALAPPDATA%`, avec `mcp --tools <sélection>` : il parle à l'éditeur ouvert,
     sur `127.0.0.1`, par le paquet Pipeline du projet. Sur 199 outils (environ 34 000 jetons), 52 sont offerts (environ
@@ -262,10 +266,15 @@ modèle. Les serveurs distants ne sont pas encore pris en charge.
   conversation et montrées à un modèle qui voit, dans un message à part.
 - **À la demande** : au-delà de 8 000 caractères de descriptions, le modèle ne reçoit que la liste des connecteurs et
   charge celui qu'il lui faut avec `charger_connecteur`. Le serveur GitHub entier en pèse environ 50 000.
+- Le mode d'emploi qu'un serveur donne en se présentant (`instructions`, 8 000 caractères au plus, caractères de
+  contrôle retirés) part au modèle avec ses outils : au chargement du connecteur, ou dans la consigne quand tous les
+  outils sont donnés d'office. Il est présenté comme des conseils d'usage, jamais comme des ordres. Un connecteur du
+  catalogue y ajoute les conseils d'Atrium, s'il en a.
 - La liste est dans `extensions.json` ; les variables (`env`, les jetons) sont chiffrées par DPAPI dans `secrets\`. Les
   arguments restent en clair.
 - Protocole : la version 2026-07-28 (sonde `server/discover`), sinon la poignée de main `initialize` des serveurs
-  d'avant. Seuls les outils sont lus ; un outil qui demande une saisie en cours de route est refusé.
+  d'avant. Seuls les outils et le mode d'emploi sont lus ; un outil qui demande une saisie en cours de route est
+  refusé.
 - Par outil : « Demander » (d'office, avec « Toujours ici »), « Toujours », ou « Éteint ». Le modèle les voit sous
   `mcp__<serveur>__<outil>` ; les agents n'y ont pas accès. Un résultat est une donnée, coupée à 20 000 caractères.
 - Démarré au premier besoin, gardé tant que l'appli vit, rattaché à son job Windows. Délais : 90 s au démarrage,

@@ -52,6 +52,12 @@ pub fn image_recue(texte: &str) -> Option<Vec<u8>> {
     type_image(&octets).map(|_| octets)
 }
 
+/// Une image qu'un outil a écrite sur le disque : lue dans la limite de taille, et gardée seulement si c'en est une.
+pub fn image_du_disque(chemin: &Path) -> Option<Vec<u8>> {
+    let octets = lire_borne(chemin, IMAGE_MAX).ok()?;
+    (octets.len() as u64 <= IMAGE_MAX && type_image(&octets).is_some()).then_some(octets)
+}
+
 fn debase64(texte: &str) -> Option<Vec<u8>> {
     let mut octets = Vec::with_capacity(texte.len() / 4 * 3);
     let (mut tampon, mut bits) = (0u32, 0u32);

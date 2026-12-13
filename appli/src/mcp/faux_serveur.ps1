@@ -21,10 +21,10 @@ while ($null -ne ($ligne = [Console]::In.ReadLine())) {
     $moderneRecu = $null -ne $m.params._meta.'io.modelcontextprotocol/protocolVersion'
     switch ($m.method) {
         'server/discover' {
-            if ($Moderne -and $moderneRecu) { $reponse.result = @{ resultType = 'complete'; supportedVersions = @('2026-07-28'); capabilities = @{ tools = @{} } } }
+            if ($Moderne -and $moderneRecu) { $reponse.result = @{ resultType = 'complete'; supportedVersions = @('2026-07-28'); capabilities = @{ tools = @{} }; instructions = ("Additionne" + [char]7 + " bien.`n") } }
             else { $reponse.error = @{ code = -32601; message = 'Method not found' } }
         }
-        'initialize' { $reponse.result = @{ protocolVersion = '2025-11-25'; capabilities = @{ tools = @{} }; serverInfo = @{ name = 'faux'; version = '1' } } }
+        'initialize' { $reponse.result = @{ protocolVersion = '2025-11-25'; capabilities = @{ tools = @{} }; serverInfo = @{ name = 'faux'; version = '1' }; instructions = ("Additionne" + [char]7 + " bien.`n") } }
         'tools/list' {
             if (-not $Moderne) {
                 if (-not $pret) { $reponse.error = @{ code = -32600; message = 'pas initialise' }; break }

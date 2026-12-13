@@ -1,6 +1,7 @@
-//! Parler à un serveur MCP local : un message JSON-RPC par ligne, sur son entrée et sa sortie. Les outils seulement.
-//! Un serveur récent (spécification 2026-07-28) répond à `server/discover` ; un plus ancien reçoit la poignée de main
-//! `initialize`. Tout ce qui vient du serveur est une donnée.
+//! Parler à un serveur MCP local : un message JSON-RPC par ligne, sur son entrée et sa sortie. Les outils seulement,
+//! avec le mode d'emploi que le serveur donne en se présentant. Un serveur récent (spécification 2026-07-28) répond à
+//! `server/discover` ; un plus ancien reçoit la poignée de main `initialize`. Tout ce qui vient du serveur est une
+//! donnée.
 
 use std::io::{BufRead, BufReader, Read, Write};
 use std::process::{Child, ChildStdin, Command, Stdio};
@@ -26,6 +27,8 @@ const OUTILS_MAX: usize = 200;
 const IMAGES_MAX: usize = 2;
 /// Ce qu'un résultat d'outil peut prendre dans le contexte.
 const RESULTAT_MAX: usize = 20_000;
+/// Ce que le mode d'emploi d'un serveur peut prendre dans le contexte, en caractères.
+const INSTRUCTIONS_MAX: usize = 8_000;
 /// Le code d'une version de protocole refusée.
 const VERSION_REFUSEE: i64 = -32022;
 
@@ -76,6 +79,8 @@ pub struct Connexion {
     /// Le numéro de la sonde restée sans réponse : sa réponse peut encore venir d'un serveur lent à démarrer.
     sonde_perdue: Option<u64>,
     pub outils: Vec<Outil>,
+    /// Le mode d'emploi que le serveur a donné en se présentant (`instructions`), nettoyé ; vide s'il n'en donne pas.
+    pub instructions: String,
     /// Le serveur ne répondra plus : à rouvrir.
     pub morte: bool,
     /// Les images du dernier appel.
@@ -149,6 +154,7 @@ impl Connexion {
             sonde,
             sonde_perdue: None,
             outils: Vec::new(),
+            instructions: String::new(),
             morte: false,
             images: Vec::new(),
         };
@@ -166,6 +172,7 @@ impl Connexion {
                     .and_then(Value::as_array)
                     .is_some_and(|v| v.iter().any(|v| v == MODERNE));
                 if sait {
+                    self.instructions = instructions_de(&resultat);
                     Ok(())
                 } else {
                     Err("ce serveur ne parle aucune version du protocole qu'Atrium connaît".to_owned())
@@ -184,9 +191,11 @@ impl Connexion {
                 match self.demander("initialize", salut, DEMARRAGE, &|| false) {
                     Err(Echec::Recent) => Ok(()),
                     Err(autre) => Err(autre.dit()),
-                    Ok(_) => self
-                        .envoyer(&json!({ "jsonrpc": "2.0", "method": "notifications/initialized" }))
-                        .map_err(|e| e.dit()),
+                    Ok(resultat) => {
+                        self.instructions = instructions_de(&resultat);
+                        self.envoyer(&json!({ "jsonrpc": "2.0", "method": "notifications/initialized" }))
+                            .map_err(|e| e.dit())
+                    }
                 }
             }
         }
@@ -362,6 +371,24 @@ impl Connexion {
     }
 }
 
+/// Le mode d'emploi d'un serveur : sans caractère de contrôle autre que la fin de ligne et la tabulation, et coupé
+/// s'il est trop long.
+fn instructions_de(resultat: &Value) -> String {
+    let texte = resultat
+        .get("instructions")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    let mut propre: String = texte
+        .chars()
+        .filter(|c| !c.is_control() || matches!(c, '\n' | '\t'))
+        .take(INSTRUCTIONS_MAX)
+        .collect();
+    if texte.chars().nth(INSTRUCTIONS_MAX).is_some() {
+        propre.push_str("\n[mode d'emploi coupé : trop long]");
+    }
+    propre.trim().to_owned()
+}
+
 /// Les images d'un résultat, décodées. Ce qui n'est pas vraiment une image, ou trop gros, est laissé.
 fn images_de(resultat: &Value) -> Vec<Vec<u8>> {
     resultat
@@ -408,4 +435,19 @@ fn en_texte(resultat: &Value) -> String {
         texte.push_str("\n[résultat coupé : trop long]");
     }
     texte
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn un_mode_d_emploi_trop_long_est_coupe_et_le_dit() {
+        let long = json!({ "instructions": "é".repeat(INSTRUCTIONS_MAX + 10) });
+        let coupe = instructions_de(&long);
+        assert!(coupe.starts_with(&"é".repeat(INSTRUCTIONS_MAX)));
+        assert!(coupe.ends_with("[mode d'emploi coupé : trop long]"));
+        assert_eq!(instructions_de(&json!({})), "");
+        assert_eq!(instructions_de(&json!({ "instructions": 3 })), "");
+    }
 }
