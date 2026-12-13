@@ -171,6 +171,7 @@ pub fn verifier_moteurs(etat: State<'_, Etat>) -> Result<EtatMoteurs, String> {
             Err(e) => erreurs.push(e),
         }
     }
+    moteurs::noter_echecs(&etat.dossier, &erreurs);
     etat_des_moteurs(&etat.dossier, erreurs)
 }
 

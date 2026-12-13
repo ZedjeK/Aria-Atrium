@@ -5,6 +5,10 @@ sont dans `docs/releases/`.
 
 ## Non publié
 
+### Corrigé
+
+- Une vérification des moteurs qui échoue (sans réseau, par exemple) se note au Journal, plus seulement à l'écran.
+
 ## 1.0.0-essai.6
 
 Sixième version d'essai : le socle 2.11.0.
