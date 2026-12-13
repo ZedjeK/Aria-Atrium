@@ -50,6 +50,8 @@ pub struct OutilExterne {
     pub connecteur: String,
     /// Ce qu'elle sait faire, pour la charger au bon moment ; vide pour une extension ajoutée à la main.
     pub resume: String,
+    /// Son mode d'emploi (`mcp::mode_d_emploi`), lu par le modèle quand il la charge ; vide si elle n'en a pas.
+    pub mode_d_emploi: String,
 }
 
 const EXTENSIONS: &str = " Les outils dont le nom commence par mcp__ viennent de serveurs que l'utilisateur a branchés. \
@@ -787,6 +789,9 @@ pub fn derouler<M: Monde + Send>(
         }
         if differes {
             dite.push_str(&connecteurs::annonce(&externes));
+        } else if droits.extensions {
+            // Tous les outils sont donnés d'office : leurs modes d'emploi aussi.
+            dite.push_str(&connecteurs::modes_d_emploi(&externes));
         }
         if !agents.is_empty() {
             dite.push_str(EQUIPE);
@@ -1009,6 +1014,7 @@ mod tests {
                     schema: serde_json::json!({ "type": "object" }),
                     connecteur: "meteo".into(),
                     resume: String::new(),
+                    mode_d_emploi: String::new(),
                 })
                 .into_iter()
                 .collect()

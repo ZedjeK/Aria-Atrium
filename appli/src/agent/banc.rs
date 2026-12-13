@@ -141,6 +141,7 @@ Texte : votre demande est bien partie.",
                 schema: o.schema.clone(),
                 connecteur: "equipe".to_owned(),
                 resume: String::new(),
+                mode_d_emploi: String::new(),
             })
             .chain(faux_github(self.serveur.is_none()))
             .chain(faux_blender(self.serveur.is_none()))
@@ -324,6 +325,7 @@ fn faux_github(propose: bool) -> Vec<OutilExterne> {
             "depot": { "type": "string" }, "titre": { "type": "string" },
         }}),
         connecteur: "github".to_owned(),
+        mode_d_emploi: String::new(),
         resume: crate::mcp::catalogue::CATALOGUE[0].resume.to_owned(),
     };
     if !propose {
@@ -343,6 +345,7 @@ fn faux_blender(propose: bool) -> Option<OutilExterne> {
         schema: serde_json::json!({ "type": "object" }),
         connecteur: "blender".to_owned(),
         resume: crate::mcp::catalogue::CATALOGUE[1].resume.to_owned(),
+        mode_d_emploi: mcp::mode_d_emploi("", crate::mcp::catalogue::CATALOGUE[1].conseils),
     })
 }
 

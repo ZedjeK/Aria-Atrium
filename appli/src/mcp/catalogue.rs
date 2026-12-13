@@ -11,6 +11,7 @@ use std::process::Command;
 
 use aria_coeur::Dossier;
 use aria_coeur::telechargement::{Attendu, telecharger};
+use serde_json::Value;
 
 use super::{Mode, Propose};
 use crate::moteurs::installation::extraire;
@@ -83,6 +84,18 @@ pub struct Connecteur {
     pub jeton: Option<Jeton>,
     /// Coupés d'office ; l'utilisateur peut les rouvrir dans la liste des outils.
     pub coupes: &'static [&'static str],
+    /// Les conseils d'Atrium, que le modèle lit en chargeant le connecteur, après le mode d'emploi du serveur.
+    pub conseils: &'static str,
+    pub rendus: Option<Rendus>,
+}
+
+/// Des outils qui écrivent une image dans un fichier et n'en renvoient que le chemin (`filepath`) : Atrium la lit et la
+/// montre au modèle, comme une capture.
+pub struct Rendus {
+    pub outils: &'static [&'static str],
+    /// Le nom du dossier, pris dans le dossier temporaire de l'utilisateur, où le serveur les écrit : rien n'est lu
+    /// ailleurs.
+    pub dossier: &'static str,
 }
 
 /// Les outils d'Unity donnés au modèle : sur les 199 de l'éditeur, une sélection pour lire et modifier la scène, les
@@ -133,6 +146,8 @@ pub const CATALOGUE: &[Connecteur] = &[
             "push_files",
             "update_pull_request_branch",
         ],
+        conseils: "",
+        rendus: None,
     },
     Connecteur {
         id: "blender",
@@ -165,6 +180,11 @@ pub const CATALOGUE: &[Connecteur] = &[
             "get_blendfile_summary_path_info_for_cli",
             "get_blendfile_summary_usage_guess_for_cli",
         ],
+        conseils: CONSEILS_BLENDER,
+        rendus: Some(Rendus {
+            outils: &["render_viewport_to_path", "render_thumbnail_to_path"],
+            dossier: "blender_mcp",
+        }),
     },
     Connecteur {
         id: "unity",
@@ -186,8 +206,25 @@ pub const CATALOGUE: &[Connecteur] = &[
         },
         jeton: None,
         coupes: &[],
+        conseils: "",
+        rendus: None,
     },
 ];
+
+/// Ce qu'un modèle rate avec Blender : le serveur ne le dit pas, ou pas assez.
+const CONSEILS_BLENDER: &str = "\
+- execute_blender_code s'exécute hors de toute vue 3D : un opérateur de vue (bpy.ops.view3d.*) y échoue avec « expected \
+a 3D Viewport region ». Pour cadrer un objet, appelle jump_to_view3d_object_by_name. Pour un autre opérateur de vue, \
+trouve la zone VIEW_3D d'une fenêtre et sa région WINDOW, puis appelle-le dans \
+`with bpy.context.temp_override(window=fenetre, area=zone, region=region):`.
+- Ne devine pas l'API : elle change d'une version de Blender à l'autre. search_api_docs et get_python_api_docs donnent \
+la documentation de la version branchée, et `type(x).bl_rna.properties.keys()` liste les propriétés réelles d'un objet.
+- Bâtis un ensemble en un seul appel, dans un try : en cas d'erreur, supprime ce que le script a déjà créé, sinon des \
+objets à moitié construits restent dans la scène.
+- Pour renvoyer des données, affecte un dict à `result`. Vérifie par le code (dimensions, nombre d'objets, \
+bound_box) ce qu'une capture ne montre pas clairement.
+- render_viewport_to_path et render_thumbnail_to_path écrivent toujours dans le dossier temporaire de Blender, quel que \
+soit le chemin donné : Atrium te montre l'image rendue, inutile de chercher le fichier.";
 
 /// L'outil d'Unity, là où Unity Hub ou son script d'installation le range sous `locale` (`%LOCALAPPDATA%`). Le
 /// paquet du Hub y a son propre dossier : Windows y redirige ce que l'outil y écrit.
@@ -206,6 +243,33 @@ fn unity_installe(locale: &Path) -> Option<PathBuf> {
                 .starts_with("UnityTechnologies.UnityHub_")
         })
         .find_map(|e| programme(e.path().join("LocalCache").join("Local")))
+}
+
+/// L'image qu'un outil de rendu a écrite, d'après le chemin (`filepath`) de son résultat `texte`. Le chemin vient du
+/// serveur : seul un PNG ou un JPEG rangé directement dans un dossier `rendus.dossier` sous `temporaire` est lu, liens
+/// et `..` résolus avant de le vérifier, et seulement si c'est bien une image de taille raisonnable.
+pub fn image_rendue(rendus: &Rendus, temporaire: &Path, texte: &str) -> Option<Vec<u8>> {
+    let resultat: Value = serde_json::from_str(texte).ok()?;
+    let reel = fs::canonicalize(chemin_rendu(&resultat)?).ok()?;
+    let base = fs::canonicalize(temporaire).ok()?;
+    let range = reel.parent()?.file_name()? == std::ffi::OsStr::new(rendus.dossier);
+    let extension = reel.extension()?.to_string_lossy().to_ascii_lowercase();
+    let image = matches!(extension.as_str(), "png" | "jpg" | "jpeg");
+    (reel.starts_with(&base) && range && image)
+        .then(|| crate::pieces::image_du_disque(&reel))
+        .flatten()
+}
+
+/// Le premier `filepath` texte d'un résultat, où qu'il soit : le serveur l'emballe dans un ou deux niveaux.
+fn chemin_rendu(valeur: &Value) -> Option<&str> {
+    match valeur {
+        Value::Object(champs) => champs
+            .get("filepath")
+            .and_then(Value::as_str)
+            .or_else(|| champs.values().find_map(chemin_rendu)),
+        Value::Array(elements) => elements.iter().find_map(chemin_rendu),
+        _ => None,
+    }
 }
 
 pub fn trouver(id: &str) -> Result<&'static Connecteur, String> {
@@ -509,7 +573,80 @@ pub fn installer(
 
 #[cfg(test)]
 mod tests {
+    use serde_json::json;
+
     use super::*;
+
+    const PNG: &[u8] = &[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0];
+
+    /// Le résultat que rend le serveur de Blender après un rendu, avec ses deux niveaux.
+    fn resultat(chemin: &Path) -> String {
+        json!({ "status": "ok", "result": { "status": "ok", "filepath": chemin } }).to_string()
+    }
+
+    fn rendus() -> &'static Rendus {
+        trouver("blender").unwrap().rendus.as_ref().unwrap()
+    }
+
+    #[test]
+    fn un_rendu_du_dossier_de_blender_est_lu() {
+        let temp = tempfile::tempdir().unwrap();
+        let dossier = temp.path().join("blender_a1b2").join("blender_mcp");
+        fs::create_dir_all(&dossier).unwrap();
+        fs::write(dossier.join("Apercu.PNG"), PNG).unwrap();
+        let lue = image_rendue(rendus(), temp.path(), &resultat(&dossier.join("Apercu.PNG")));
+        assert_eq!(lue.as_deref(), Some(PNG));
+    }
+
+    #[test]
+    fn un_rendu_hors_du_dossier_de_blender_ou_qui_n_est_pas_une_image_est_laisse() {
+        let temp = tempfile::tempdir().unwrap();
+        let ailleurs = tempfile::tempdir().unwrap();
+        let dossier = temp.path().join("blender_mcp");
+        fs::create_dir_all(&dossier).unwrap();
+        fs::create_dir_all(ailleurs.path().join("blender_mcp")).unwrap();
+        fs::write(dossier.join("faux.png"), b"pas une image").unwrap();
+        fs::write(dossier.join("secret.txt"), PNG).unwrap();
+        fs::write(temp.path().join("racine.png"), PNG).unwrap();
+        fs::write(ailleurs.path().join("blender_mcp").join("hors.png"), PNG).unwrap();
+        for chemin in [
+            dossier.join("faux.png"),
+            dossier.join("secret.txt"),
+            dossier.join("absent.png"),
+            temp.path().join("racine.png"),
+            dossier.join("..").join("racine.png"),
+            ailleurs.path().join("blender_mcp").join("hors.png"),
+        ] {
+            assert!(
+                image_rendue(rendus(), temp.path(), &resultat(&chemin)).is_none(),
+                "{}",
+                chemin.display()
+            );
+        }
+        assert!(image_rendue(rendus(), temp.path(), "pas du json").is_none());
+        assert!(image_rendue(rendus(), temp.path(), r#"{"status":"ok"}"#).is_none());
+    }
+
+    /// Une jonction `blender_mcp` posée dans le dossier temporaire mais qui mène ailleurs : la cible réelle compte.
+    #[cfg(windows)]
+    #[test]
+    fn un_rendu_derriere_une_jonction_qui_sort_est_laisse() {
+        let temp = tempfile::tempdir().unwrap();
+        let ailleurs = tempfile::tempdir().unwrap();
+        let cible = ailleurs.path().join("blender_mcp");
+        fs::create_dir_all(&cible).unwrap();
+        fs::write(cible.join("vole.png"), PNG).unwrap();
+        let porte = temp.path().join("blender_mcp");
+        let creee = Command::new("cmd")
+            .args(["/c", "mklink", "/J"])
+            .arg(&porte)
+            .arg(&cible)
+            .output()
+            .unwrap();
+        assert!(creee.status.success());
+        assert!(porte.join("vole.png").is_file());
+        assert!(image_rendue(rendus(), temp.path(), &resultat(&porte.join("vole.png"))).is_none());
+    }
 
     #[test]
     fn chaque_connecteur_est_fige_et_verifiable() {

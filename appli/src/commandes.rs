@@ -780,6 +780,9 @@ struct Extension {
     nom: String,
     serveur: String,
     resume: String,
+    mode_d_emploi: String,
+    /// Ses outils qui rendent une image dans un fichier, s'il vient du catalogue.
+    rendus: Option<&'static mcp::catalogue::Rendus>,
     outil: mcp::connexion::Outil,
     mode: mcp::Mode,
 }
@@ -802,11 +805,13 @@ fn extensions_actives(dossier: &Dossier) -> Vec<Extension> {
                 continue;
             }
         };
-        let proposes = connexion
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .outils
-            .clone();
+        let (proposes, instructions) = {
+            let connexion = connexion.lock().unwrap_or_else(PoisonError::into_inner);
+            (connexion.outils.clone(), connexion.instructions.clone())
+        };
+        let du_catalogue = mcp::du_catalogue(dossier, nom, serveur);
+        let mode_d_emploi = mcp::mode_d_emploi(&instructions, du_catalogue.map_or("", |c| c.conseils));
+        let rendus = du_catalogue.and_then(|c| c.rendus.as_ref());
         for outil in proposes {
             let mode = serveur.modes.get(&outil.nom).copied().unwrap_or_default();
             let au_modele = mcp::nom_modele(nom, &outil.nom);
@@ -815,6 +820,8 @@ fn extensions_actives(dossier: &Dossier) -> Vec<Extension> {
                     nom: au_modele,
                     serveur: nom.clone(),
                     resume: serveur.description.clone(),
+                    mode_d_emploi: mode_d_emploi.clone(),
+                    rendus,
                     outil,
                     mode,
                 });
@@ -1240,6 +1247,7 @@ impl Monde for Reel<'_> {
                 schema: e.outil.schema.clone(),
                 connecteur: e.serveur.clone(),
                 resume: e.resume.clone(),
+                mode_d_emploi: e.mode_d_emploi.clone(),
             })
             .collect()
     }
@@ -1275,6 +1283,13 @@ impl Monde for Reel<'_> {
             images = std::mem::take(&mut connexion.images);
             resultat
         });
+        // Un rendu n'arrive que par son chemin : l'image est lue sur le disque, comme si l'outil l'avait renvoyée.
+        if let (Ok(texte), Some(rendus)) = (&resultat, extension.rendus)
+            && images.is_empty()
+            && rendus.outils.contains(&extension.outil.nom.as_str())
+        {
+            images.extend(mcp::catalogue::image_rendue(rendus, &std::env::temp_dir(), texte));
+        }
         let resultat = resultat.map(|texte| self.montrer_images(&extension.nom, &images, texte));
         let bilan = format!("{} : {} appelé", extension.serveur, extension.outil.nom);
         journal::consigner(self.dossier, "extension", &bilan);
