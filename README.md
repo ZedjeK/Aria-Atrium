@@ -187,8 +187,7 @@ Pour signaler une faille : voir [SECURITY.md](SECURITY.md).
 Ce que l'appli ne fait pas.
 
 Moteurs : llama.cpp a besoin du runtime Visual C++ de Microsoft, que l'appli n'installe pas. Il est présent sur la plupart
-des PC. À partir de la version qui suivra la 1.0.0-essai.5, s'il manque, le chargement d'un modèle le dit et donne le
-lien.
+des PC ; s'il manque, le chargement d'un modèle le dit et donne le lien.
 
 Agent : une commande PowerShell acceptée n'est pas enfermée dans le dossier de travail et ne s'annule pas : lis-la
 avant. Elle tourne avec tes droits, cinq minutes au plus.
