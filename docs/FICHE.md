@@ -456,6 +456,10 @@ Conditions :
 
 Le contrat veut une source épinglée, et la décision 0009 propose les mises à jour de moteur. Atrium les installe au lancement, avec un accord donné une fois par un réglage. La source (les deux dépôts) est fixée dans l'exe, mais l'empreinte est celle que GitHub annonce : elle prouve que le téléchargement est intact, pas que la release est saine. Le README le dit dans « Limites à connaître ».
 
+### Le moteur a besoin de Visual C++
+
+Le contrat veut une appli qui ne demande rien à installer. Son exe tient la règle, mais les moteurs llama.cpp qu'elle télécharge ont besoin du runtime Visual C++, présent sur la plupart des PC et absent d'un Windows neuf. Quand il manque, l'appli le dit et donne le lien de Microsoft ; elle n'installe rien.
+
 ### Modèles hors du dossier commun
 
 La décision 0009 range les modèles dans `%USERPROFILE%\.Aria`. Atrium lit aussi, sans y écrire, les dossiers que l'utilisateur ajoute (dont celui de LM Studio) et l'ancien dossier `models\` de la 0.27, dans `%USERPROFILE%\.Aria-Pilote`, tant qu'il n'a pas accepté le déplacement.
