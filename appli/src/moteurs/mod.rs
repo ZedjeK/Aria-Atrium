@@ -13,6 +13,7 @@ use std::path::{Path, PathBuf};
 use aria_coeur::Dossier;
 use aria_coeur::commun::Commun;
 use aria_coeur::donnees::ecrire_entier;
+use aria_coeur::journal;
 use aria_coeur::mises_a_jour::{Version, ecrire_version, lire_version};
 use aria_coeur::moteurs::{self as socle, Issue, Plage};
 use aria_coeur::telechargement::telecharger;
@@ -185,6 +186,14 @@ pub fn etat(
     }
 }
 
+/// Note au journal ce qui a empêché de connaître la dernière version d'un moteur ; l'écran le dit aussi.
+pub fn noter_echecs(dossier: &Dossier, erreurs: &[String]) {
+    if !erreurs.is_empty() {
+        let bilan = format!("vérification des moteurs ratée : {}", erreurs.join(" · "));
+        journal::consigner(dossier, "moteur", &bilan);
+    }
+}
+
 /// Télécharge, vérifie, décompresse et essaie la version publiée, à côté des précédentes. `avancer` reçoit la part
 /// faite et ce qui se passe ; une annulation garde le fichier partiel pour la reprise.
 pub fn installer(
@@ -261,6 +270,28 @@ mod tests {
     fn situation(installees: &[Version], ecartees: &[Version], version: Option<Version>) -> Situation {
         let publication = version.map(publiee);
         etat(LLAMA, installees, ecartees, publication.as_ref()).situation
+    }
+
+    #[test]
+    fn une_verification_ratee_est_notee_au_journal_et_pas_une_reussie() {
+        let temp = tempfile::tempdir().unwrap();
+        let dossier = Dossier::a(temp.path());
+        noter_echecs(&dossier, &[]);
+        assert!(journal::lire(&dossier).is_empty());
+
+        noter_echecs(
+            &dossier,
+            &[
+                "GitHub injoignable".to_owned(),
+                "fork PrismML non vérifié".to_owned(),
+            ],
+        );
+        let lignes = journal::lire(&dossier);
+        assert_eq!(lignes.len(), 1);
+        assert_eq!(
+            lignes[0].bilan,
+            "vérification des moteurs ratée : GitHub injoignable · fork PrismML non vérifié"
+        );
     }
 
     #[test]
