@@ -11,6 +11,9 @@
   import Markdown from './Markdown.svelte';
   import Vignette from './Vignette.svelte';
 
+  /** `reprendre` rend la main à la saisie quand le geste retire le bouton qui avait le focus. */
+  let { reprendre }: { reprendre: () => void } = $props();
+
   let zone = $state<HTMLDivElement | null>(null);
   let enBas = true;
   /** Le geste qui attend un second clic parce qu'il retire des messages. */
@@ -29,6 +32,10 @@
     void chat.id;
     arme = '';
   });
+
+  async function revenir(index: number) {
+    if (await rembobiner(index)) reprendre();
+  }
 
   function confirmer(geste: string, faire: () => void) {
     if (arme !== geste) {
@@ -80,7 +87,7 @@
             class="action"
             title="Revenir juste avant cette question"
             onblur={() => (arme = '')}
-            onclick={() => confirmer(`retour-${i}`, () => void rembobiner(i))}
+            onclick={() => confirmer(`retour-${i}`, () => void revenir(i))}
           >
             {arme === `retour-${i}` ? 'Confirmer ?' : 'Rembobiner'}
           </button>
