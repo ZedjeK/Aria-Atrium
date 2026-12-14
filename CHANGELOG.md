@@ -5,6 +5,10 @@ sont dans `docs/releases/`.
 
 ## Non publié
 
+## 1.0.0-essai.8
+
+Huitième version d'essai : les défauts trouvés par la recette de l'essai.7, et le Journal qui ne parle plus de toi.
+
 ### Corrigé
 
 - Le Journal, que le diagnostic exporté recopie, ne nomme plus les sites visités, les compétences, les extensions,
