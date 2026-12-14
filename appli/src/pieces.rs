@@ -219,6 +219,26 @@ pub fn adresse_image(dossier: &Dossier, conversation: u64, fichier: &str) -> Res
     }
 }
 
+/// Garde l'image rendue par un outil. Un modèle qui ne voit pas ne la reçoit pas : elle reste pour la personne.
+///
+/// # Errors
+///
+/// Les octets ne sont pas une image, ou le fichier ne s'écrit pas.
+pub fn garder_image_d_outil(
+    dossier: &Dossier,
+    conversation: u64,
+    nom: &str,
+    octets: &[u8],
+    voit: bool,
+    date: u64,
+) -> Result<Piece, String> {
+    let mut piece = garder_image(dossier, conversation, nom, octets, date)?;
+    if !voit {
+        piece.donnees = None;
+    }
+    Ok(piece)
+}
+
 /// Remplit ce qui part au modèle. `voit` : le modèle chargé comprend les images.
 pub fn charger(dossier: &Dossier, conversation: u64, fil: &mut [Message], voit: bool) {
     let base = dossier_des_pieces(dossier, conversation);
@@ -253,6 +273,18 @@ mod tests {
             pieces,
             coupee: false,
         }]
+    }
+
+    #[test]
+    fn l_image_d_un_outil_est_gardee_meme_sans_vision_mais_ne_part_pas() {
+        let temp = tempfile::tempdir().unwrap();
+        let dossier = Dossier::a(temp.path());
+        let png = image_recue("iVBORwEC").unwrap();
+        let piece = garder_image_d_outil(&dossier, 3, "capture", &png, false, 7).unwrap();
+        assert!(piece.donnees.is_none());
+        assert!(dossier_des_pieces(&dossier, 3).join(&piece.fichier).is_file());
+        let piece = garder_image_d_outil(&dossier, 3, "capture", &png, true, 8).unwrap();
+        assert!(piece.donnees.is_some_and(|d| d.starts_with("data:image/png")));
     }
 
     #[test]

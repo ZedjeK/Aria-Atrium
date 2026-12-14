@@ -194,7 +194,7 @@ pub trait Monde {
     fn creer_competence(&mut self, _nouvelle: &NouvelleCompetence) -> Option<Result<(), String>> {
         Some(Err("pas de compétences ici".to_owned()))
     }
-    /// Les images rendues par les outils depuis le dernier appel de cette méthode, pour un modèle qui voit.
+    /// Les images rendues par les outils depuis le dernier appel de cette méthode, à montrer dans le fil.
     fn images_recues(&mut self) -> Vec<Piece> {
         Vec::new()
     }

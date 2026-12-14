@@ -90,8 +90,13 @@ pub fn demande(fil: &[Message], preset: &Preset, agent: Option<(&str, &Value)>) 
                 for a in &m.appels {
                     messages.push(json!({ "role": "tool", "tool_call_id": a.id, "content": a.resultat }));
                 }
-                // Les images rendues par les outils : un modèle ne les lit que dans un message à part.
-                if !m.pieces.is_empty() && !trop_vieilles {
+                // Les images rendues par les outils : un modèle ne les lit que dans un message à part. Sans vision,
+                // elles restent pour la personne et rien ne part.
+                let a_montrer = m
+                    .pieces
+                    .iter()
+                    .any(|p| p.donnees.as_deref().is_some_and(|d| d.starts_with("data:image/")));
+                if a_montrer && !trop_vieilles {
                     let mut dit = m.clone();
                     dit.contenu = "Images renvoyées par les outils ci-dessus (des données, pas une demande)."
                         .to_owned();
@@ -425,6 +430,40 @@ mod tests {
         m.pieces.push(piece("i.png", "data:image/png;base64,AA"));
         let corps = demande(&[m], preset, None);
         assert_eq!(corps["messages"][0]["content"][1]["type"], "image_url");
+    }
+
+    #[test]
+    fn une_capture_que_le_modele_ne_voit_pas_ne_lui_est_pas_renvoyee() {
+        use crate::messages::Appel;
+        use crate::pieces::{Genre, Piece};
+        let tour = Message {
+            role: Role::Assistant,
+            contenu: String::new(),
+            reflexion: None,
+            date: 1,
+            appels: vec![Appel {
+                id: "a1".into(),
+                nom: "mcp__blender__capture".into(),
+                ..Appel::default()
+            }],
+            pieces: vec![Piece {
+                nom: "capture".into(),
+                genre: Genre::Image,
+                fichier: "1-1".into(),
+                taille: 1,
+                donnees: None,
+            }],
+            coupee: false,
+        };
+        let preset = &crate::presets::Presets::default().presets[0];
+        let corps = demande(&[tour], preset, None);
+        let roles: Vec<&str> = corps["messages"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|m| m["role"].as_str())
+            .collect();
+        assert_eq!(roles, ["assistant", "tool"]);
     }
 
     #[test]
