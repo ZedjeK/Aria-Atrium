@@ -71,7 +71,10 @@
     overflow-wrap: anywhere;
   }
 
+  /* Ancré en bas : la sortie suit sa fin, et reste où tu l'as remontée pour relire. */
   pre {
+    display: flex;
+    flex-direction: column-reverse;
     max-height: 30vh;
     margin: 0;
     overflow: auto;

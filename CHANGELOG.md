@@ -18,6 +18,7 @@ sont dans `docs/releases/`.
   priorité normale. Le réglage « Priorité du moteur » d'un modèle reste prioritaire.
 - Une vérification des moteurs qui échoue (sans réseau, par exemple) se note au Journal, plus seulement à l'écran.
 - En petite fenêtre, la zone de saisie se resserre : le fil de la conversation reste lisible.
+- L'onglet « Arrière-plan » suit la fin de la sortie, au lieu de rester sur les premières lignes.
 
 ## 1.0.0-essai.6
 
