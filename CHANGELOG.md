@@ -5,6 +5,10 @@ sont dans `docs/releases/`.
 
 ## Non publié
 
+## 1.0.0-essai.7
+
+Septième version d'essai : les retours de l'essai.6 et le socle 2.12.0.
+
 ### Ajouté
 
 - Dans la conversation : copier n'importe lequel de tes messages, modifier une question ancienne, redemander une
@@ -27,6 +31,8 @@ sont dans `docs/releases/`.
   agrandit.
 - En petite fenêtre, la zone de saisie se resserre : le fil de la conversation reste lisible.
 - L'onglet « Arrière-plan » suit la fin de la sortie, au lieu de rester sur les premières lignes.
+- Socle 2.12.0 : au clavier, le focus reste dans la fenêtre de dialogue ouverte ; un message long reste dans son
+  cadre ; refuser l'installation ne touche plus au journal.
 
 ## 1.0.0-essai.6
 
