@@ -19,6 +19,7 @@ sont dans `docs/releases/`.
 - Une vérification des moteurs qui échoue (sans réseau, par exemple) se note au Journal, plus seulement à l'écran.
 - Les images s'affichent dans la conversation : les captures faites par le modèle et les pièces jointes. Un clic les
   agrandit.
+- L'onglet « Arrière-plan » suit la fin de la sortie, au lieu de rester sur les premières lignes.
 
 ## 1.0.0-essai.6
 
