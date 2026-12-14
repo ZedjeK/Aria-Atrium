@@ -182,6 +182,19 @@ pub fn raison_d_arret(code: Option<i32>, journal: &Path) -> String {
     raison(journal)
 }
 
+/// Ce que le Journal dit d'un chargement raté. Une raison tirée du moteur cite ce qu'il a écrit, dont le fichier du
+/// modèle : seules les raisons écrites d'avance par l'appli y vont entières.
+pub fn echec_pour_le_journal(raison: &str) -> String {
+    let ecrite_d_avance = ["une bibliothèque manque au moteur", "le port ", "chargement "]
+        .iter()
+        .any(|debut| raison.starts_with(debut));
+    if ecrite_d_avance {
+        format!("chargement raté : {raison}")
+    } else {
+        "chargement raté : la raison est à l'écran et dans cache\\moteur.log".to_owned()
+    }
+}
+
 /// Les dernières lignes du moteur qui disent ce qui n'a pas marché.
 fn raison(journal: &Path) -> String {
     let mut octets = Vec::new();
@@ -347,5 +360,14 @@ mod tests {
         );
         assert_eq!(raison_d_arret(Some(1), &journal), "le moteur n'a rien dit");
         assert_eq!(raison_d_arret(None, &journal), "le moteur n'a rien dit");
+    }
+
+    #[test]
+    fn le_journal_ne_reprend_pas_ce_que_le_moteur_dit_du_modele() {
+        let dite = echec_pour_le_journal("error loading model: D:\\Modeles\\mon-modele.gguf");
+        assert!(!dite.contains("mon-modele"), "{dite}");
+        assert!(dite.contains("moteur.log"), "{dite}");
+        let port = "le port 8701 est déjà pris par un autre programme";
+        assert!(echec_pour_le_journal(port).ends_with(port));
     }
 }

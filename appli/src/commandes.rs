@@ -480,7 +480,7 @@ pub fn charger_modele(app: AppHandle, etat: State<'_, Etat>, chemin: String) -> 
     if !ignores.is_empty() {
         let bilan = format!(
             "réglages inconnus de ce moteur, non appliqués : {}",
-            ignores.join(", ")
+            ignores.len()
         );
         journal::consigner(&etat.dossier, "modele", &bilan);
     }
@@ -522,7 +522,11 @@ pub fn charger_modele(app: AppHandle, etat: State<'_, Etat>, chemin: String) -> 
         Ok(charge) => format!("modèle chargé avec {}", charge.moteur),
         Err(e) => format!("chargement raté : {e}"),
     };
-    journal::consigner(&etat.dossier, "modele", &bilan);
+    let pour_le_journal = match &resultat {
+        Ok(_) => bilan.clone(),
+        Err(e) => chargement::echec_pour_le_journal(e),
+    };
+    journal::consigner(&etat.dossier, "modele", &pour_le_journal);
     tache.finir(resultat.as_ref().map(|_| bilan.clone()).map_err(Clone::clone));
     resultat
 }
@@ -836,8 +840,13 @@ fn extensions_actives(dossier: &Dossier) -> Vec<Extension> {
     for (nom, serveur) in serveurs.iter().filter(|(_, s)| s.actif) {
         let connexion = match mcp::connexion(dossier, nom) {
             Ok(connexion) => connexion,
-            Err(e) => {
-                journal::consigner(dossier, "extension", &format!("{nom} indisponible : {e}"));
+            Err(_) => {
+                // Le nom et l'erreur viennent de sa configuration : essayer l'extension les redit à l'écran.
+                journal::consigner(
+                    dossier,
+                    "extension",
+                    "une extension n'a pas répondu : essaie-la dans « Réglages »",
+                );
                 continue;
             }
         };
@@ -937,7 +946,7 @@ impl Reel<'_> {
                 if !self.accord_site(&format!("Ouvrir {site} ?"), &site, adresse.to_string()) {
                     return Ok(None);
                 }
-                journal::consigner(self.dossier, "navigateur", &format!("page ouverte sur {site}"));
+                journal::consigner(self.dossier, "navigateur", "page ouverte, avec accord");
                 self.apres_le_geste(navigateur::ouvrir(&app, &adresse)?)
             }
             DemandeNav::Lire => self.apres_le_geste(navigateur::lire(&app)?),
@@ -962,7 +971,7 @@ impl Reel<'_> {
                     if !self.accord_engagement(&titre, cible.adresse.clone()) {
                         return Ok(None);
                     }
-                    journal::consigner(self.dossier, "navigateur", &format!("clic accepté sur {site}"));
+                    journal::consigner(self.dossier, "navigateur", "un clic qui engage, accepté");
                 }
                 self.apres_le_geste(navigateur::cliquer(&app, &cible)?)
             }
@@ -1250,7 +1259,7 @@ impl Monde for Reel<'_> {
             journal::consigner(
                 self.dossier,
                 "competence",
-                &format!("/{nom} rédigée par le modèle et acceptée"),
+                "une compétence rédigée par le modèle et acceptée",
             );
         }
         Some(garde)
@@ -1333,8 +1342,7 @@ impl Monde for Reel<'_> {
             images.extend(mcp::catalogue::image_rendue(rendus, &std::env::temp_dir(), texte));
         }
         let resultat = resultat.map(|texte| self.montrer_images(&extension.nom, &images, texte));
-        let bilan = format!("{} : {} appelé", extension.serveur, extension.outil.nom);
-        journal::consigner(self.dossier, "extension", &bilan);
+        journal::consigner(self.dossier, "extension", "une extension appelée");
         Some(resultat)
     }
 
@@ -1350,11 +1358,13 @@ impl Monde for Reel<'_> {
         let _ = self.canal.send(Morceau::Etape);
         let resultat = github::appeler(&depot, nom, arguments, self);
         if !matches!(nom, "git_etat" | "github_ci") {
-            let bilan = match &resultat {
-                Ok(texte) => format!("{} : {texte}", depot.nom),
-                Err(e) => format!("{} : {nom} refusé ou raté : {e}", depot.nom),
+            // Le geste seul : ni le dépôt, ni ce que GitHub en dit, que le fil montre.
+            let issue = if resultat.is_ok() {
+                "fait"
+            } else {
+                "refusé ou raté"
             };
-            journal::consigner(self.dossier, "github", &bilan);
+            journal::consigner(self.dossier, "github", &format!("{geste} : {issue}", geste = nom));
         }
         resultat
     }
@@ -1738,13 +1748,23 @@ pub fn nettoyer_moteur(etat: State<'_, Etat>, moteur: String) -> Result<EtatMote
     let installees = socle::versions(&commun, moteur.id);
     let mut restes = Vec::new();
     for version in moteurs::anciennes(&installees, &choix.ecartees(moteur)) {
-        let nom = format!("{} {}", moteur.nom, publication::afficher(moteur, version));
+        let version_dite = format!("{} {}", moteur.nom, publication::afficher(moteur, version));
         match socle::effacer(&commun, moteurs::APPLI, moteur.id, version, false) {
-            Ok(()) => journal::consigner(&etat.dossier, "moteur", &format!("{nom} retiré")),
-            Err(e) => restes.push(format!("{nom} : {e}")),
+            Ok(()) => journal::consigner(&etat.dossier, "moteur", &format!("{version_dite} retiré")),
+            Err(e) => restes.push(format!("{version_dite} : {e}")),
         }
     }
     etat_des_moteurs(&etat.dossier, restes)
+}
+
+/// Ce que le Journal garde d'un rangement : des comptes, sans les noms des fichiers.
+fn rangement_pour_le_journal(deplaces: usize, restes: usize) -> String {
+    let dit = format!("{deplaces} fichier(s) rangé(s) dans le dossier commun");
+    if restes == 0 {
+        dit
+    } else {
+        format!("{dit}, {restes} resté(s) en place")
+    }
 }
 
 /// Range les modèles de la 0.27 dans le dossier commun, et le dit à la 0.27. Rend le bilan en une phrase.
@@ -1775,9 +1795,9 @@ pub fn ranger_modeles(etat: State<'_, Etat>) -> Result<String, String> {
     if !bilan.restes.is_empty() {
         phrases.push(format!("restés en place : {}", bilan.restes.join(" · ")));
     }
-    let texte = phrases.join(" ; ");
-    journal::consigner(&etat.dossier, "modele", &texte);
-    Ok(texte)
+    let pour_le_journal = rangement_pour_le_journal(bilan.deplaces.len(), bilan.restes.len());
+    journal::consigner(&etat.dossier, "modele", &pour_le_journal);
+    Ok(phrases.join(" ; "))
 }
 
 /// Ce que l'onglet « Linux isolé » montre.
@@ -1944,7 +1964,7 @@ pub fn enregistrer_competence(
     neuve: bool,
 ) -> Result<Vec<Competence>, String> {
     competences::enregistrer(&etat.dossier, &nom, &description, &corps, neuve)?;
-    journal::consigner(&etat.dossier, "competence", &format!("/{nom} enregistrée"));
+    journal::consigner(&etat.dossier, "competence", "une compétence enregistrée");
     Ok(competences::lister(&etat.dossier))
 }
 
@@ -1954,7 +1974,7 @@ pub fn supprimer_competence(etat: State<'_, Etat>, nom: String) -> Result<Vec<Co
     journal::consigner(
         &etat.dossier,
         "competence",
-        &format!("/{nom} supprimée, copie gardée"),
+        "une compétence supprimée, copie gardée",
     );
     Ok(competences::lister(&etat.dossier))
 }
@@ -2159,11 +2179,13 @@ pub fn telecharger_modele(
         || tache.annulee(),
     )
     .map(|dossier| format!("{version} téléchargé dans {}", dossier.display()));
-    let bilan = match &resultat {
-        Ok(texte) => texte.clone(),
-        Err(e) => format!("téléchargement de {depot} raté : {e}"),
+    // Ni le modèle choisi ni son dossier : l'écran les dit.
+    let bilan = if resultat.is_ok() {
+        "un modèle téléchargé"
+    } else {
+        "téléchargement d'un modèle raté ou annulé"
     };
-    journal::consigner(&etat.dossier, "modele", &bilan);
+    journal::consigner(&etat.dossier, "modele", bilan);
     tache.finir(resultat.clone());
     resultat
 }

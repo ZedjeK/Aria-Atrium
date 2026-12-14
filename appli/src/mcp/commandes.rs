@@ -127,12 +127,18 @@ pub fn installer_connecteur(
         |recu, total| tache.avancer(Some(recu as f64 / total.max(1) as f64), connecteur.nom),
         || tache.annulee(),
     );
-    let bilan = match &resultat {
+    // L'écran dit le connecteur et la raison ; le Journal, seulement qu'un connecteur a été ajouté ou non.
+    let pour_l_ecran = match &resultat {
         Ok(()) => format!("connecteur {} {} ajouté", connecteur.id, connecteur.version),
         Err(e) => format!("connecteur {} non ajouté : {e}", connecteur.id),
     };
-    journal::consigner(&etat.dossier, "extension", &bilan);
-    tache.finir(resultat.clone().map(|()| bilan));
+    let pour_le_journal = if resultat.is_ok() {
+        "un connecteur ajouté"
+    } else {
+        "un connecteur non ajouté"
+    };
+    journal::consigner(&etat.dossier, "extension", pour_le_journal);
+    tache.finir(resultat.clone().map(|()| pour_l_ecran));
     resultat
 }
 
@@ -170,16 +176,12 @@ pub fn apercu_extensions(texte: String) -> Result<Vec<ExtensionMontree>, String>
 pub fn ajouter_extensions(etat: State<'_, Etat>, texte: String) -> Result<Vec<ExtensionMontree>, String> {
     let _verrou = VERROU.lock().unwrap_or_else(PoisonError::into_inner);
     let proposes = super::interpreter(&texte)?;
-    let noms = proposes
-        .iter()
-        .map(|p| p.nom.as_str())
-        .collect::<Vec<_>>()
-        .join(", ");
+    let ajoutees = proposes.len();
     super::ajouter(&etat.dossier, proposes)?;
     journal::consigner(
         &etat.dossier,
         "extension",
-        &format!("ajoutées, éteintes : {noms}"),
+        &format!("{ajoutees} extension(s) ajoutée(s), éteinte(s)"),
     );
     montrees(&etat)
 }
@@ -193,7 +195,7 @@ pub fn activer_extension(
     let _verrou = VERROU.lock().unwrap_or_else(PoisonError::into_inner);
     super::activer(&etat.dossier, &nom, actif)?;
     let quoi = if actif { "activée" } else { "éteinte" };
-    journal::consigner(&etat.dossier, "extension", &format!("{nom} {quoi}"));
+    journal::consigner(&etat.dossier, "extension", &format!("une extension {quoi}"));
     montrees(&etat)
 }
 
@@ -204,7 +206,7 @@ pub fn retirer_extension(etat: State<'_, Etat>, nom: String) -> Result<Vec<Exten
     journal::consigner(
         &etat.dossier,
         "extension",
-        &format!("{nom} retirée, secrets effacés"),
+        "une extension retirée, secrets effacés",
     );
     montrees(&etat)
 }
