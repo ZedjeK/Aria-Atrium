@@ -16,6 +16,8 @@ mod decouvrir;
 mod discussion;
 mod github;
 mod huggingface;
+#[cfg(test)]
+mod journal_discret;
 mod liens;
 mod linux;
 mod mcp;

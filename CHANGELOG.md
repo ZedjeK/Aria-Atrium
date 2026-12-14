@@ -7,6 +7,8 @@ sont dans `docs/releases/`.
 
 ### Corrigé
 
+- Le Journal, que le diagnostic exporté recopie, ne nomme plus les sites visités, les compétences, les extensions,
+  le dépôt GitHub ni les fichiers de modèles : il garde ce qui s'est passé, et l'écran le détail.
 - Une capture faite par un outil s'affiche même quand le modèle chargé ne voit pas les images ; elle ne lui est pas
   envoyée.
 - Après « Rembobiner », le curseur revient dans « Ta demande », au clavier comme à la souris.
