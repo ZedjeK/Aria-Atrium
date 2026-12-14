@@ -97,21 +97,23 @@ export function annulerCorrection(): void {
   chat.saisie = '';
 }
 
-/** Revient juste avant une demande, et la remet dans la saisie. */
-export async function rembobiner(index: number): Promise<void> {
+/** Revient juste avant une demande, et la remet dans la saisie ; rend vrai si c'est fait. */
+export async function rembobiner(index: number): Promise<boolean> {
   const id = chat.id;
   const demande = chat.messages[index];
-  if (id === null || demande?.role !== 'user' || chat.enCours !== null) return;
+  if (id === null || demande?.role !== 'user' || chat.enCours !== null) return false;
   chat.erreur = '';
   try {
     const fil = await rembobinerFil(id, index);
-    if (chat.id !== id) return;
+    if (chat.id !== id) return false;
     chat.messages = fil;
     chat.saisie = demande.contenu;
     chat.correction = null;
     chat.etapes++;
+    return true;
   } catch (e) {
     chat.erreur = messageErreur(e);
+    return false;
   }
 }
 

@@ -148,7 +148,7 @@
       <button type="button" class="bascule" aria-pressed={volet} onclick={basculer}>Panneau</button>
     </header>
 
-    <Fil />
+    <Fil reprendre={() => zone?.focus()} />
 
     {#if chat.accord && chat.enCours && chat.enCours.id !== chat.id}
       <p class="ailleurs" role="status">
