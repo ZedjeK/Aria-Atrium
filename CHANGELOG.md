@@ -5,6 +5,11 @@ sont dans `docs/releases/`.
 
 ## Non publié
 
+### Modifié
+
+- Socle commun des applis Aria en v2.13.0 : à l'installation, la version remplacée garde son numéro, même pour une
+  version d'essai ; les zones de texte sont habillées comme les autres champs.
+
 ## 1.0.0-essai.8
 
 Huitième version d'essai : les défauts trouvés par la recette de l'essai.7, et le Journal qui ne parle plus de toi.
