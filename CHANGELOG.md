@@ -9,6 +9,7 @@ sont dans `docs/releases/`.
 
 - Une capture faite par un outil s'affiche même quand le modèle chargé ne voit pas les images ; elle ne lui est pas
   envoyée.
+- Après « Rembobiner », le curseur revient dans « Ta demande », au clavier comme à la souris.
 
 ## 1.0.0-essai.7
 
