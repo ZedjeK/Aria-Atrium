@@ -270,8 +270,9 @@ pub const CATALOGUE: &[Reglage] = &[
         .vide("Jamais"),
     r(VITESSE, "--warmup", "Chauffe au chargement", bascule("--no-warmup"), "Un tour à vide pour que la première réponse soit rapide.")
         .vide("Oui"),
-    r(VITESSE, "--prio", "Priorité du moteur", entier(-1, 3), "-1 : basse, 0 : normale, 2 : haute.")
-        .attention("3 (temps réel) peut figer le PC.").vide("0"),
+    r(VITESSE, "--prio", "Priorité du moteur", entier(-1, 3),
+        "-1 : basse, 0 : normale, 1 : au-dessus de la normale, 2 : haute. Sous 1, la réponse ralentit fort quand un autre programme occupe le processeur.")
+        .attention("3 (temps réel) peut figer le PC.").vide(PRIORITE_D_OFFICE),
     r(VITESSE, "--prio-batch", "Priorité à la lecture", entier(0, 3), "La même, pour la lecture de la demande.")
         .attention("3 (temps réel) peut figer le PC.").vide("0"),
     r(VITESSE, "--poll", "Attente active (0 à 100)", entier(0, 100), "0 : le processeur dort entre deux calculs.").vide("50"),
@@ -405,6 +406,9 @@ pub fn verifier(valeurs: &Valeurs) -> Result<Valeurs, String> {
     Ok(propres)
 }
 
+/// La priorité donnée au moteur quand la fiche n'en demande pas : un peu au-dessus de la normale.
+const PRIORITE_D_OFFICE: &str = "1";
+
 /// Les arguments de `llama-server`, et les titres des réglages que ce moteur ne connaît pas. `connues` vide : on ne
 /// sait pas, tout est donné. Une valeur devenue invalide (fichier retouché) est passée sous silence.
 pub fn arguments(valeurs: &Valeurs, connues: &HashSet<String>) -> (Vec<String>, Vec<&'static str>) {
@@ -429,6 +433,11 @@ pub fn arguments(valeurs: &Valeurs, connues: &HashSet<String>) -> (Vec<String>, 
     // Un nombre d'emplacements choisi découperait le contexte entre eux : le cache partagé reste, sauf avis contraire.
     if valeurs.contains_key("--parallel") && !valeurs.contains_key("--kv-unified") {
         arguments.push("--kv-unified".to_owned());
+    }
+    // Sans priorité demandée, un moteur dont une partie tourne sur le processeur s'effondre dès qu'un autre programme
+    // l'occupe (mesuré : de 7,7 à 0,3 jeton par seconde). Seulement si le moteur annonce l'option.
+    if !valeurs.contains_key("--prio") && connues.contains("--prio") {
+        arguments.extend(["--prio", PRIORITE_D_OFFICE].map(str::to_owned));
     }
     (arguments, ignores)
 }
@@ -603,6 +612,18 @@ mod tests {
         let (arguments_, ignores) = arguments(&fiche, &connues);
         assert_eq!(arguments_.join(" "), "--n-gpu-layers 40 --no-host --no-warmup");
         assert_eq!(ignores, ["Cache d'experts sur la carte (Mio)"]);
+    }
+
+    #[test]
+    fn le_moteur_passe_au_dessus_de_la_normale_sauf_choix_contraire() {
+        let connues = options_de_l_aide("--prio N");
+        let (a, _) = arguments(&valeurs(&[]), &connues);
+        assert_eq!(a.join(" "), "--prio 1");
+        let (a, _) = arguments(&valeurs(&[("--prio", "0")]), &connues);
+        assert_eq!(a.join(" "), "--prio 0");
+        // Un moteur qui n'annonce pas l'option refuserait de démarrer.
+        let (a, ignores) = arguments(&valeurs(&[]), &options_de_l_aide("--model FNAME"));
+        assert!(a.is_empty() && ignores.is_empty());
     }
 
     #[test]
