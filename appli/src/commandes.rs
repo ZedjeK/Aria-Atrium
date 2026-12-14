@@ -568,6 +568,12 @@ pub fn lire_messages(etat: State<'_, Etat>, id: u64) -> Result<Vec<Message>, Str
     messages::lire(&etat.dossier, id)
 }
 
+/// Une image de la conversation (pièce jointe ou capture du modèle), en adresse `data:`.
+#[tauri::command(async)]
+pub fn lire_image(etat: State<'_, Etat>, id: u64, fichier: String) -> Result<String, String> {
+    pieces::adresse_image(&etat.dossier, id, &fichier)
+}
+
 /// Retire une demande et tout ce qui la suit. Une copie du fil est gardée d'abord ; les fichiers écrits restent.
 #[tauri::command(async)]
 pub fn rembobiner(etat: State<'_, Etat>, id: u64, index: usize) -> Result<Vec<Message>, String> {

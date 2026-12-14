@@ -23,6 +23,8 @@ sont dans `docs/releases/`.
 - La réponse ne s'effondre plus quand un autre programme occupe le processeur : le moteur passe un peu au-dessus de la
   priorité normale. Le réglage « Priorité du moteur » d'un modèle reste prioritaire.
 - Une vérification des moteurs qui échoue (sans réseau, par exemple) se note au Journal, plus seulement à l'écran.
+- Les images s'affichent dans la conversation : les captures faites par le modèle et les pièces jointes. Un clic les
+  agrandit.
 - En petite fenêtre, la zone de saisie se resserre : le fil de la conversation reste lisible.
 - L'onglet « Arrière-plan » suit la fin de la sortie, au lieu de rester sur les premières lignes.
 

@@ -20,6 +20,7 @@
     "allow-charger-modele",
     "allow-decharger-modele",
     "allow-lire-messages",
+    "allow-lire-image",
     "allow-rembobiner",
     "allow-envoyer-message",
     "allow-arreter-reponse",

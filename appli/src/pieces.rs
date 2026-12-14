@@ -192,13 +192,38 @@ pub fn ajouter(
         .collect()
 }
 
+/// Le nom d'une copie ne porte que des chiffres et des tirets : tout autre nom pourrait sortir du dossier.
+fn nom_sain(fichier: &str) -> bool {
+    !fichier.is_empty() && fichier.bytes().all(|c| c.is_ascii_digit() || c == b'-')
+}
+
+/// L'adresse `data:` d'une image gardée dans la conversation, pour la montrer à l'écran.
+///
+/// # Errors
+/// Le nom n'est pas celui d'une copie, le fichier manque, est trop gros ou n'est pas une image.
+pub fn adresse_image(dossier: &Dossier, conversation: u64, fichier: &str) -> Result<String, String> {
+    let introuvable = || "image introuvable".to_owned();
+    if !nom_sain(fichier) {
+        return Err(introuvable());
+    }
+    let octets = lire_borne(
+        &dossier_des_pieces(dossier, conversation).join(fichier),
+        IMAGE_MAX,
+    )
+    .map_err(|_| introuvable())?;
+    match type_image(&octets) {
+        Some(genre) if octets.len() as u64 <= IMAGE_MAX => {
+            Ok(format!("data:{genre};base64,{}", base64(&octets)))
+        }
+        _ => Err(introuvable()),
+    }
+}
+
 /// Remplit ce qui part au modèle. `voit` : le modèle chargé comprend les images.
 pub fn charger(dossier: &Dossier, conversation: u64, fil: &mut [Message], voit: bool) {
     let base = dossier_des_pieces(dossier, conversation);
     for piece in fil.iter_mut().flat_map(|m| m.pieces.iter_mut()) {
-        let sain =
-            !piece.fichier.is_empty() && piece.fichier.bytes().all(|c| c.is_ascii_digit() || c == b'-');
-        let lus = sain
+        let lus = nom_sain(&piece.fichier)
             .then(|| lire_borne(&base.join(&piece.fichier), IMAGE_MAX).ok())
             .flatten();
         piece.donnees = Some(match (piece.genre, lus) {
@@ -252,6 +277,24 @@ mod tests {
                 .as_deref()
                 .is_some_and(|d| d.starts_with("data:image/png"))
         );
+    }
+
+    #[test]
+    fn seule_une_image_de_la_conversation_se_montre() {
+        let temp = tempfile::tempdir().unwrap();
+        let dossier = Dossier::a(temp.path());
+        let png = [0x89, b'P', b'N', b'G', 1, 2];
+        let piece = garder_image(&dossier, 3, "capture", &png, 7).unwrap();
+        assert_eq!(
+            adresse_image(&dossier, 3, &piece.fichier).unwrap(),
+            "data:image/png;base64,iVBORwEC"
+        );
+        // Une autre conversation, un nom qui sort du dossier, un fichier qui n'est pas une image.
+        assert!(adresse_image(&dossier, 4, &piece.fichier).is_err());
+        assert!(adresse_image(&dossier, 3, "../3/pieces/7-6").is_err());
+        assert!(adresse_image(&dossier, 3, "").is_err());
+        fs::write(dossier_des_pieces(&dossier, 3).join("8-1"), "texte").unwrap();
+        assert!(adresse_image(&dossier, 3, "8-1").is_err());
     }
 
     #[test]
