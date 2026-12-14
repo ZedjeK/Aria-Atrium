@@ -503,10 +503,11 @@ mod tests {
 
     #[test]
     #[cfg(windows)]
-    fn un_serveur_lent_a_demarrer_garde_sa_version() {
+    fn un_serveur_lent_a_demarrer_garde_sa_version_et_son_mode_d_emploi() {
         for moderne in [true, false] {
             let mut c = essai_lent(moderne);
             assert_eq!(c.recent(), moderne, "moderne : {moderne}");
+            assert_eq!(c.instructions, "Additionne bien.", "moderne : {moderne}");
             let noms: Vec<&str> = c.outils.iter().map(|o| o.nom.as_str()).collect();
             assert_eq!(noms, ["additionner", "secret"], "moderne : {moderne}");
             let somme = c.appeler("additionner", json!({ "a": 2, "b": 3 }), &|| false);

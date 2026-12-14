@@ -275,7 +275,8 @@ impl Connexion {
     }
 
     /// La réponse, venue après coup, à la sonde laissée sans réponse ? Si elle dit que le serveur parle la version
-    /// récente, il l'est : il mettait seulement longtemps à démarrer. Une erreur, ou une autre version, le laisse ancien.
+    /// récente, il l'est : il mettait seulement longtemps à démarrer, et son mode d'emploi est pris là. Une erreur, ou
+    /// une autre version, le laisse ancien.
     fn sonde_tardive_recente(&mut self, message: &Value) -> bool {
         let Some(numero) = self.sonde_perdue else {
             return false;
@@ -284,12 +285,16 @@ impl Connexion {
             return false;
         }
         self.sonde_perdue = None;
-        let sait = message
-            .pointer("/result/supportedVersions")
-            .and_then(Value::as_array)
-            .is_some_and(|v| v.iter().any(|v| v == MODERNE));
-        self.moderne = sait;
-        sait
+        let resultat = message.get("result").filter(|r| {
+            r.get("supportedVersions")
+                .and_then(Value::as_array)
+                .is_some_and(|v| v.iter().any(|v| v == MODERNE))
+        });
+        if let Some(resultat) = resultat {
+            self.instructions = instructions_de(resultat);
+        }
+        self.moderne = resultat.is_some();
+        self.moderne
     }
 
     /// Les serveurs d'avant peuvent interroger le client : seul « ping » a une réponse. Les notifications sont lues et
