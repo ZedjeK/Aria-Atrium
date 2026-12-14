@@ -12,6 +12,8 @@
 
   let zone = $state<HTMLDivElement | null>(null);
   let enBas = true;
+  /** Le geste qui attend un second clic parce qu'il retire des messages. */
+  let arme = $state('');
 
   const enCours = $derived(chat.enCours && chat.enCours.id === chat.id ? chat.enCours : null);
   const vue = $derived(
@@ -22,8 +24,6 @@
   const libre = $derived(chat.enCours === null);
   const derniere = $derived(derniereDemande(chat.messages)?.index);
 
-  /** Le geste qui attend un second clic parce qu'il retire des messages. */
-  let arme = $state('');
   $effect(() => {
     void chat.id;
     arme = '';
@@ -46,7 +46,7 @@
 
   $effect(() => {
     // Lus pour que l'effet suive le fil et la réponse.
-    void [montres.length, enCours?.texte, enCours?.reflexion, chat.accord?.numero, chat.sortie];
+    void [montres.length, enCours?.texte, enCours?.reflexion, chat.accord?.numero, chat.sortie, arme];
     if (zone && enBas) zone.scrollTop = zone.scrollHeight;
   });
 
