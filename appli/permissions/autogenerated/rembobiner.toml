@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-rembobiner"
+description = "Enables the rembobiner command without any pre-configured scope."
+commands.allow = ["rembobiner"]
+
+[[permission]]
+identifier = "deny-rembobiner"
+description = "Denies the rembobiner command without any pre-configured scope."
+commands.deny = ["rembobiner"]
