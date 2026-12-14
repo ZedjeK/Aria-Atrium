@@ -75,6 +75,12 @@ Si Windows ou ton antivirus bloque l'exe, voir « Si ça ne marche pas ».
 - **« Windows a protégé votre ordinateur »** (SmartScreen) : l'exe n'est pas
   signé, et Windows se méfie d'un exe qu'il voit peu. Clique sur « Informations
   complémentaires », puis sur « Exécuter quand même ».
+- **Windows bloque l'appli sans proposer « Exécuter quand même »** : c'est
+  Smart App Control (« Contrôle intelligent des applications »). Actif, il
+  refuse les exe non signés qu'il ne connaît pas, et n'accepte pas d'exception
+  appli par appli : tant qu'elle n'est pas signée, Atrium ne peut pas se lancer
+  sur ce PC. Tu vois son état dans « Sécurité Windows », « Contrôle des
+  applications et du navigateur ».
 - **L'antivirus met l'exe en quarantaine** : un exe récent et non signé est
   parfois pris pour suspect. Vérifie d'abord qu'il vient de la page des versions
   de ce dépôt : l'empreinte du zip (`Get-FileHash`) doit être celle du fichier
@@ -186,6 +192,8 @@ Pour signaler une faille : voir [SECURITY.md](SECURITY.md).
 
 Ce que l'appli ne fait pas.
 
+Signature : l'exe n'est pas signé. SmartScreen avertit avant de le lancer, et un PC où Smart App Control est actif le
+bloque : l'appli ne s'y lance pas (voir « Si ça ne marche pas »).
 Moteurs : llama.cpp a besoin du runtime Visual C++ de Microsoft, que l'appli n'installe pas. Il est présent sur la plupart
 des PC ; s'il manque, le chargement d'un modèle le dit et donne le lien.
 
