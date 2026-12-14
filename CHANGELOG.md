@@ -5,10 +5,6 @@ sont dans `docs/releases/`.
 
 ## Non publié
 
-### Corrigé
-
-- Après « Rembobiner », le curseur revient dans « Ta demande », au clavier comme à la souris.
-
 ## 1.0.0-essai.7
 
 Septième version d'essai : les retours de l'essai.6 et le socle 2.12.0.
