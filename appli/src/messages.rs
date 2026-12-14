@@ -137,11 +137,16 @@ pub fn sans_derniere_reponse(mut messages: Vec<Message>) -> Vec<Message> {
     messages
 }
 
-/// Le fil sans la dernière demande ni ce qui la suit.
-pub fn sans_dernier_echange(mut messages: Vec<Message>) -> Vec<Message> {
-    let fin = messages.iter().rposition(|m| m.role == Role::User).unwrap_or(0);
-    messages.truncate(fin);
-    messages
+/// Le fil avant la demande numéro `index` : elle et tout ce qui la suit en sont retirés.
+///
+/// # Errors
+/// Ce numéro n'est pas celui d'une demande du fil.
+pub fn avant(mut messages: Vec<Message>, index: usize) -> Result<Vec<Message>, String> {
+    if !messages.get(index).is_some_and(|m| m.role == Role::User) {
+        return Err("cette demande n'est plus dans la conversation".to_owned());
+    }
+    messages.truncate(index);
+    Ok(messages)
 }
 
 /// Ajoute un message et rend le fil complet.
@@ -181,7 +186,7 @@ mod tests {
     }
 
     #[test]
-    fn retirer_la_reponse_ou_l_echange_laisse_le_debut_du_fil() {
+    fn retirer_la_reponse_laisse_le_debut_du_fil() {
         let fil = vec![
             message(Role::User, "a"),
             message(Role::Assistant, "b"),
@@ -189,8 +194,21 @@ mod tests {
             message(Role::Assistant, "d"),
         ];
         assert_eq!(sans_derniere_reponse(fil.clone()).len(), 3);
-        assert_eq!(sans_dernier_echange(fil.clone()).len(), 2);
-        assert!(sans_dernier_echange(Vec::new()).is_empty());
+    }
+
+    #[test]
+    fn couper_avant_une_demande_retire_elle_et_la_suite() {
+        let fil = vec![
+            message(Role::User, "a"),
+            message(Role::Assistant, "b"),
+            message(Role::User, "c"),
+            message(Role::Assistant, "d"),
+        ];
+        assert!(avant(fil.clone(), 0).unwrap().is_empty());
+        assert_eq!(avant(fil.clone(), 2).unwrap().len(), 2);
+        // Une réponse ou un numéro hors du fil ne désignent pas une demande : rien n'est coupé.
+        assert!(avant(fil.clone(), 1).is_err());
+        assert!(avant(fil, 9).is_err());
     }
 
     #[test]

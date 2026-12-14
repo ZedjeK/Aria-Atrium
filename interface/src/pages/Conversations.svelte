@@ -62,8 +62,8 @@
     if (!courante) return;
     const correction = chat.correction;
     chat.saisie = '';
-    chat.correction = false;
-    const envoi = envoyer(courante.id, texte, correction ? 'corriger' : 'nouveau');
+    chat.correction = null;
+    const envoi = envoyer(courante.id, texte, correction === null ? 'nouveau' : 'corriger', correction ?? undefined);
     // Le titre est posé avant la réponse : la liste est relue sans attendre la fin.
     setTimeout(() => void relireListe(signaler), 300);
     if (!(await envoi) && chat.saisie === '') {
@@ -171,9 +171,9 @@
         onkeydown={clavier}
         placeholder={pret ? 'Écris ta demande, ou / pour une compétence' : 'Charge un modèle pour discuter'}
       ></textarea>
-      {#if chat.correction}
+      {#if chat.correction !== null}
         <p class="correction">
-          Tu corriges ta dernière question : elle et sa réponse seront remplacées.
+          Tu corriges une question : elle et tout ce qui suit seront remplacés.
           <button type="button" class="action" onclick={annulerCorrection}>Annuler</button>
         </p>
       {/if}

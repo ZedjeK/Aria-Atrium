@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Message } from '../api';
-import { derniereDemande, pendant } from './fil';
+import { demandeAvant, derniereDemande, finDeTour, pendant } from './fil';
 
 const m = (role: Message['role'], contenu: string): Message => ({ role, contenu, date: 0 });
 const fil = [m('user', 'a'), m('assistant', 'b'), m('user', 'c'), m('assistant', 'd')];
@@ -28,6 +28,32 @@ describe('pendant, une fois le fil relu', () => {
   it('le montre tel quel', () => {
     const r = pendant(fil, 'regenerer', 'c', true);
     expect([textes(r.montres), r.ajouterDemande]).toEqual(['abcd', false]);
+  });
+});
+
+describe('une demande plus ancienne', () => {
+  it('régénérer efface tout ce qui suit elle', () => {
+    const r = pendant(fil, 'regenerer', 'a', false, 0);
+    expect([textes(r.montres), r.ajouterDemande]).toEqual(['a', false]);
+  });
+
+  it('corriger efface elle et la suite', () => {
+    const r = pendant(fil, 'corriger', 'A', false, 0);
+    expect([textes(r.montres), r.ajouterDemande]).toEqual(['', true]);
+  });
+});
+
+describe('les gestes d’une réponse', () => {
+  const outils = [m('user', 'a'), m('assistant', 'b'), m('assistant', 'c'), m('user', 'd'), m('assistant', 'e')];
+
+  it('« Régénérer » ne va qu’au dernier message de chaque tour', () => {
+    expect(outils.map((_, i) => finDeTour(outils, i))).toEqual([false, false, true, false, true]);
+  });
+
+  it('retrouve la question d’une réponse', () => {
+    expect([demandeAvant(outils, 2), demandeAvant(outils, 4), demandeAvant([m('resume', 'r')], 0)]).toEqual([
+      0, 3, undefined,
+    ]);
   });
 });
 

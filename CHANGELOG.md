@@ -5,6 +5,12 @@ sont dans `docs/releases/`.
 
 ## Non publié
 
+### Ajouté
+
+- Dans la conversation : copier n'importe lequel de tes messages, modifier une question ancienne, redemander une
+  réponse ancienne, et « Rembobiner » pour revenir juste avant une question. Ce qui retire des messages demande un
+  second clic et garde une copie ; les fichiers que l'agent a écrits restent.
+
 ### Modifié
 
 - Quand le modèle charge un connecteur, il lit aussi son mode d'emploi : celui que donne le serveur, et pour Blender
