@@ -71,6 +71,7 @@ fn main() {
             commandes::charger_modele,
             commandes::decharger_modele,
             commandes::lire_messages,
+            commandes::lire_image,
             commandes::envoyer_message,
             commandes::arreter_reponse,
             commandes::lire_instructions,

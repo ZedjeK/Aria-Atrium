@@ -9,6 +9,7 @@
   import Accord from './Accord.svelte';
   import Copier from './Copier.svelte';
   import Markdown from './Markdown.svelte';
+  import Vignette from './Vignette.svelte';
 
   let zone = $state<HTMLDivElement | null>(null);
   let enBas = true;
@@ -36,11 +37,15 @@
     {#if message.role === 'user'}
       {#if message.contenu}<p class="demande">{message.contenu}</p>{/if}
       {#if message.pieces?.length}
-        <p class="pieces">
+        <div class="pieces">
           {#each message.pieces as piece, n (n)}
-            <span>{piece.genre === 'image' ? 'Image' : 'Fichier'} : {piece.nom}</span>
+            {#if piece.genre === 'image' && chat.id !== null}
+              <Vignette conversation={chat.id} {piece} />
+            {:else}
+              <span>Fichier : {piece.nom}</span>
+            {/if}
           {/each}
-        </p>
+        </div>
       {/if}
       {#if i === aCorriger}
         <div class="actions droite">
@@ -95,6 +100,13 @@
             {/if}
           </details>
         {/each}
+        {#if message.pieces?.length && chat.id !== null}
+          <div class="captures">
+            {#each message.pieces as piece, n (n)}
+              {#if piece.genre === 'image'}<Vignette conversation={chat.id} {piece} />{/if}
+            {/each}
+          </div>
+        {/if}
         <div class="actions">
           {#if message.contenu}<Copier texte={message.contenu} nom="la réponse" />{/if}
           {#if libre && i === montres.length - 1}
@@ -153,6 +165,13 @@
   .pieces span {
     border: 1px solid var(--ligne);
     padding: 2px 8px;
+  }
+
+  .captures {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
   }
 
   .appli {

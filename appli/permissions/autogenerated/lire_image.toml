@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-lire-image"
+description = "Enables the lire_image command without any pre-configured scope."
+commands.allow = ["lire_image"]
+
+[[permission]]
+identifier = "deny-lire-image"
+description = "Denies the lire_image command without any pre-configured scope."
+commands.deny = ["lire_image"]

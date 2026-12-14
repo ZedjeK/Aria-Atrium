@@ -154,7 +154,14 @@ export interface Appel {
 export interface Piece {
   nom: string;
   genre: 'texte' | 'image';
+  /** Le nom de la copie gardée avec la conversation. */
+  fichier: string;
   taille: number;
+}
+
+/** Une image de la conversation, en adresse `data:` (appli\\src\\pieces.rs). */
+export function lireImage(id: number, fichier: string): Promise<string> {
+  return invoke<string>('lire_image', { id, fichier });
 }
 
 export interface Message {

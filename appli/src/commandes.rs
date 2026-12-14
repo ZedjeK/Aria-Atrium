@@ -568,6 +568,12 @@ pub fn lire_messages(etat: State<'_, Etat>, id: u64) -> Result<Vec<Message>, Str
     messages::lire(&etat.dossier, id)
 }
 
+/// Une image de la conversation (pièce jointe ou capture du modèle), en adresse `data:`.
+#[tauri::command(async)]
+pub fn lire_image(etat: State<'_, Etat>, id: u64, fichier: String) -> Result<String, String> {
+    pieces::adresse_image(&etat.dossier, id, &fichier)
+}
+
 #[tauri::command]
 pub fn arreter_reponse() {
     ARRET.store(true, Ordering::SeqCst);
