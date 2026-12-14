@@ -1045,18 +1045,23 @@ struct Reel<'a> {
 }
 
 impl Reel<'_> {
-    /// Montre une demande d'accord et attend la réponse ; « Arrêter » vaut un refus.
-    /// Garde les images d'un outil pour les montrer au modèle, s'il voit ; sinon le dit dans le résultat.
+    /// Garde les images d'un outil, pour la personne et pour le modèle s'il voit ; sinon le dit dans le résultat.
     fn montrer_images(&mut self, outil: &str, images: &[Vec<u8>], mut texte: String) -> String {
         if images.is_empty() {
             return texte;
         }
         if !self.voit {
-            texte.push_str("\n(Ce modèle ne voit pas les images : elle n'est pas montrée.)");
-            return texte;
+            texte.push_str("\n(Tu ne vois pas les images : elle est montrée à l'utilisateur, pas à toi.)");
         }
         for octets in images {
-            match pieces::garder_image(self.dossier, self.conversation, outil, octets, maintenant()) {
+            match pieces::garder_image_d_outil(
+                self.dossier,
+                self.conversation,
+                outil,
+                octets,
+                self.voit,
+                maintenant(),
+            ) {
                 Ok(piece) => self.images.push(piece),
                 Err(e) => journal::consigner(self.dossier, "extension", &format!("image non gardée : {e}")),
             }
@@ -1064,6 +1069,7 @@ impl Reel<'_> {
         texte
     }
 
+    /// Montre une demande d'accord et attend la réponse ; « Arrêter » vaut un refus.
     fn attendre_accord(
         &self,
         nom: &str,

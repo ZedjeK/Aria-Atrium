@@ -5,6 +5,11 @@ sont dans `docs/releases/`.
 
 ## Non publié
 
+### Corrigé
+
+- Une capture faite par un outil s'affiche même quand le modèle chargé ne voit pas les images ; elle ne lui est pas
+  envoyée.
+
 ## 1.0.0-essai.7
 
 Septième version d'essai : les retours de l'essai.6 et le socle 2.12.0.
