@@ -2,8 +2,8 @@
   Le fil d'une conversation. Il suit la réponse tant qu'on est en bas ; remonter pour relire l'arrête.
 -->
 <script lang="ts">
-  import { chat, corriger, regenerer } from '../lib/chat.svelte';
-  import { derniereDemande, pendant } from '../lib/fil';
+  import { chat, corriger, rembobiner, regenerer } from '../lib/chat.svelte';
+  import { demandeAvant, derniereDemande, finDeTour, pendant } from '../lib/fil';
   import { modele } from '../lib/modele.svelte';
   import { gesteEnCours, missionDe, resumeAppel } from '../lib/agent';
   import Accord from './Accord.svelte';
@@ -13,17 +13,41 @@
 
   let zone = $state<HTMLDivElement | null>(null);
   let enBas = true;
+  /** Le geste qui attend un second clic parce qu'il retire des messages. */
+  let arme = $state('');
 
   const enCours = $derived(chat.enCours && chat.enCours.id === chat.id ? chat.enCours : null);
-  const vue = $derived(enCours ? pendant(chat.messages, enCours.envoi, enCours.demande, enCours.relu) : null);
+  const vue = $derived(
+    enCours ? pendant(chat.messages, enCours.envoi, enCours.demande, enCours.relu, enCours.index) : null,
+  );
   const montres = $derived(vue?.montres ?? chat.messages);
-  /** Corriger et régénérer ne visent que la fin du fil, quand aucune réponse n'arrive. */
+  /** Les gestes qui changent le fil attendent qu'aucune réponse n'arrive. */
   const libre = $derived(chat.enCours === null);
-  const aCorriger = $derived(libre ? derniereDemande(chat.messages)?.index : undefined);
+  const derniere = $derived(derniereDemande(chat.messages)?.index);
+
+  $effect(() => {
+    void chat.id;
+    arme = '';
+  });
+
+  function confirmer(geste: string, faire: () => void) {
+    if (arme !== geste) {
+      arme = geste;
+      return;
+    }
+    arme = '';
+    faire();
+  }
+
+  /** Une autre réponse à la dernière question se demande d'un clic ; plus haut, elle retire la suite. */
+  function autre(question: number) {
+    if (question === derniere) void regenerer(question);
+    else confirmer(`autre-${question}`, () => void regenerer(question));
+  }
 
   $effect(() => {
     // Lus pour que l'effet suive le fil et la réponse.
-    void [montres.length, enCours?.texte, enCours?.reflexion, chat.accord?.numero, chat.sortie];
+    void [montres.length, enCours?.texte, enCours?.reflexion, chat.accord?.numero, chat.sortie, arme];
     if (zone && enBas) zone.scrollTop = zone.scrollHeight;
   });
 
@@ -47,10 +71,25 @@
           {/each}
         </div>
       {/if}
-      {#if i === aCorriger}
-        <div class="actions droite">
-          <button type="button" class="action" onclick={corriger}>Corriger</button>
-        </div>
+      <div class="actions droite">
+        {#if message.contenu}<Copier texte={message.contenu} nom="ta question" />{/if}
+        {#if libre}
+          <button type="button" class="action" onclick={() => corriger(i)}>Modifier</button>
+          <button
+            type="button"
+            class="action"
+            title="Revenir juste avant cette question"
+            onblur={() => (arme = '')}
+            onclick={() => confirmer(`retour-${i}`, () => void rembobiner(i))}
+          >
+            {arme === `retour-${i}` ? 'Confirmer ?' : 'Rembobiner'}
+          </button>
+        {/if}
+      </div>
+      {#if arme === `retour-${i}`}
+        <p class="avert" role="status">
+          Cette question et tout ce qui suit seront retirés (une copie est gardée). Les fichiers écrits restent.
+        </p>
       {/if}
     {:else if message.role === 'resume'}
       <details class="appli">
@@ -63,6 +102,7 @@
         <pre>{message.contenu}</pre>
       </details>
     {:else}
+      {@const question = demandeAvant(montres, i)}
       <article>
         {#if message.reflexion}
           <details>
@@ -109,16 +149,22 @@
         {/if}
         <div class="actions">
           {#if message.contenu}<Copier texte={message.contenu} nom="la réponse" />{/if}
-          {#if libre && i === montres.length - 1}
+          {#if libre && finDeTour(montres, i) && question !== undefined}
             <button
               type="button"
               class="action"
               disabled={modele.charge?.pret !== true}
               title={modele.charge?.pret ? 'Demander une autre réponse' : 'Charge un modèle pour régénérer'}
-              onclick={() => void regenerer()}>Régénérer</button
+              onblur={() => (arme = '')}
+              onclick={() => autre(question)}>{arme === `autre-${question}` ? 'Confirmer ?' : 'Régénérer'}</button
             >
           {/if}
         </div>
+        {#if question !== undefined && arme === `autre-${question}`}
+          <p class="avert" role="status">
+            Les messages qui suivent seront retirés (une copie est gardée). Les fichiers écrits restent.
+          </p>
+        {/if}
       </article>
     {/if}
   {/each}
@@ -265,6 +311,16 @@
   .droite {
     justify-content: flex-end;
     margin-top: -8px;
+  }
+
+  .avert {
+    margin: -4px 0 8px;
+    color: var(--ambre);
+    font-size: 12.5px;
+  }
+
+  .demande + .droite + .avert {
+    text-align: right;
   }
 
   .outil {

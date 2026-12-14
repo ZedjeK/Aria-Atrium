@@ -195,7 +195,11 @@ export type Morceau =
 
 export const lireMessages = (id: number): Promise<Message[]> => invoke<Message[]>('lire_messages', { id });
 
-/** Une nouvelle demande, la dernière corrigée, ou une autre réponse à la dernière (appli\src\commandes.rs). */
+/** Retire une demande et tout ce qui la suit ; une copie du fil est gardée (appli\src\commandes.rs). */
+export const rembobiner = (id: number, index: number): Promise<Message[]> =>
+  invoke<Message[]>('rembobiner', { id, index });
+
+/** Une nouvelle demande, une demande corrigée, ou une autre réponse (appli\src\commandes.rs). */
 export type Envoi = 'nouveau' | 'corriger' | 'regenerer';
 
 /** Envoie la demande au modèle chargé ; rend le fil complet une fois la réponse finie ou arrêtée. */
@@ -206,6 +210,8 @@ export function envoyerMessage(
     envoi: Envoi;
     /** Les fichiers désignés par « Joindre » ou déposés sur la fenêtre. */
     joints: string[];
+    /** La demande à corriger ou à reprendre, par son rang dans le fil ; la dernière si rien n'est dit. */
+    index?: number | undefined;
   },
   recevoir: (morceau: Morceau) => void,
 ): Promise<Message[]> {

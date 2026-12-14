@@ -24,6 +24,7 @@ const COMMANDES_APPLI: &[&str] = &[
     "decharger_modele",
     "lire_messages",
     "lire_image",
+    "rembobiner",
     "envoyer_message",
     "arreter_reponse",
     "lire_instructions",

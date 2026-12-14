@@ -5,6 +5,7 @@ import {
   envoyerMessage,
   lireAccord,
   lireMessages,
+  rembobiner as rembobinerFil,
   repondreAccord,
   repondreQuestion,
   type Accord,
@@ -23,15 +24,23 @@ export const chat = $state({
   /** La conversation dont le fil est affiché. */
   id: null as number | null,
   messages: [] as Message[],
-  /** La réponse qui arrive, et sa conversation. */
-  enCours: null as { id: number; envoi: Envoi; demande: string; texte: string; reflexion: string; relu: boolean } | null,
+  /** La réponse qui arrive, et sa conversation. `index` : la demande qu'elle reprend, s'il y en a une. */
+  enCours: null as {
+    id: number;
+    envoi: Envoi;
+    demande: string;
+    index: number | undefined;
+    texte: string;
+    reflexion: string;
+    relu: boolean;
+  } | null,
   /** L'écriture qui attend ta réponse. */
   accord: null as Accord | null,
   /** Monte à chaque étape de l'agent : les listes qui en dépendent se relisent. */
   etapes: 0,
-  /** Ce qui est écrit sous le fil, et s'il corrige la dernière demande. */
+  /** Ce qui est écrit sous le fil, et le rang de la demande qu'il corrige. */
   saisie: '',
-  correction: false,
+  correction: null as number | null,
   /** Les agents au travail pendant la réponse en cours. */
   agents: [] as AgentEnCours[],
   /** Ce que la commande en cours écrit. */
@@ -53,7 +62,7 @@ export async function ouvrir(id: number | null): Promise<void> {
   chat.occupe = null;
   chat.erreur = '';
   // Une correction commencée n'a de sens que dans sa conversation.
-  if (chat.correction) annulerCorrection();
+  if (chat.correction !== null) annulerCorrection();
   if (id === null) return;
   try {
     const lus = await lireMessages(id);
@@ -76,33 +85,57 @@ function oublierEnvoyes(id: number, envoyes: string[]): void {
   else jointsGardes.retirer(id, envoyes);
 }
 
-export function corriger(): void {
-  const derniere = derniereDemande(chat.messages);
-  if (!derniere || chat.enCours !== null) return;
-  chat.saisie = derniere.contenu;
-  chat.correction = true;
+export function corriger(index: number): void {
+  const demande = chat.messages[index];
+  if (demande?.role !== 'user' || chat.enCours !== null) return;
+  chat.saisie = demande.contenu;
+  chat.correction = index;
 }
 
 export function annulerCorrection(): void {
-  chat.correction = false;
+  chat.correction = null;
   chat.saisie = '';
 }
 
+/** Revient juste avant une demande, et la remet dans la saisie. */
+export async function rembobiner(index: number): Promise<void> {
+  const id = chat.id;
+  const demande = chat.messages[index];
+  if (id === null || demande?.role !== 'user' || chat.enCours !== null) return;
+  chat.erreur = '';
+  try {
+    const fil = await rembobinerFil(id, index);
+    if (chat.id !== id) return;
+    chat.messages = fil;
+    chat.saisie = demande.contenu;
+    chat.correction = null;
+    chat.etapes++;
+  } catch (e) {
+    chat.erreur = messageErreur(e);
+  }
+}
+
 /** Envoie la demande ; rend faux si rien n'est parti, pour que la saisie soit gardée. */
-export async function envoyer(id: number, demande: string, envoi: Envoi = 'nouveau'): Promise<boolean> {
+export async function envoyer(
+  id: number,
+  demande: string,
+  envoi: Envoi = 'nouveau',
+  index?: number,
+): Promise<boolean> {
   if (chat.enCours !== null) return false;
-  const derniere = derniereDemande(chat.messages);
+  const rang = envoi === 'nouveau' ? undefined : (index ?? derniereDemande(chat.messages)?.index);
+  const visee = rang === undefined ? undefined : chat.messages[rang];
   // Une « correction » sans changement demande simplement une autre réponse.
-  if (envoi === 'corriger' && derniere?.contenu === demande) envoi = 'regenerer';
-  if (envoi === 'regenerer') demande = derniere?.contenu ?? demande;
+  if (envoi === 'corriger' && visee?.contenu === demande) envoi = 'regenerer';
+  if (envoi === 'regenerer') demande = visee?.contenu ?? demande;
   chat.erreur = '';
   chat.agents = [];
   chat.sortie = '';
-  chat.enCours = { id, envoi, demande, texte: '', reflexion: '', relu: false };
+  chat.enCours = { id, envoi, demande, index: rang, texte: '', reflexion: '', relu: false };
   let parti = false;
   const joints = envoi === 'regenerer' ? [] : $state.snapshot(chat.joints);
   try {
-    const message = { id, texte: demande, envoi, joints };
+    const message = { id, texte: demande, envoi, joints, index: rang };
     const fil = await envoyerMessage(message, (morceau) => {
       parti = true;
       if (!chat.enCours) return;
@@ -194,8 +227,8 @@ export async function repondreALaQuestion(reponse: string): Promise<void> {
   }
 }
 
-export async function regenerer(): Promise<void> {
-  if (chat.id !== null) await envoyer(chat.id, '', 'regenerer');
+export async function regenerer(index: number): Promise<void> {
+  if (chat.id !== null) await envoyer(chat.id, '', 'regenerer', index);
 }
 
 export async function arreter(): Promise<void> {

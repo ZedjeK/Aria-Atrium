@@ -5,6 +5,12 @@ sont dans `docs/releases/`.
 
 ## Non publié
 
+### Ajouté
+
+- Dans la conversation : copier n'importe lequel de tes messages, modifier une question ancienne, redemander une
+  réponse ancienne, et « Rembobiner » pour revenir juste avant une question. Ce qui retire des messages demande un
+  second clic et garde une copie ; les fichiers que l'agent a écrits restent.
+
 ### Modifié
 
 - Quand le modèle charge un connecteur, il lit aussi son mode d'emploi : celui que donne le serveur, et pour Blender
@@ -19,6 +25,7 @@ sont dans `docs/releases/`.
 - Une vérification des moteurs qui échoue (sans réseau, par exemple) se note au Journal, plus seulement à l'écran.
 - Les images s'affichent dans la conversation : les captures faites par le modèle et les pièces jointes. Un clic les
   agrandit.
+- En petite fenêtre, la zone de saisie se resserre : le fil de la conversation reste lisible.
 - L'onglet « Arrière-plan » suit la fin de la sortie, au lieu de rester sur les premières lignes.
 
 ## 1.0.0-essai.6

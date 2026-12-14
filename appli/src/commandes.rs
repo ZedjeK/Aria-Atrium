@@ -574,6 +574,21 @@ pub fn lire_image(etat: State<'_, Etat>, id: u64, fichier: String) -> Result<Str
     pieces::adresse_image(&etat.dossier, id, &fichier)
 }
 
+/// Retire une demande et tout ce qui la suit. Une copie du fil est gardée d'abord ; les fichiers écrits restent.
+#[tauri::command(async)]
+pub fn rembobiner(etat: State<'_, Etat>, id: u64, index: usize) -> Result<Vec<Message>, String> {
+    pas_pendant_une_reponse()?;
+    let _verrou = verrou();
+    let fil = messages::avant(messages::lire(&etat.dossier, id)?, index)?;
+    messages::reecrire(&etat.dossier, id, fil.clone())?;
+    journal::consigner(
+        &etat.dossier,
+        "conversation",
+        "conversation rembobinée, une copie est gardée",
+    );
+    Ok(fil)
+}
+
 #[tauri::command]
 pub fn arreter_reponse() {
     ARRET.store(true, Ordering::SeqCst);
@@ -600,6 +615,9 @@ pub struct Envoyee {
     envoi: Envoi,
     /// Les fichiers désignés par « Joindre » ou déposés sur la fenêtre.
     joints: Vec<PathBuf>,
+    /// La demande à corriger ou à reprendre, par son rang dans le fil ; la dernière si rien n'est dit.
+    #[serde(default)]
+    index: Option<usize>,
 }
 
 /// Envoie le fil au modèle chargé, transmet la réponse au fil de l'eau et l'enregistre, même interrompue. Rend le fil
@@ -616,6 +634,7 @@ pub fn envoyer_message(
         texte,
         envoi,
         joints,
+        index,
     } = demande;
     if joints.iter().any(|c| !fichiers::accorde(&app, c)) {
         return Err("joins tes fichiers par le bouton « Joindre » ou en les déposant".to_owned());
@@ -648,7 +667,7 @@ pub fn envoyer_message(
         (&app, &etat.dossier),
         id,
         (texte, joints),
-        envoi,
+        (envoi, index),
         &preset,
         &cle,
         &canal,
@@ -662,12 +681,21 @@ fn preparer(
     dossier: &Dossier,
     id: u64,
     texte: String,
-    envoi: Envoi,
+    (envoi, index): (Envoi, Option<usize>),
     mut joints: Vec<pieces::Piece>,
 ) -> Result<Vec<Message>, String> {
     let _verrou = verrou();
     if envoi == Envoi::Regenerer {
-        let fil = messages::sans_derniere_reponse(messages::lire(dossier, id)?);
+        let ancien = messages::lire(dossier, id)?;
+        let fil = match index {
+            Some(index) => {
+                let demande = ancien.get(index).cloned();
+                let mut debut = messages::avant(ancien, index)?;
+                debut.extend(demande);
+                debut
+            }
+            None => messages::sans_derniere_reponse(ancien),
+        };
         if fil.is_empty() {
             return Err("il n'y a pas encore de demande à reprendre".to_owned());
         }
@@ -675,13 +703,15 @@ fn preparer(
     }
     if envoi == Envoi::Corriger {
         let ancien = messages::lire(dossier, id)?;
-        // Corriger sans rien joindre de nouveau garde les pièces de la demande d'avant.
-        if joints.is_empty()
-            && let Some(m) = ancien.iter().rfind(|m| m.role == Role::User)
-        {
-            joints = m.pieces.clone();
+        if let Some(index) = index.or_else(|| ancien.iter().rposition(|m| m.role == Role::User)) {
+            // Corriger sans rien joindre de nouveau garde les pièces de la demande d'avant.
+            if joints.is_empty()
+                && let Some(m) = ancien.get(index)
+            {
+                joints = m.pieces.clone();
+            }
+            messages::reecrire(dossier, id, messages::avant(ancien, index)?)?;
         }
-        messages::reecrire(dossier, id, messages::sans_dernier_echange(ancien))?;
     }
     conversations::titrer_si_neuve(dossier, id, &texte)?;
     messages::ajouter(
@@ -1554,7 +1584,7 @@ fn repondre_et_garder(
     (app, dossier): (&AppHandle, &Dossier),
     id: u64,
     (texte, joints): (String, Vec<PathBuf>),
-    envoi: Envoi,
+    (envoi, index): (Envoi, Option<usize>),
     preset: &Preset,
     cle: &str,
     canal: &Channel<Morceau>,
@@ -1567,7 +1597,7 @@ fn repondre_et_garder(
     } else {
         pieces::ajouter(dossier, id, &joints, voit, maintenant())?
     };
-    let mut fil = preparer(dossier, id, texte, envoi, nouvelles)?;
+    let mut fil = preparer(dossier, id, texte, (envoi, index), nouvelles)?;
     pieces::charger(dossier, id, &mut fil, voit);
     navigateur::permettre(&reglages_agent::lire(dossier).exceptions);
     let mut monde = Reel {

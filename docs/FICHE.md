@@ -79,9 +79,12 @@ Le chat : les messages sont dans `conversations\<id>.json`. La réponse arrive p
 ne sort pas du Rust. Les réflexions passées ne sont pas renvoyées au modèle. Le Markdown est découpé puis affiché
 comme du texte, sans HTML injecté ni lien cliquable. La façon de répondre vient de la fiche du modèle chargé.
 
-Sous le fil : copier une réponse ou un bloc de code, régénérer la dernière réponse, corriger la dernière question, et
-choisir le modèle à charger. Régénérer ne remplace l'ancienne réponse qu'une fois la nouvelle arrivée ; régénérer et
-corriger gardent d'abord une copie de la conversation dans `sauvegardes\` (cinq au plus par conversation).
+Sous chaque message : copier une question, une réponse ou un bloc de code ; modifier une question ; redemander une
+réponse ; « Rembobiner » pour revenir juste avant une question. Le modèle à charger se choisit sous la saisie. Une
+autre réponse à la dernière question ne remplace l'ancienne qu'une fois la nouvelle arrivée. Ce qui retire des messages
+plus anciens demande un second clic ; régénérer, modifier et rembobiner gardent d'abord une copie de la conversation
+dans `sauvegardes\` (cinq au plus par conversation). Les fichiers écrits par l'agent ne sont pas annulés (onglet
+« Modifs »).
 
 ## Découvrir (Hugging Face)
 
