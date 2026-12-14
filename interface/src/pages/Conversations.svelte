@@ -28,7 +28,12 @@
   /** Sous cette largeur de page, le panneau droit se pose par-dessus la conversation. */
   const LARGEUR_ETROITE = 760;
 
+  /** Sous cette hauteur de fenêtre, la saisie se resserre pour laisser le fil lisible. */
+  const HAUTEUR_BASSE = 760;
+
   let largeur = $state(0);
+  let hauteur = $state(0);
+  const basse = $derived(hauteur > 0 && hauteur < HAUTEUR_BASSE);
 
   const courante = $derived(conversations.courante);
   const etroit = $derived(largeur > 0 && largeur < LARGEUR_ETROITE);
@@ -134,7 +139,9 @@
   }
 </script>
 
-<div class="travail" class:etroit style:grid-template-columns={colonnes} bind:clientWidth={largeur}>
+<svelte:window bind:innerHeight={hauteur} />
+
+<div class="travail" class:basse class:etroit style:grid-template-columns={colonnes} bind:clientWidth={largeur}>
   <section class="conversation" aria-label="Conversation">
     <header>
       <h1 title={courante?.titre}>{courante?.titre ?? 'Conversations'}</h1>
@@ -150,7 +157,7 @@
       </p>
     {/if}
 
-    <Panneau titre="Ta demande" accentue={!chat.accord}>
+    <Panneau titre="Ta demande" titreCache={basse} accentue={!chat.accord}>
       {#if proposees.length > 0}
         <ul class="competences" aria-label="Compétences">
           {#each proposees as c (c.nom)}
@@ -166,7 +173,7 @@
       <textarea
         bind:this={zone}
         aria-label="Ta demande"
-        rows="3"
+        rows={basse ? 2 : 3}
         bind:value={chat.saisie}
         onkeydown={clavier}
         placeholder={pret ? 'Écris ta demande, ou / pour une compétence' : 'Charge un modèle pour discuter'}
@@ -177,31 +184,33 @@
           <button type="button" class="action" onclick={annulerCorrection}>Annuler</button>
         </p>
       {/if}
-      <div class="joints">
-        <button type="button" class="action" disabled={chat.enCours !== null} onclick={() => void choisirJoints()}>
-          + Joindre
-        </button>
-        {#each chat.joints as chemin (chemin)}
-          <span class="joint" title={chemin}>
-            {nomDossier(chemin)}
-            <button
-              type="button"
-              aria-label={`Retirer ${nomDossier(chemin)}`}
-              onclick={() => (chat.joints = chat.joints.filter((c) => c !== chemin))}>×</button
-            >
-          </span>
-        {/each}
-      </div>
-      <div class="travail-de">
-        {#if courante?.dossier}
-          <span class="code" title={courante.dossier}>Dossier : {nomDossier(courante.dossier)}</span>
-          <button type="button" class="action" disabled={chat.enCours !== null} onclick={() => void choisirTravail()}>Changer</button>
-          <button type="button" class="action" disabled={chat.enCours !== null} onclick={() => void retirerTravail()}>Retirer</button>
-        {:else}
-          <button type="button" class="action" disabled={chat.enCours !== null} onclick={() => void choisirTravail()}>
-            + Dossier de travail (agent)
+      <div class="outils">
+        <div class="joints">
+          <button type="button" class="action" disabled={chat.enCours !== null} onclick={() => void choisirJoints()}>
+            + Joindre
           </button>
-        {/if}
+          {#each chat.joints as chemin (chemin)}
+            <span class="joint" title={chemin}>
+              {nomDossier(chemin)}
+              <button
+                type="button"
+                aria-label={`Retirer ${nomDossier(chemin)}`}
+                onclick={() => (chat.joints = chat.joints.filter((c) => c !== chemin))}>×</button
+              >
+            </span>
+          {/each}
+        </div>
+        <div class="travail-de">
+          {#if courante?.dossier}
+            <span class="code" title={courante.dossier}>Dossier : {nomDossier(courante.dossier)}</span>
+            <button type="button" class="action" disabled={chat.enCours !== null} onclick={() => void choisirTravail()}>Changer</button>
+            <button type="button" class="action" disabled={chat.enCours !== null} onclick={() => void retirerTravail()}>Retirer</button>
+          {:else}
+            <button type="button" class="action" disabled={chat.enCours !== null} onclick={() => void choisirTravail()}>
+              + Dossier de travail (agent)
+            </button>
+          {/if}
+        </div>
       </div>
       <div class="actions">
         <label class="modele">
@@ -372,6 +381,18 @@
   .competences .code {
     color: var(--cyan);
     white-space: nowrap;
+  }
+
+  /* Fenêtre basse : les pièces jointes et le dossier de travail partagent une ligne. */
+  .basse .outils {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 18px;
+  }
+
+  .basse .conversation {
+    gap: 8px;
   }
 
   .joints {
