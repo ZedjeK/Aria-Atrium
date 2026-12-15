@@ -13,6 +13,10 @@ sont dans `docs/releases/`.
   reste affiché et sur le disque ; le modèle ne relit plus que le résumé et la suite.
 - Un bouton « Exporter » dans l'en-tête de la conversation : le fil s'écrit en Markdown dans le fichier que tu choisis.
   Ni la réflexion du modèle, ni le détail des outils n'y figurent.
+- Notifications de Windows : fenêtre réduite ou derrière une autre, tu es prévenu quand une réponse est finie, qu'elle
+  s'arrête sur une erreur, ou que l'agent attend ton accord ou ta réponse. Rien n'est montré fenêtre devant, ni si la case
+  « Notifications » des Paramètres est décochée ; le texte ne reprend rien de la conversation ; un clic ramène la fenêtre
+  sur la conversation concernée.
 
 ### Modifié
 

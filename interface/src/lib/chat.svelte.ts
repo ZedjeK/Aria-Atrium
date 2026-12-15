@@ -1,5 +1,5 @@
 // La discussion : le fil affiché et la réponse en cours. Elle continue si l'on change de page ou de conversation.
-import { choisirEnregistrement, messageErreur } from 'aria-interface';
+import { choisirEnregistrement, messageErreur, notifier } from 'aria-interface';
 import {
   arreterReponse,
   envoyerMessage,
@@ -21,6 +21,7 @@ import { nomDeFichier, peutExporter } from './exporter';
 import { derniereDemande } from './fil';
 import { JOINTS_MAX, JointsGardes, ajouterJoints, sansEnvoyes } from './joints';
 import { relire } from './modele.svelte';
+import { evenementDeLAccord, prevenir, type Evenement } from './notifications';
 import { OccupationsGardees, peutResumer } from './contexte';
 import { vue } from './vue.svelte';
 
@@ -65,6 +66,13 @@ export const chat = $state({
 
 const jointsGardes = new JointsGardes();
 const occupationsGardees = new OccupationsGardees();
+
+/** Prévient l'utilisateur qu'il doit regarder : rien n'est montré fenêtre devant ; sinon un clic revient sur `id`. */
+function avertir(evenement: Evenement, id: number): void {
+  void prevenir(evenement, id, notifier, (conversation) => {
+    vue.choisie = conversation;
+  });
+}
 
 export async function ouvrir(id: number | null): Promise<void> {
   if (chat.id === id) return;
@@ -212,7 +220,12 @@ export async function envoyer(
         occupationsGardees.retenir(id, morceau.occupe);
         if (chat.id === id) chat.occupe = morceau.occupe;
       }
-      else if (morceau.genre === 'accord') void lireAccord().then((a) => (chat.accord = a));
+      else if (morceau.genre === 'accord') {
+        void lireAccord().then((a) => {
+          chat.accord = a;
+          if (a) avertir(evenementDeLAccord(a.genre), id);
+        });
+      }
       else if (morceau.genre === 'artefact') montrer(morceau.numero);
       else if (morceau.genre === 'sortie') chat.sortie = ajouterSortie(chat.sortie, morceau.texte);
       else {
@@ -224,9 +237,11 @@ export async function envoyer(
     oublierEnvoyes(id, joints);
     // Le modèle a pu en créer une : « / » doit la proposer.
     void chargerCompetences().catch(() => {});
+    avertir('fini', id);
     return true;
   } catch (e) {
     chat.erreur = messageErreur(e);
+    avertir('erreur', id);
     // Le moteur a pu s'arrêter : la barre du haut ne doit pas continuer à le dire chargé.
     void relire();
     // La demande a pu être enregistrée avant l'échec : le disque fait foi.

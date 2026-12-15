@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-socle-notifier"
+description = "Enables the socle_notifier command without any pre-configured scope."
+commands.allow = ["socle_notifier"]
+
+[[permission]]
+identifier = "deny-socle-notifier"
+description = "Denies the socle_notifier command without any pre-configured scope."
+commands.deny = ["socle_notifier"]
