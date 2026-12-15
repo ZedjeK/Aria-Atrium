@@ -24,11 +24,15 @@ on en est ; il se met à jour à chaque lot.
 | 5. Compétences et artefacts | `SKILL.md` (créer, importer, appliquer avec « / »), mémoire de projet, artefacts isolés du réseau et des fichiers | fait, à essayer | des essais |
 | 6. Extensions MCP | Serveurs locaux, accord par outil, jetons chiffrés par DPAPI : fait. Restent les serveurs distants (HTTP) | en partie | tes serveurs à brancher, et dire s'il t'en faut de distants |
 | 7. Réglages complets | Fiche par modèle, instructions, question, vérification, résumé, pièces jointes, outils GitHub, recherche Hugging Face : fait. Reste le serveur local compatible OpenAI | en partie | des essais ; dire si tu veux le serveur local |
-| 8. Voix | Dictée (whisper.cpp) et lecture en français ; licences à vérifier avant d'embarquer quoi que ce soit | à faire | accord pour les modèles téléchargés |
+| 8. Voix | Dictée (whisper.cpp) et lecture en français ; licences à vérifier avant d'embarquer quoi que ce soit | à faire, après le lot 12 à 14 | accord pour les modèles téléchargés |
 | 9. Sous-agents et tâches longues | Quatre agents appelés par le modèle, en parallèle en lecture : fait. Restent les notifications | en partie | des essais |
 | 10. PowerShell administrateur | Sur plan validé : une décision dans Aria-Modele d'abord (fiche, « Écarts au contrat ») | à faire | ta décision |
 | 10 bis. Navigateur piloté | Pour les formulaires et les pages à CAPTCHA : une fenêtre visible de l'appli, avec un profil à part ; l'utilisateur valide lui-même un CAPTCHA puis le modèle reprend, et peut prendre la main à tout moment ; accord avant tout envoi, publication, suppression ou achat ; mots de passe et cartes tapés par lui, jamais lus par le modèle ; réseau local bloqué sauf exceptions ajoutées. La recherche reste à SearXNG. Référence : le navigateur de la 0.27 | fait, à essayer | des essais sur de vrais sites |
 | 11. Version d'essai | Socle à jour, README, licences, notes, zip `1.0.0-essai.N` | à faire | publier le socle, valider et publier la version |
+| 12. Parité avec Claude Code, Goose et Bionic, essai.9 | « Résumer maintenant » (#156), export en Markdown (#157), notifications (#158), lecture des PDF (#159) | en cours | des essais |
+| 13. Parité, essai.10 | « Rembobiner » qui défait les fichiers (#160), mode « Plan d'abord » (#161), décodage spéculatif mesuré avant d'être retenu (#162) | à faire | des essais ; ton modèle pour la mesure |
+| 14. Parité, essai.11 | Plusieurs réponses en même temps (#163), agents et skills créés par l'utilisateur (#164) | à faire | des essais |
+| 15. Souvenirs | Ce que le modèle retient d'une conversation à l'autre, avec la fiche « Toi » | à faire, après le lot 12 à 14 | ta décision sur ce qui est gardé |
 
 ## Restent hors du plan tant qu'ils ne sont pas demandés
 
