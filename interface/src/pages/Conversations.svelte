@@ -92,7 +92,7 @@
 
   async function choisirJoints() {
     try {
-      joindre(await choisirFichiers({ titre: 'Joindre des images ou des fichiers texte', plusieurs: true }));
+      joindre(await choisirFichiers({ titre: 'Joindre des images, des PDF ou des fichiers texte', plusieurs: true }));
     } catch (e) {
       signaler(messageErreur(e), true);
     }

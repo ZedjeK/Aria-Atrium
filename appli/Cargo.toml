@@ -18,6 +18,9 @@ tauri-build = { version = "2.7.6", features = [] }
 # Le socle partagé des applis Aria (décision 0007). Dans le dépôt modèle, par son chemin ; init.ps1 le remplace par
 # la dépendance git du dépôt modèle, épinglée par le tag de sa version.
 aria-coeur = { git = "https://github.com/ZedjeK/Aria-Modele", tag = "v2.13.0", features = ["fenetre", "moteur", "telechargement", "fichiers", "notifications"] }
+# Le texte des PDF joints, lu en local (MIT ou Apache-2.0). Sans ses fonctions par défaut : ni profils de couleur ICC, ni
+# chiffrement ancien (RC4), ni rendu, ni reconnaissance de caractères, ni réseau.
+pdf_oxide = { version = "0.3.78", default-features = false }
 # La clé tirée à chaque chargement de modèle.
 getrandom = "0.3.4"
 serde = { version = "1.0.229", features = ["derive"] }

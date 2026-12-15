@@ -17,6 +17,8 @@ sont dans `docs/releases/`.
   s'arrête sur une erreur, ou que l'agent attend ton accord ou ta réponse. Rien n'est montré fenêtre devant, ni si la case
   « Notifications » des Paramètres est décochée ; le texte ne reprend rien de la conversation ; un clic ramène la fenêtre
   sur la conversation concernée.
+- Pièces jointes : les PDF se joignent. Leur texte est lu en local, page par page, et part au modèle comme un fichier
+  texte (100 Ko au plus). Un PDF scanné, protégé par un mot de passe, abîmé ou trop long est refusé avec la raison.
 
 ### Modifié
 
