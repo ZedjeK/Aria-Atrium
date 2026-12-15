@@ -593,6 +593,81 @@ pub fn rembobiner(etat: State<'_, Etat>, id: u64, index: usize) -> Result<Vec<Me
     Ok(fil)
 }
 
+/// Résume la conversation maintenant, sans attendre les trois quarts du contexte. Le fil entier reste affiché et sur le
+/// disque ; le résumé s'y ajoute, et le modèle ne recevra plus que lui et la suite.
+#[tauri::command(async)]
+pub fn resumer_maintenant(etat: State<'_, Etat>, id: u64) -> Result<Vec<Message>, String> {
+    let en_service = etat_modele()
+        .filter(|m| m.pret)
+        .ok_or_else(|| "aucun modèle n'est chargé : charge-le d'abord".to_owned())?;
+    let cle = actif()
+        .1
+        .as_ref()
+        .map(|a| a.cle.clone())
+        .ok_or_else(|| "aucun modèle n'est chargé : charge-le d'abord".to_owned())?;
+    let preset = fiche::reponses(
+        presets::base(&etat.dossier)?,
+        &modeles::reglages(&etat.dossier)?.fiche(&en_service.chemin),
+    );
+    if REPOND.swap(true, Ordering::SeqCst) {
+        return Err("une réponse est déjà en cours".to_owned());
+    }
+    ARRET.store(false, Ordering::SeqCst);
+    let resultat = resumer_le_fil(&etat.dossier, id, &preset, &cle, en_service.vision);
+    REPOND.store(false, Ordering::SeqCst);
+    resultat
+}
+
+/// Rien à résumer tant que la conversation n'a pas de demande, ni juste après un résumé.
+fn fil_a_resumer(fil: &[Message]) -> Result<(), String> {
+    if !fil.iter().any(|m| m.role == Role::User) {
+        return Err("il n'y a encore rien à résumer".to_owned());
+    }
+    if fil.last().is_some_and(|m| m.role == Role::Resume) {
+        return Err("la conversation vient d'être résumée".to_owned());
+    }
+    Ok(())
+}
+
+fn resumer_le_fil(
+    dossier: &Dossier,
+    id: u64,
+    preset: &Preset,
+    cle: &str,
+    voit: bool,
+) -> Result<Vec<Message>, String> {
+    let mut fil = {
+        let _verrou = verrou();
+        messages::lire(dossier, id)?
+    };
+    fil_a_resumer(&fil)?;
+    pieces::charger(dossier, id, &mut fil, voit);
+    let corps = agent::demande_de_resume(&fil, &competences::lister(dossier), preset);
+    let mut texte = String::new();
+    discussion::repondre(cle, &corps, |morceau| {
+        if let Some(Morceau::Texte { texte: bout }) = morceau {
+            texte.push_str(&bout);
+        }
+        !ARRET.load(Ordering::SeqCst)
+    })
+    .map_err(|e| {
+        journal::consigner(
+            dossier,
+            "agent",
+            "résumé demandé : raté, la conversation reste entière",
+        );
+        format!("le résumé a échoué, la conversation reste entière : {e}")
+    })?;
+    if texte.trim().is_empty() {
+        journal::consigner(dossier, "agent", "résumé demandé : le modèle n'a rien rendu");
+        return Err("le modèle n'a rien répondu : la conversation reste entière".to_owned());
+    }
+    let _verrou = verrou();
+    let fil = messages::ajouter(dossier, id, agent::message_de_resume(&texte, maintenant()))?;
+    journal::consigner(dossier, "agent", "conversation résumée à la demande");
+    Ok(fil)
+}
+
 #[tauri::command]
 pub fn arreter_reponse() {
     ARRET.store(true, Ordering::SeqCst);
@@ -2356,4 +2431,34 @@ pub fn changer_section(etat: State<'_, Etat>, changement: ChangementSection) -> 
     let _verrou = verrou();
     conversations::changer_section(&etat.dossier, changement)?;
     conversations::sections(&etat.dossier)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn message(role: Role) -> Message {
+        Message {
+            role,
+            contenu: "x".to_owned(),
+            reflexion: None,
+            date: 1,
+            appels: Vec::new(),
+            pieces: Vec::new(),
+            coupee: false,
+        }
+    }
+
+    #[test]
+    fn une_conversation_vide_ou_deja_resumee_ne_se_resume_pas() {
+        assert!(fil_a_resumer(&[]).is_err());
+        assert!(fil_a_resumer(&[message(Role::Assistant)]).is_err());
+        assert!(fil_a_resumer(&[message(Role::User), message(Role::Resume)]).is_err());
+    }
+
+    #[test]
+    fn une_conversation_avec_une_demande_se_resume() {
+        assert!(fil_a_resumer(&[message(Role::User)]).is_ok());
+        assert!(fil_a_resumer(&[message(Role::User), message(Role::Assistant)]).is_ok());
+    }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { jaugeContexte, OccupationsGardees, SEUIL_RESUME_POURCENT } from './contexte';
+import { jaugeContexte, OccupationsGardees, peutResumer, SEUIL_RESUME_POURCENT } from './contexte';
 
 describe('la jauge du contexte', () => {
   it('ne dit rien de faux avant la première réponse', () => {
@@ -60,5 +60,31 @@ describe('les relevés gardés par conversation', () => {
     gardees.retenir(1, 10);
     gardees.oublier(1);
     expect(gardees.lire(1)).toBeNull();
+  });
+});
+
+describe('« Résumer maintenant »', () => {
+  const demande = { role: 'user' };
+  const reponse = { role: 'assistant' };
+  const resume = { role: 'resume' };
+
+  it('se propose dès qu\'il y a une demande et rien en cours', () => {
+    expect(peutResumer([demande], false, false)).toBe(true);
+    expect(peutResumer([demande, reponse], false, false)).toBe(true);
+  });
+
+  it('ne se propose pas sans demande', () => {
+    expect(peutResumer([], false, false)).toBe(false);
+    expect(peutResumer([reponse], false, false)).toBe(false);
+  });
+
+  it('ne se propose pas pendant une réponse ni pendant un résumé', () => {
+    expect(peutResumer([demande, reponse], true, false)).toBe(false);
+    expect(peutResumer([demande, reponse], false, true)).toBe(false);
+  });
+
+  it('ne se propose pas juste après un résumé, mais de nouveau après la suite', () => {
+    expect(peutResumer([demande, reponse, resume], false, false)).toBe(false);
+    expect(peutResumer([demande, reponse, resume, demande, reponse], false, false)).toBe(true);
   });
 });

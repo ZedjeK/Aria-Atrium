@@ -67,6 +67,20 @@ export function jaugeContexte(occupe: number | null, total: number): JaugeContex
 }
 
 /**
+ * « Résumer maintenant » se propose quand la conversation a une demande, qu'aucune réponse ni aucun résumé n'est en
+ * cours, et que le dernier message n'est pas déjà un résumé.
+ */
+export function peutResumer(
+  messages: readonly { role: string }[],
+  reponseEnCours: boolean,
+  resumeEnCours: boolean,
+): boolean {
+  if (reponseEnCours || resumeEnCours) return false;
+  if (!messages.some((m) => m.role === 'user')) return false;
+  return messages.at(-1)?.role !== 'resume';
+}
+
+/**
  * Le dernier relevé de chaque conversation : la jauge ne retombe pas à « pas encore mesuré » quand on change de
  * conversation, et un relevé qui arrive pendant qu'on en regarde une autre va à la sienne. Gardé en mémoire seulement :
  * à la réouverture de l'appli, le chiffre revient avec la première réponse.

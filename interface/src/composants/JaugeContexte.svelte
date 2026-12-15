@@ -9,9 +9,11 @@
     occupe: number | null;
     /** La taille du contexte du modèle chargé. */
     total: number;
+    /** Le bouton « Résumer maintenant » : absent sans cette propriété. */
+    resumer?: { possible: boolean; enCours: boolean; erreur: string; surClic: () => void };
   }
 
-  let { occupe, total }: Props = $props();
+  let { occupe, total, resumer }: Props = $props();
 
   const jauge = $derived(jaugeContexte(occupe, total));
 </script>
@@ -31,6 +33,12 @@
   </div>
   <p class="chiffre">{jauge.texte}</p>
   <p class="aide">{jauge.aide}</p>
+  {#if resumer}
+    <button type="button" class="action resumer" disabled={!resumer.possible} onclick={resumer.surClic}>
+      {resumer.enCours ? 'Résumé en cours…' : 'Résumer maintenant'}
+    </button>
+    {#if resumer.erreur}<p class="erreur" role="alert">{resumer.erreur}</p>{/if}
+  {/if}
 </div>
 
 <style>
@@ -78,6 +86,16 @@
   .aide {
     margin: 0;
     color: var(--texte-2);
+    font-size: 12px;
+  }
+
+  .resumer {
+    margin-top: 10px;
+  }
+
+  .erreur {
+    margin: 8px 0 0;
+    color: var(--rouge);
     font-size: 12px;
   }
 

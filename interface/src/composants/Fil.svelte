@@ -100,7 +100,7 @@
       {/if}
     {:else if message.role === 'resume'}
       <details class="appli">
-        <summary>Contexte presque plein : la conversation a été résumée pour la suite</summary>
+        <summary>Conversation résumée pour la suite</summary>
         <Markdown texte={message.contenu} />
       </details>
     {:else if message.role === 'verification'}

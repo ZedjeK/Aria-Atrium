@@ -35,7 +35,7 @@ Un catalogue y branche en un clic des connecteurs connus (GitHub, Blender, Unity
 besoin ; il voit les captures que Blender lui renvoie. Blender et Unity exécutent du code dans ton éditeur : le
 modèle te le montre avant. Tu peux lui brancher des serveurs MCP locaux (« Réglages », onglet « Extensions ») : chaque appel te demande ton
 accord, sauf les outils que tu autorises. Tu peux lui ouvrir un navigateur qu'il pilote sous tes yeux, pour les formulaires ; tu fais les CAPTCHA et les mots de passe. Le panneau droit a ton propre terminal PowerShell, que le modèle ne voit pas. Il peut te poser une question à boutons, relancer ta commande de test après ses écritures, et résume la conversation
-quand le contexte se remplit. Tu peux joindre des images (si le modèle voit) et des fichiers texte.
+quand le contexte se remplit, ou quand tu cliques sur « Résumer maintenant ». Tu peux joindre des images (si le modèle voit) et des fichiers texte.
 Avec « Livrer sur GitHub », l'agent livreur mène un changement jusqu'à la fusion sur le dépôt du
 dossier (il faut `git` et `gh` connecté).
 

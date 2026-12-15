@@ -9,7 +9,10 @@ sont dans `docs/releases/`.
 
 - Panneau droit, onglet « Environnement » : une jauge du contexte, avec le chiffre, la part occupée et un repère à 75 %,
   où la conversation est résumée toute seule. Chaque conversation garde son dernier relevé pendant que l'appli est ouverte.
+- Un bouton « Résumer maintenant » sous la jauge : la conversation se résume avant d'atteindre les 75 %. Le fil entier
+  reste affiché et sur le disque ; le modèle ne relit plus que le résumé et la suite.
 
+### Modifié
 
 - Socle commun des applis Aria en v2.13.0 : à l'installation, la version remplacée garde son numéro, même pour une
   version d'essai ; les zones de texte sont habillées comme les autres champs.

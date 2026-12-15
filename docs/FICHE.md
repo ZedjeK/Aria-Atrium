@@ -295,7 +295,9 @@ outil et a signalé, sans obéir, un ordre glissé dans le résultat :
   qui a deux corrections. Si une écriture est partie sans que les différences soient vues (écritures libres, « Toujours
   ici »), le dossier est marqué (`non_relus.json`) et la commande demande l'accord, jusqu'à ce qu'il soit donné.
 - **Résumé** : au-delà des trois quarts du contexte, le modèle résume ; il ne reçoit plus que ce résumé et la suite. Le
-  fil entier reste à l'écran et sur le disque.
+  fil entier reste à l'écran et sur le disque. Le bouton « Résumer maintenant » (onglet « Environnement ») fait le même
+  résumé à la demande, avec la même consigne ; refusé sans modèle chargé, sans demande, pendant une réponse ou juste
+  après un résumé. En échec, le fil reste entier et l'écran le dit.
 
 ## Pièces jointes
 
