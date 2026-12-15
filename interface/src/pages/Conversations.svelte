@@ -10,10 +10,11 @@
   import VoletDroit from '../composants/VoletDroit.svelte';
   import { abreger } from '../lib/abreger';
   import { nomDossier } from '../lib/agent';
-  import { annulerCorrection, arreter, chat, envoyer, joindre, ouvrir } from '../lib/chat.svelte';
+  import { annulerCorrection, arreter, chat, envoyer, exporter, joindre, ouvrir } from '../lib/chat.svelte';
   import { propositions } from '../lib/competences';
   import { chargerCompetences, competences } from '../lib/competences.svelte';
   import { classer, conversations, nouvelle, relireListe } from '../lib/conversations.svelte';
+  import { peutExporter } from '../lib/exporter';
   import { POIGNEE, VOLET, ajuster, borner, retenir } from '../lib/largeurs';
   import { charger, lireListe, modele, relire } from '../lib/modele.svelte';
   import { vue } from '../lib/vue.svelte';
@@ -145,8 +146,15 @@
   <section class="conversation" aria-label="Conversation">
     <header>
       <h1 title={courante?.titre}>{courante?.titre ?? 'Conversations'}</h1>
+      <button
+        type="button"
+        class="bascule"
+        disabled={!peutExporter(chat.messages, chat.enExport)}
+        onclick={() => exporter(courante?.titre ?? '')}>Exporter</button
+      >
       <button type="button" class="bascule" aria-pressed={volet} onclick={basculer}>Panneau</button>
     </header>
+    {#if chat.exporte}<p class="exporte" role="status">{chat.exporte}</p>{/if}
 
     <Fil reprendre={() => zone?.focus()} />
 
@@ -333,6 +341,17 @@
     letter-spacing: 0.1em;
     text-transform: uppercase;
     cursor: pointer;
+  }
+
+  .bascule:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  .exporte {
+    margin: 0;
+    color: var(--texte-2);
+    font-size: 13px;
   }
 
   .bascule[aria-pressed='true'] {

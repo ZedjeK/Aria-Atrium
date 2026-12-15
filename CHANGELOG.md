@@ -11,6 +11,8 @@ sont dans `docs/releases/`.
   où la conversation est résumée toute seule. Chaque conversation garde son dernier relevé pendant que l'appli est ouverte.
 - Un bouton « Résumer maintenant » sous la jauge : la conversation se résume avant d'atteindre les 75 %. Le fil entier
   reste affiché et sur le disque ; le modèle ne relit plus que le résumé et la suite.
+- Un bouton « Exporter » dans l'en-tête de la conversation : le fil s'écrit en Markdown dans le fichier que tu choisis.
+  Ni la réflexion du modèle, ni le détail des outils n'y figurent.
 
 ### Modifié
 

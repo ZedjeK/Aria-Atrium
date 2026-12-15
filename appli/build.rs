@@ -26,6 +26,7 @@ const COMMANDES_APPLI: &[&str] = &[
     "lire_image",
     "rembobiner",
     "resumer_maintenant",
+    "exporter_conversation",
     "envoyer_message",
     "arreter_reponse",
     "lire_instructions",
