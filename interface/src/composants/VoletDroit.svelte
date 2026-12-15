@@ -22,6 +22,7 @@
   import { vue } from '../lib/vue.svelte';
   import ArrierePlan from './ArrierePlan.svelte';
   import Cadre from './Artefact.svelte';
+  import JaugeContexte from './JaugeContexte.svelte';
   import Terminal from './Terminal.svelte';
 
   interface Props {
@@ -130,13 +131,8 @@
           {#if modele.charge}
             <dt>Lancé avec</dt>
             <dd>{modele.charge.moteur}</dd>
-            <dt>Contexte</dt>
-            <dd>
-              {chat.occupe === null ? '' : `${chat.occupe.toLocaleString('fr-FR')} / `}{modele.charge.contexte.toLocaleString(
-                'fr-FR',
-              )}
-            </dd>
           {/if}
+
           <!-- Un modèle chargé dit déjà avec quel moteur : la liste des moteurs ne sert qu'avant. -->
           {#each enAttente as moteur (moteur.id)}
             <dt>{moteur.nom}</dt>
@@ -144,6 +140,11 @@
           {/each}
         </dl>
       </Panneau>
+      {#if modele.charge}
+        <Panneau titre="Contexte">
+          <JaugeContexte occupe={chat.occupe} total={modele.charge.contexte} />
+        </Panneau>
+      {/if}
       <Panneau titre="Agents">
         {#if appeles.length === 0 && auTravail.length === 0}
           <p>Aucun appelé dans cette conversation : le modèle les lance quand la demande s'y prête.</p>

@@ -5,7 +5,11 @@ sont dans `docs/releases/`.
 
 ## Non publié
 
-### Modifié
+### Ajouté
+
+- Panneau droit, onglet « Environnement » : une jauge du contexte, avec le chiffre, la part occupée et un repère à 75 %,
+  où la conversation est résumée toute seule. Chaque conversation garde son dernier relevé pendant que l'appli est ouverte.
+
 
 - Socle commun des applis Aria en v2.13.0 : à l'installation, la version remplacée garde son numéro, même pour une
   version d'essai ; les zones de texte sont habillées comme les autres champs.
