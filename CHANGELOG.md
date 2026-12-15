@@ -5,6 +5,10 @@ sont dans `docs/releases/`.
 
 ## Non publié
 
+## 1.0.0-essai.9
+
+Neuvième version d'essai : quatre gestes qui manquaient (résumer à la demande, exporter, être prévenu, lire les PDF).
+
 ### Ajouté
 
 - Panneau droit, onglet « Environnement » : une jauge du contexte, avec le chiffre, la part occupée et un repère à 75 %,
