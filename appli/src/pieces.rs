@@ -1,5 +1,6 @@
-//! Les pièces jointes d'une demande : des images, pour un modèle qui voit, et des fichiers texte. Chacune est copiée
-//! dans `conversations\<id>\pieces\` : la conversation reste lisible même si l'original disparaît.
+//! Les pièces jointes d'une demande : des images, pour un modèle qui voit, des fichiers texte et des PDF dont le texte
+//! est lu en local. Chacune est copiée dans `conversations\<id>\pieces\` : la conversation reste lisible même si
+//! l'original disparaît. Un PDF est gardé sous la forme de son texte.
 
 use std::fs;
 use std::io::Read;
@@ -11,10 +12,13 @@ use serde::{Deserialize, Serialize};
 
 use crate::agent::powershell::base64;
 use crate::messages::Message;
+use crate::pdf;
 
 const NOMBRE_MAX: usize = 5;
 const IMAGE_MAX: u64 = 10 * 1024 * 1024;
 const TEXTE_MAX: u64 = 100 * 1024;
+/// Un PDF peut peser lourd pour peu de texte (des images, des polices) ; son texte, lui, a la limite d'un fichier texte.
+const PDF_MAX: u64 = 20 * 1024 * 1024;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -136,12 +140,20 @@ fn examiner(source: &Path) -> Result<(String, Genre, Vec<u8>), String> {
         .filter(|c| !c.is_control())
         .take(120)
         .collect();
-    let octets = lire_borne(source, IMAGE_MAX)?;
+    let octets = lire_borne(source, PDF_MAX)?;
     if type_image(&octets).is_some() {
         if octets.len() as u64 > IMAGE_MAX {
             return Err(format!("{nom} : image trop grosse (10 Mo au plus)"));
         }
         return Ok((nom, Genre::Image, octets));
+    }
+    if pdf::est_un_pdf(&octets) {
+        if octets.len() as u64 > PDF_MAX {
+            return Err(format!("{nom} : PDF trop gros (20 Mo au plus)"));
+        }
+        // Le texte lu devient la pièce : il part au modèle comme un fichier texte, avec la même limite.
+        let texte = pdf::texte(octets, TEXTE_MAX as usize).map_err(|e| format!("{nom} : {e}"))?;
+        return Ok((nom, Genre::Texte, texte.into_bytes()));
     }
     if octets.len() as u64 > TEXTE_MAX {
         return Err(format!(
@@ -149,9 +161,7 @@ fn examiner(source: &Path) -> Result<(String, Genre, Vec<u8>), String> {
         ));
     }
     if octets.contains(&0) || std::str::from_utf8(&octets).is_err() {
-        return Err(format!(
-            "{nom} : ni une image ni un fichier texte (les PDF ne sont pas encore lus)"
-        ));
+        return Err(format!("{nom} : ni une image, ni un PDF, ni un fichier texte"));
     }
     Ok((nom, Genre::Texte, octets))
 }
@@ -382,5 +392,49 @@ mod tests {
             f[0].pieces[0].donnees.as_deref(),
             Some("(pièce jointe introuvable)")
         );
+    }
+
+    #[test]
+    fn un_pdf_joint_est_garde_sous_la_forme_de_son_texte() {
+        let temp = tempfile::tempdir().unwrap();
+        let dossier = Dossier::a(temp.path().join("donnees"));
+        let source = temp.path().join("rapport.pdf");
+        fs::write(&source, crate::pdf::essai::pdf_de(&["Budget : 800 euros"])).unwrap();
+        let pieces = ajouter(&dossier, 4, &[source], false, 9).unwrap();
+        let piece = pieces.first().unwrap();
+        assert_eq!((piece.nom.as_str(), piece.genre), ("rapport.pdf", Genre::Texte));
+        let gardee = fs::read_to_string(dossier_des_pieces(&dossier, 4).join(&piece.fichier)).unwrap();
+        assert!(gardee.contains("Budget : 800 euros"), "{gardee}");
+        let mut fil = fil(pieces);
+        charger(&dossier, 4, &mut fil, false);
+        let donnees = fil
+            .first()
+            .and_then(|m| m.pieces.first())
+            .and_then(|p| p.donnees.clone());
+        assert!(donnees.is_some_and(|d| d.contains("Budget : 800 euros")));
+    }
+
+    #[test]
+    fn un_pdf_sans_texte_est_refuse_avec_son_nom_et_rien_n_est_copie() {
+        let temp = tempfile::tempdir().unwrap();
+        let dossier = Dossier::a(temp.path().join("donnees"));
+        let scan = temp.path().join("scan.pdf");
+        fs::write(&scan, crate::pdf::essai::pdf_de(&[""])).unwrap();
+        let erreur = ajouter(&dossier, 4, &[scan], false, 9).unwrap_err();
+        assert!(
+            erreur.starts_with("scan.pdf : ") && erreur.contains("pas de texte"),
+            "{erreur}"
+        );
+        assert!(!dossier_des_pieces(&dossier, 4).exists());
+    }
+
+    #[test]
+    fn un_fichier_texte_qui_parle_des_pdf_reste_un_fichier_texte() {
+        let temp = tempfile::tempdir().unwrap();
+        let dossier = Dossier::a(temp.path().join("donnees"));
+        let source = temp.path().join("notes.md");
+        fs::write(&source, "Un PDF commence par %PDF-1.7, dit la norme.").unwrap();
+        let pieces = ajouter(&dossier, 4, &[source], false, 9).unwrap();
+        assert_eq!(pieces.first().map(|p| p.genre), Some(Genre::Texte));
     }
 }

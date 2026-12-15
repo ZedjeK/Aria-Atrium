@@ -26,6 +26,7 @@ mod messages;
 mod modeles;
 mod moteurs;
 mod navigateur;
+mod pdf;
 mod pieces;
 mod presets;
 mod protection;

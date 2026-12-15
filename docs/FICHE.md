@@ -26,7 +26,7 @@ Ce que cette appli a de propre. À relire avant toute modification, et à tenir 
 | Prochaine version : objectif | 1.0.0 : le chat local sur le socle, avec l'ossature des deux panneaux et la reprise de la 0.27 |
 | Non-objectifs | Navigateur piloté, contrôle du PC, modèles dans le cloud. Le Linux isolé et SearXNG sont entrés au plan le 2026-12-07 (`docs/FEUILLE-DE-ROUTE.md`) |
 | Plateformes | Windows 11 et Windows 10 22H2, x64 |
-| Budget | Exe de 25 Mo au plus ; 300 Mo de mémoire au repos sans modèle, WebView2 compris ; ouverture en 2 s au plus. Mesuré le 2026-12-07 : exe 6 Mo, 102 Mo au repos, ouverture 0,6 s au plus. Fond animé affiché : environ 25 % d'un cœur ; fenêtre réduite : 0 % |
+| Budget | Exe de 25 Mo au plus ; 300 Mo de mémoire au repos sans modèle, WebView2 compris ; ouverture en 2 s au plus. Mesuré le 2026-12-07 : exe 6 Mo, 102 Mo au repos, ouverture 0,6 s au plus. Avec la lecture des PDF (2026-12-15) : exe 11 Mo. Fond animé affiché : environ 25 % d'un cœur ; fenêtre réduite : 0 % |
 
 ## Périmètre
 
@@ -308,8 +308,12 @@ outil et a signalé, sans obéir, un ordre glissé dans le résultat :
 ## Pièces jointes
 
 Bouton « Joindre » ou glisser-déposer, cinq par demande. Images (PNG, JPEG, GIF, BMP, WebP, reconnues à leurs
-premiers octets, 10 Mo au plus) pour un modèle qui a sa vision, et fichiers texte UTF-8 (100 Ko au plus). Les PDF ne
-sont pas lus. Chaque pièce est copiée dans `conversations\<id>\pieces\` sous un nom choisi par l'appli ; son contenu
+premiers octets, 10 Mo au plus) pour un modèle qui a sa vision, et fichiers texte UTF-8 (100 Ko au plus), PDF (20 Mo au plus). Le texte d'un PDF est lu en local
+(bibliothèque `pdf_oxide`, sans réseau) et gardé à la place du PDF, page par page ; il a la limite d'un fichier texte. Un
+PDF scanné (sans texte), protégé par un mot de passe, abîmé, ou dont la lecture dure plus de 30 secondes est refusé avec
+un message qui dit pourquoi ; ses images ne sont pas lues. La lecture tourne sur son propre fil : un PDF piégé peut
+occuper de la mémoire jusqu'au délai de 30 secondes, sans arrêter l'appli ; un plantage de la bibliothèque sur un
+fichier abîmé est rattrapé et ne passe pas pour un plantage de l'appli. Chaque pièce est copiée dans `conversations\<id>\pieces\` sous un nom choisi par l'appli ; son contenu
 est donné au modèle comme une donnée.
 
 ## Le modèle choisit seul ses outils
