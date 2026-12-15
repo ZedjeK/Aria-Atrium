@@ -36,6 +36,8 @@ besoin ; il voit les captures que Blender lui renvoie. Blender et Unity exécute
 modèle te le montre avant. Tu peux lui brancher des serveurs MCP locaux (« Réglages », onglet « Extensions ») : chaque appel te demande ton
 accord, sauf les outils que tu autorises. Tu peux lui ouvrir un navigateur qu'il pilote sous tes yeux, pour les formulaires ; tu fais les CAPTCHA et les mots de passe. Le panneau droit a ton propre terminal PowerShell, que le modèle ne voit pas. Il peut te poser une question à boutons, relancer ta commande de test après ses écritures, et résume la conversation
 quand le contexte se remplit, ou quand tu cliques sur « Résumer maintenant ». Tu peux joindre des images (si le modèle voit) et des fichiers texte. « Exporter » écrit la conversation en Markdown, dans le fichier que tu choisis.
+Fenêtre réduite ou derrière une autre, Windows te prévient quand une réponse est finie ou qu'un accord t'attend (case
+« Notifications » des Paramètres) ; la notification ne dit rien de la conversation.
 Avec « Livrer sur GitHub », l'agent livreur mène un changement jusqu'à la fusion sur le dépôt du
 dossier (il faut `git` et `gh` connecté).
 
@@ -139,6 +141,8 @@ retire tout ce que l'appli a écrit hors de son dossier de données :
 - le démarrage avec Windows, si l'appli en a un (ses entrées dans le registre de
   ton compte) ;
 - le raccourci du Bureau, seulement s'il pointe vers l'appli ;
+- son inscription aux notifications de Windows, si une notification a été montrée (une clé de ton compte, sous
+  `HKCU\Software\Classes\AppUserModelId`) ;
 - les fichiers de l'appli dans `programme\`, une fois l'appli fermée ; ce que tu
   y as ajouté toi-même reste. Pour cela, l'appli laisse une copie de son exe
   dans `cache\` : elle part avec le dossier de données.

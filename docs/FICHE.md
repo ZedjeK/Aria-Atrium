@@ -10,7 +10,7 @@ Ce que cette appli a de propre. À relire avant toute modification, et à tenir 
 | Fond animé | Des caps : une aiguille et son arc de cercle apparaissent, pivotent vers un cap, puis s'effacent. Au hasard : place, rayon, cap, couleur (cyan, bleu, orange). De 3 à 6 par défaut, vitesse normale. |
 | Stack | Rust, Tauri 2, Svelte 5 (TypeScript) |
 | Socle | `v2.11.0` |
-| Modules en option | `moteur`, `telechargement`, `carte-graphique`, `fichiers`. Avec l'agent : `notifications`, `droits` ou son successeur (voir les écarts) |
+| Modules en option | `moteur`, `telechargement`, `carte-graphique`, `fichiers`, `notifications`. Avec l'agent : `droits` ou son successeur (voir les écarts) |
 | Moteurs et modèles | llama.cpp officiel et fork de PrismML (formats PQ2_0 et PTQ1_0), mis à jour au lancement (voir « Mise à jour des moteurs »). Modèles GGUF |
 | Droits administrateur | Non en 1.0. Ensuite, sur un plan validé (voir les écarts) |
 | Démarrage automatique | Non : l'appli ne sert pas en arrière-plan |
@@ -18,7 +18,7 @@ Ce que cette appli a de propre. À relire avant toute modification, et à tenir 
 | Linux isolé | Distribution WSL « Aria-Atrium » (voir « Linux isolé ») ; demande WSL déjà en place |
 | Port local | Aucun pour l'interface. llama-server sur `127.0.0.1:8701`, avec une clé tirée à chaque lancement |
 | Données de l'utilisateur | `%USERPROFILE%\.Aria-Atrium` : réglages, conversations, fiches des modèles. Secrètes : les variables des extensions MCP, chiffrées par DPAPI |
-| Écritures hors du dossier de données | Raccourci du Bureau (case décochée d'office) ; dossier commun `%USERPROFILE%\.Aria` ; la distribution déclarée dans WSL, sur clic. Avec l'agent : le dossier attaché à une conversation et ce que font les commandes, avec accord |
+| Écritures hors du dossier de données | Raccourci du Bureau (case décochée d'office) ; inscription aux notifications de Windows, à la première notification montrée (`HKCU\Software\Classes\AppUserModelId\Aria.Atrium`, retirée à la désinstallation) ; dossier commun `%USERPROFILE%\.Aria` ; la distribution déclarée dans WSL, sur clic. Avec l'agent : le dossier attaché à une conversation et ce que font les commandes, avec accord |
 | Données reprises d'une ancienne version | Voir « Reprise de la 0.27 » |
 | Connexions sortantes | Voir « Connexions sortantes » |
 | Composants tiers embarqués | Dans l'exe : polices Space Grotesk et IBM Plex Mono (SIL OFL 1.1), crates Rust et paquets npm. Téléchargés à la demande : llama.cpp et le fork de PrismML (MIT), runtime CUDA (licence NVIDIA), image Debian et ses paquets (licences libres de Debian), SearXNG (AGPL-3.0) et ses paquets Python |
