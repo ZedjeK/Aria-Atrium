@@ -18,6 +18,7 @@ import { ajouterSortie } from './duree';
 import { derniereDemande } from './fil';
 import { JOINTS_MAX, JointsGardes, ajouterJoints, sansEnvoyes } from './joints';
 import { relire } from './modele.svelte';
+import { OccupationsGardees } from './contexte';
 import { vue } from './vue.svelte';
 
 export const chat = $state({
@@ -53,13 +54,14 @@ export const chat = $state({
 });
 
 const jointsGardes = new JointsGardes();
+const occupationsGardees = new OccupationsGardees();
 
 export async function ouvrir(id: number | null): Promise<void> {
   if (chat.id === id) return;
   chat.joints = jointsGardes.changer(chat.id, id, $state.snapshot(chat.joints));
   chat.id = id;
   chat.messages = [];
-  chat.occupe = null;
+  chat.occupe = occupationsGardees.lire(id);
   chat.erreur = '';
   // Une correction commencée n'a de sens que dans sa conversation.
   if (chat.correction !== null) annulerCorrection();
@@ -148,7 +150,10 @@ export async function envoyer(
       if (morceau.genre === 'agent') suivreAgent(chat.agents, morceau.agent, morceau.outil, morceau.sujet);
       else if (morceau.genre === 'texte') chat.enCours.texte += morceau.texte;
       else if (morceau.genre === 'reflexion') chat.enCours.reflexion += morceau.texte;
-      else if (morceau.genre === 'contexte') chat.occupe = morceau.occupe;
+      else if (morceau.genre === 'contexte') {
+        occupationsGardees.retenir(id, morceau.occupe);
+        if (chat.id === id) chat.occupe = morceau.occupe;
+      }
       else if (morceau.genre === 'accord') void lireAccord().then((a) => (chat.accord = a));
       else if (morceau.genre === 'artefact') montrer(morceau.numero);
       else if (morceau.genre === 'sortie') chat.sortie = ajouterSortie(chat.sortie, morceau.texte);
