@@ -86,6 +86,12 @@ plus anciens demande un second clic ; régénérer, modifier et rembobiner garde
 dans `sauvegardes\` (cinq au plus par conversation). Les fichiers écrits par l'agent ne sont pas annulés (onglet
 « Modifs »).
 
+« Exporter » (en-tête de la conversation) écrit le fil en Markdown dans le fichier choisi par « Enregistrer sous » : les
+demandes, les réponses, les résumés et les vérifications, dans l'ordre. Il ne contient ni la réflexion du modèle, ni les
+arguments et résultats des outils (un appel tient en une ligne, par son nom), ni le contenu des pièces jointes (leur nom
+seulement). Un fichier qui existe déjà est copié d'abord dans `sauvegardes\`. Le Journal note l'export, sans titre ni
+chemin.
+
 ## Découvrir (Hugging Face)
 
 Onglet « Découvrir » de la page « Réglages » : les dépôts GGUF qui répondent aux mots, les plus téléchargés d'abord,

@@ -14,6 +14,7 @@ mod competences;
 mod conversations;
 mod decouvrir;
 mod discussion;
+mod exporter;
 mod github;
 mod huggingface;
 #[cfg(test)]
@@ -76,6 +77,7 @@ fn main() {
             commandes::lire_image,
             commandes::rembobiner,
             commandes::resumer_maintenant,
+            commandes::exporter_conversation,
             commandes::envoyer_message,
             commandes::arreter_reponse,
             commandes::lire_instructions,

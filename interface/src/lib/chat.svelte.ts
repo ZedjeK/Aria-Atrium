@@ -1,8 +1,9 @@
 // La discussion : le fil affiché et la réponse en cours. Elle continue si l'on change de page ou de conversation.
-import { messageErreur } from 'aria-interface';
+import { choisirEnregistrement, messageErreur } from 'aria-interface';
 import {
   arreterReponse,
   envoyerMessage,
+  exporterConversation,
   lireAccord,
   lireMessages,
   rembobiner as rembobinerFil,
@@ -16,6 +17,7 @@ import {
 import { suivreAgent, type AgentEnCours } from './agent';
 import { chargerCompetences } from './competences.svelte';
 import { ajouterSortie } from './duree';
+import { nomDeFichier, peutExporter } from './exporter';
 import { derniereDemande } from './fil';
 import { JOINTS_MAX, JointsGardes, ajouterJoints, sansEnvoyes } from './joints';
 import { relire } from './modele.svelte';
@@ -55,6 +57,9 @@ export const chat = $state({
   enResume: null as number | null,
   /** Pourquoi le dernier « Résumer maintenant » a échoué : montré sous le bouton, pas au bas du fil. */
   erreurResume: '',
+  /** Ce que dit le dernier export : « exportée », ou pourquoi il a échoué. Un export est en route si `enExport`. */
+  exporte: '',
+  enExport: false,
   erreur: '',
 });
 
@@ -67,6 +72,7 @@ export async function ouvrir(id: number | null): Promise<void> {
   chat.id = id;
   chat.messages = [];
   chat.erreurResume = '';
+  chat.exporte = '';
   chat.occupe = occupationsGardees.lire(id);
   chat.erreur = '';
   // Une correction commencée n'a de sens que dans sa conversation.
@@ -146,6 +152,28 @@ export async function resumerMaintenant(): Promise<void> {
     if (chat.id === id) chat.erreurResume = messageErreur(e);
   } finally {
     chat.enResume = null;
+  }
+}
+
+/** Exporte la conversation affichée en Markdown, dans le fichier que l'utilisateur choisit. Annuler n'écrit rien. */
+export async function exporter(titre: string): Promise<void> {
+  const id = chat.id;
+  if (id === null || !peutExporter(chat.messages, chat.enExport)) return;
+  chat.exporte = '';
+  chat.enExport = true;
+  try {
+    const chemin = await choisirEnregistrement({
+      titre: 'Exporter la conversation',
+      nomPropose: nomDeFichier(titre),
+      filtres: [{ nom: 'Markdown', extensions: ['md'] }],
+    });
+    if (chemin === null) return;
+    await exporterConversation(id, chemin);
+    if (chat.id === id) chat.exporte = 'Conversation exportée.';
+  } catch (e) {
+    if (chat.id === id) chat.exporte = messageErreur(e);
+  } finally {
+    chat.enExport = false;
   }
 }
 

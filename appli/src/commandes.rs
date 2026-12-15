@@ -35,6 +35,7 @@ use crate::competences::{self, Competence};
 use crate::conversations::{self, Changement, ChangementSection, Conversation};
 use crate::decouvrir::{self, Acces, Depot, Fiche};
 use crate::discussion::{self, Morceau};
+use crate::exporter;
 use crate::github::{self, Depot as DepotGit, Garde};
 use crate::huggingface::{self, Compte};
 use crate::linux;
@@ -666,6 +667,35 @@ fn resumer_le_fil(
     let fil = messages::ajouter(dossier, id, agent::message_de_resume(&texte, maintenant()))?;
     journal::consigner(dossier, "agent", "conversation résumée à la demande");
     Ok(fil)
+}
+
+/// Écrit la conversation en Markdown dans le fichier que l'utilisateur a choisi dans la fenêtre « Enregistrer sous ».
+/// Un fichier qui existe déjà est copié d'abord dans `sauvegardes\`.
+#[tauri::command(async)]
+pub fn exporter_conversation(
+    app: AppHandle,
+    etat: State<'_, Etat>,
+    id: u64,
+    chemin: String,
+) -> Result<(), String> {
+    if !fichiers::accorde(&app, chemin.as_ref()) {
+        return Err("choisis le fichier dans la fenêtre « Enregistrer sous »".to_owned());
+    }
+    let (titre, fil) = {
+        let _verrou = verrou();
+        let titre = conversations::lister(&etat.dossier)?
+            .into_iter()
+            .find(|c| c.id == id)
+            .map(|c| c.titre)
+            .unwrap_or_default();
+        (titre, messages::lire(&etat.dossier, id)?)
+    };
+    let markdown = exporter::en_markdown(&titre, &fil).ok_or_else(|| {
+        "cette conversation n'a encore aucune demande : il n'y a rien à exporter".to_owned()
+    })?;
+    exporter::ecrire(&etat.dossier, chemin.as_ref(), &markdown)?;
+    journal::consigner(&etat.dossier, "conversation", "conversation exportée en Markdown");
+    Ok(())
 }
 
 #[tauri::command]

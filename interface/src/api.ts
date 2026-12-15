@@ -199,6 +199,10 @@ export const lireMessages = (id: number): Promise<Message[]> => invoke<Message[]
 export const rembobiner = (id: number, index: number): Promise<Message[]> =>
   invoke<Message[]>('rembobiner', { id, index });
 
+/** Écrit la conversation en Markdown dans le fichier choisi par « Enregistrer sous » (appli\src\commandes.rs). */
+export const exporterConversation = (id: number, chemin: string): Promise<void> =>
+  invoke<void>('exporter_conversation', { id, chemin });
+
 /** Résume la conversation maintenant, sans attendre le seuil du résumé automatique (appli\src\commandes.rs). */
 export const resumerMaintenant = (id: number): Promise<Message[]> =>
   invoke<Message[]>('resumer_maintenant', { id });
