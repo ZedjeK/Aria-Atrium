@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-resumer-maintenant"
+description = "Enables the resumer_maintenant command without any pre-configured scope."
+commands.allow = ["resumer_maintenant"]
+
+[[permission]]
+identifier = "deny-resumer-maintenant"
+description = "Denies the resumer_maintenant command without any pre-configured scope."
+commands.deny = ["resumer_maintenant"]

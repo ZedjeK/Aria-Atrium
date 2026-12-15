@@ -6,6 +6,7 @@ import {
   lireAccord,
   lireMessages,
   rembobiner as rembobinerFil,
+  resumerMaintenant as resumerFil,
   repondreAccord,
   repondreQuestion,
   type Accord,
@@ -18,7 +19,7 @@ import { ajouterSortie } from './duree';
 import { derniereDemande } from './fil';
 import { JOINTS_MAX, JointsGardes, ajouterJoints, sansEnvoyes } from './joints';
 import { relire } from './modele.svelte';
-import { OccupationsGardees } from './contexte';
+import { OccupationsGardees, peutResumer } from './contexte';
 import { vue } from './vue.svelte';
 
 export const chat = $state({
@@ -50,6 +51,10 @@ export const chat = $state({
   joints: [] as string[],
   /** Les tokens du contexte occupés après la dernière réponse. */
   occupe: null as number | null,
+  /** Un résumé demandé par « Résumer maintenant » est en route, pour cette conversation. */
+  enResume: null as number | null,
+  /** Pourquoi le dernier « Résumer maintenant » a échoué : montré sous le bouton, pas au bas du fil. */
+  erreurResume: '',
   erreur: '',
 });
 
@@ -61,6 +66,7 @@ export async function ouvrir(id: number | null): Promise<void> {
   chat.joints = jointsGardes.changer(chat.id, id, $state.snapshot(chat.joints));
   chat.id = id;
   chat.messages = [];
+  chat.erreurResume = '';
   chat.occupe = occupationsGardees.lire(id);
   chat.erreur = '';
   // Une correction commencée n'a de sens que dans sa conversation.
@@ -116,6 +122,30 @@ export async function rembobiner(index: number): Promise<boolean> {
   } catch (e) {
     chat.erreur = messageErreur(e);
     return false;
+  }
+}
+
+/**
+ * Résume la conversation maintenant. Le fil reste entier ; le résumé s'y ajoute. Le relevé du contexte est oublié : le
+ * vrai chiffre revient avec la réponse suivante.
+ */
+export async function resumerMaintenant(): Promise<void> {
+  const id = chat.id;
+  if (id === null || !peutResumer(chat.messages, chat.enCours !== null, chat.enResume !== null)) return;
+  chat.erreurResume = '';
+  chat.enResume = id;
+  try {
+    const fil = await resumerFil(id);
+    occupationsGardees.oublier(id);
+    if (chat.id === id) {
+      chat.messages = fil;
+      chat.occupe = null;
+      chat.etapes++;
+    }
+  } catch (e) {
+    if (chat.id === id) chat.erreurResume = messageErreur(e);
+  } finally {
+    chat.enResume = null;
   }
 }
 

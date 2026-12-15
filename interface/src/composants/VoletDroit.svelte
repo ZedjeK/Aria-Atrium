@@ -15,7 +15,8 @@
     type Modification,
   } from '../api';
   import { agentsAppeles, dernierPlan, gesteEnCours } from '../lib/agent';
-  import { chat } from '../lib/chat.svelte';
+  import { chat, resumerMaintenant } from '../lib/chat.svelte';
+  import { peutResumer } from '../lib/contexte';
   import { linux } from '../lib/linux.svelte';
   import { modele } from '../lib/modele.svelte';
   import { moteurs } from '../lib/moteurs.svelte';
@@ -142,7 +143,16 @@
       </Panneau>
       {#if modele.charge}
         <Panneau titre="Contexte">
-          <JaugeContexte occupe={chat.occupe} total={modele.charge.contexte} />
+          <JaugeContexte
+            occupe={chat.occupe}
+            total={modele.charge.contexte}
+            resumer={{
+              possible: peutResumer(chat.messages, chat.enCours !== null, chat.enResume !== null),
+              enCours: chat.enResume !== null,
+              erreur: chat.erreurResume,
+              surClic: resumerMaintenant,
+            }}
+          />
         </Panneau>
       {/if}
       <Panneau titre="Agents">

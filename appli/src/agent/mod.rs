@@ -581,19 +581,30 @@ fn resumer_si_plein(
     {
         return Ok(());
     }
+    if let Ok(texte) = monde.resumer(&demande_de_resume(fil, competences, preset))
+        && !texte.trim().is_empty()
+    {
+        let date = monde.maintenant();
+        fil.push(message_de_resume(&texte, date));
+        monde.garder(fil)?;
+    }
+    Ok(())
+}
+
+/// La demande de résumé : le fil, puis la consigne, avec un modèle sobre et court. Sert au résumé automatique et à
+/// « Résumer maintenant ».
+pub fn demande_de_resume(fil: &[Message], competences: &[Competence], preset: &Preset) -> Value {
     let mut a_resumer = avec_competences(fil, competences);
     a_resumer.push(de_l_appli(Role::User, RESUMER.to_owned(), 0));
     let mut sobre = preset.clone();
     sobre.reflexion = Some(false);
     sobre.max_tokens = 1_500;
-    if let Ok(texte) = monde.resumer(&discussion::demande(&a_resumer, &sobre, None))
-        && !texte.trim().is_empty()
-    {
-        let date = monde.maintenant();
-        fil.push(de_l_appli(Role::Resume, texte.trim().to_owned(), date));
-        monde.garder(fil)?;
-    }
-    Ok(())
+    discussion::demande(&a_resumer, &sobre, None)
+}
+
+/// Le message que la conversation garde à la place de ce qu'elle résume.
+pub fn message_de_resume(texte: &str, date: u64) -> Message {
+    de_l_appli(Role::Resume, texte.trim().to_owned(), date)
 }
 
 /// Ce qu'il faut pour mener un agent.
@@ -1656,5 +1667,24 @@ vu"
         let fil = derouler(&mut monde, Vec::new(), &preset, None, &[]).unwrap();
         assert_eq!(fil.len(), 1);
         assert!(monde.demandes[0].get("tools").is_none());
+    }
+
+    #[test]
+    fn la_demande_de_resume_finit_par_la_consigne_et_reste_sobre() {
+        let fil = [de_l_appli(Role::User, "bonjour".to_owned(), 1)];
+        let preset = &Presets::default().presets[0];
+        let corps = demande_de_resume(&fil, &[], preset);
+        let messages = corps["messages"].as_array().unwrap();
+        assert_eq!(messages.last().unwrap()["content"], RESUMER);
+        assert_eq!(corps["max_tokens"], 1_500);
+    }
+
+    #[test]
+    fn le_message_de_resume_est_rogne_et_garde_son_role() {
+        let m = message_de_resume("  Le plan est fait.\n", 7);
+        assert_eq!(
+            (m.role, m.contenu.as_str(), m.date),
+            (Role::Resume, "Le plan est fait.", 7)
+        );
     }
 }

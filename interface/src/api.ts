@@ -199,6 +199,10 @@ export const lireMessages = (id: number): Promise<Message[]> => invoke<Message[]
 export const rembobiner = (id: number, index: number): Promise<Message[]> =>
   invoke<Message[]>('rembobiner', { id, index });
 
+/** Résume la conversation maintenant, sans attendre le seuil du résumé automatique (appli\src\commandes.rs). */
+export const resumerMaintenant = (id: number): Promise<Message[]> =>
+  invoke<Message[]>('resumer_maintenant', { id });
+
 /** Une nouvelle demande, une demande corrigée, ou une autre réponse (appli\src\commandes.rs). */
 export type Envoi = 'nouveau' | 'corriger' | 'regenerer';
 

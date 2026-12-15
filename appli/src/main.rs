@@ -75,6 +75,7 @@ fn main() {
             commandes::lire_messages,
             commandes::lire_image,
             commandes::rembobiner,
+            commandes::resumer_maintenant,
             commandes::envoyer_message,
             commandes::arreter_reponse,
             commandes::lire_instructions,
