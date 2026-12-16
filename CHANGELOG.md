@@ -5,6 +5,10 @@ sont dans `docs/releases/`.
 
 ## Non publié
 
+## 1.0.0-essai.11
+
+Onzième version d'essai : travailler à plusieurs, avec des réponses en parallèle et tes propres agents.
+
 ### Ajouté
 
 - Tes propres agents (page « Compétences », onglet « Agents ») : un nom, quand l'appeler, ses outils et sa méthode.
