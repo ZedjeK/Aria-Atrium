@@ -407,6 +407,8 @@ fn executer(
     if !droits.permet(&appel.nom) {
         let pourquoi = if droits.plan { SANS_DROIT_PLAN } else { SANS_DROIT };
         appel.resultat = pourquoi.to_owned();
+        // Marqué refusé : le fil ne doit pas dire « A écrit » pour ce qui n'a pas eu lieu.
+        appel.refuse = true;
         return;
     }
     if appel.nom.starts_with("navigateur_") {
@@ -1477,6 +1479,10 @@ mod tests {
             .flat_map(|m| &m.appels)
             .find(|a| a.nom == "ecrire_fichier");
         assert_eq!(ecriture.map(|a| a.resultat.as_str()), Some(SANS_DROIT_PLAN));
+        assert!(
+            ecriture.is_some_and(|a| a.refuse),
+            "le fil ne doit pas annoncer une écriture"
+        );
         let premiere = monde.demandes[0].to_string();
         assert!(premiere.contains("Plan d'abord"), "la consigne le dit");
         let outils: Vec<String> = monde.demandes[0]["tools"]
