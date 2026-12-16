@@ -204,6 +204,10 @@ pub trait Monde {
     fn images_recues(&mut self) -> Vec<Piece> {
         Vec::new()
     }
+    /// Les agents écrits par l'utilisateur.
+    fn agents_personnels(&self) -> Vec<Profil> {
+        Vec::new()
+    }
     /// Les outils des extensions actives.
     fn extensions(&self) -> Vec<OutilExterne> {
         Vec::new()
@@ -632,15 +636,20 @@ struct Equipe<'a> {
     possible: Possible,
     preset: &'a Preset,
     instructions: &'a str,
-    agents: &'a [&'static Profil],
+    agents: &'a [&'a Profil],
 }
 
-impl Equipe<'_> {
+impl<'a> Equipe<'a> {
     /// L'agent et la mission que désigne un appel à `lancer_agent`.
-    fn designe(&self, arguments: &str) -> Result<(&'static Profil, String), String> {
+    fn designe(&self, arguments: &str) -> Result<(&'a Profil, String), String> {
         let (nom, mission) = outils::agent_demande(arguments)?;
         let profil = self.agents.iter().find(|p| p.nom == nom).ok_or_else(|| {
-            let la = self.agents.iter().map(|p| p.nom).collect::<Vec<_>>().join(", ");
+            let la = self
+                .agents
+                .iter()
+                .map(|p| p.nom.as_ref())
+                .collect::<Vec<_>>()
+                .join(", ");
             format!("pas d'agent « {nom} » ici ; disponibles : {la}")
         })?;
         Ok((profil, mission))
@@ -695,7 +704,7 @@ fn mener<M: Monde>(
                 appel.resultat = "Interrompu avant l'exécution.".to_owned();
                 continue;
             }
-            monde.avancer(profil.nom, &appel.nom, &outils::sujet(&appel.arguments));
+            monde.avancer(&profil.nom, &appel.nom, &outils::sujet(&appel.arguments));
             executer(monde, equipe.travail, &droits, equipe.actives, appel);
         }
         faits.extend(appels.iter().map(|appel| {
@@ -728,9 +737,9 @@ fn lancer<M: Monde>(monde: &mut M, equipe: &Equipe, appel: &mut Appel) {
     match equipe.designe(&appel.arguments) {
         Err(e) => appel.resultat = format!("Erreur : {e}"),
         Ok((profil, mission)) => {
-            monde.avancer(profil.nom, "", "");
+            monde.avancer(&profil.nom, "", "");
             let (rapport, faits) = mener(monde, equipe, profil, &mission);
-            monde.avancer(profil.nom, "fini", "");
+            monde.avancer(&profil.nom, "fini", "");
             appel.sous = faits;
             appel.resultat = match rapport {
                 Ok(texte) => format!("Rapport de l'agent {} :\n{texte}", profil.nom),
@@ -791,8 +800,9 @@ pub fn derouler<M: Monde + Send>(
         ..possible
     };
     let droits = Droits::accorder(&PRINCIPAL, possible);
+    let personnels = monde.agents_personnels();
     let agents = if droits.permet("lancer_agent") {
-        disponibles(possible)
+        disponibles(possible, &personnels)
     } else {
         Vec::new()
     };

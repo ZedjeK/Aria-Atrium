@@ -28,6 +28,7 @@ use crate::agent::modifications::{self, Modification};
 use crate::agent::non_relus;
 use crate::agent::outils::{DemandeFond, DemandeNav, DemandeWeb, NouvelleCompetence};
 use crate::agent::{self, Monde, OutilExterne, Verification, differences, powershell};
+use crate::agents_perso::{self, Agent};
 use crate::arriere_plan;
 use crate::artefacts::{self, Artefact};
 use crate::chargement;
@@ -775,6 +776,34 @@ pub fn exporter_conversation(
     Ok(())
 }
 
+/// Les agents écrits par l'utilisateur, avec ce qui ne va pas pour ceux qui sont mal formés.
+#[tauri::command(async)]
+pub fn lister_agents(etat: State<'_, Etat>) -> Vec<Agent> {
+    agents_perso::lister(&etat.dossier)
+}
+
+#[tauri::command(async)]
+pub fn enregistrer_agent(etat: State<'_, Etat>, agent: Agent, neuf: bool) -> Result<Vec<Agent>, String> {
+    let _verrou = verrou();
+    agents_perso::enregistrer(&etat.dossier, &agent, neuf)?;
+    // Ni son nom ni sa méthode : le Journal se recopie dans les signalements.
+    let bilan = if neuf {
+        "un agent créé"
+    } else {
+        "un agent modifié"
+    };
+    journal::consigner(&etat.dossier, "agent", bilan);
+    Ok(agents_perso::lister(&etat.dossier))
+}
+
+#[tauri::command(async)]
+pub fn supprimer_agent(etat: State<'_, Etat>, nom: String) -> Result<Vec<Agent>, String> {
+    let _verrou = verrou();
+    agents_perso::supprimer(&etat.dossier, &nom)?;
+    journal::consigner(&etat.dossier, "agent", "un agent retiré, une copie est gardée");
+    Ok(agents_perso::lister(&etat.dossier))
+}
+
 #[tauri::command]
 pub fn arreter_reponse(id: u64) {
     REPONSES.arreter(id);
@@ -1398,6 +1427,10 @@ impl Monde for Reel<'_> {
 
     fn plan_d_abord(&self) -> bool {
         self.plan_d_abord
+    }
+
+    fn agents_personnels(&self) -> Vec<agent::equipe::Profil> {
+        agents_perso::profils(self.dossier)
     }
 
     fn reflechir(&mut self, corps: &Value, recevoir: &mut dyn FnMut(Morceau)) -> Result<(), String> {

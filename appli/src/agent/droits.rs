@@ -123,18 +123,21 @@ impl Droits {
 }
 
 /// Les agents appelables ici : chacun a besoin de son outil principal.
-pub fn disponibles(possible: Possible) -> Vec<&'static Profil> {
+pub fn disponibles(possible: Possible, personnels: &[Profil]) -> Vec<&Profil> {
     AGENTS
         .into_iter()
+        .chain(personnels)
         .filter(|profil| {
             let droits = Droits::accorder(profil, possible);
             if profil.outils.contains(&Famille::Github) {
                 // Le livreur ne sait que publier : rien à faire tant que le plan n'est pas validé.
                 droits.github && !possible.plan_d_abord
+            } else if profil.outils.contains(&Famille::Fichiers) {
+                droits.dossier
             } else if profil.outils.contains(&Famille::Web) {
                 droits.web
             } else {
-                droits.dossier
+                droits.quelque_chose()
             }
         })
         .collect()
@@ -183,7 +186,12 @@ mod tests {
 
     #[test]
     fn seuls_les_agents_utiles_ici_sont_proposes() {
-        let noms = |p: Possible| disponibles(p).iter().map(|a| a.nom).collect::<Vec<_>>();
+        let noms = |p: Possible| {
+            disponibles(p, &[])
+                .iter()
+                .map(|a| a.nom.to_string())
+                .collect::<Vec<_>>()
+        };
         assert_eq!(noms(tout()), ["explorateur", "chercheur", "relecteur", "livreur"]);
         assert_eq!(
             noms(Possible {
@@ -245,7 +253,10 @@ mod tests {
             "« écrire sans demander » ne compte pas tant que le plan n'est pas validé"
         );
         assert_eq!(
-            disponibles(plan).iter().map(|a| a.nom).collect::<Vec<_>>(),
+            disponibles(plan, &[])
+                .iter()
+                .map(|a| a.nom.to_string())
+                .collect::<Vec<_>>(),
             ["explorateur", "chercheur", "relecteur"]
         );
     }
@@ -259,5 +270,36 @@ mod tests {
             ..tout()
         };
         assert!(Droits::accorder(&PRINCIPAL, possible).permet("noter_plan"));
+    }
+
+    #[test]
+    fn un_agent_de_l_utilisateur_est_propose_quand_la_conversation_le_permet() {
+        let perso = [Profil {
+            nom: std::borrow::Cow::Owned("correcteur".to_owned()),
+            quand: std::borrow::Cow::Borrowed("relire"),
+            ecrit: true,
+            principal: false,
+            outils: std::borrow::Cow::Borrowed(&[Famille::Fichiers]),
+            etapes: 5,
+            consigne: std::borrow::Cow::Borrowed("corrige"),
+        }];
+        assert!(disponibles(tout(), &perso).iter().any(|a| a.nom == "correcteur"));
+        let sans_dossier = Possible {
+            dossier: false,
+            ..tout()
+        };
+        assert!(
+            !disponibles(sans_dossier, &perso)
+                .iter()
+                .any(|a| a.nom == "correcteur")
+        );
+        // En « Plan d'abord », il lit sans écrire ; jamais plus de droits que la conversation.
+        let plan = Possible {
+            plan_d_abord: true,
+            ..tout()
+        };
+        let droits = Droits::accorder(&perso[0], plan);
+        assert!(droits.dossier && !droits.ecrire);
+        assert!(!droits.permet("lancer_agent") && !droits.permet("github_pr"));
     }
 }

@@ -6,6 +6,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod agent;
+mod agents_perso;
 mod arriere_plan;
 mod artefacts;
 mod chargement;
@@ -78,6 +79,9 @@ fn main() {
             commandes::lire_messages,
             commandes::lire_image,
             commandes::rembobiner,
+            commandes::lister_agents,
+            commandes::enregistrer_agent,
+            commandes::supprimer_agent,
             commandes::resumer_maintenant,
             commandes::exporter_conversation,
             commandes::envoyer_message,
