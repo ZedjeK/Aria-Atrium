@@ -320,7 +320,7 @@ pub fn definitions(droits: &Droits, agents: &[&Profil]) -> Value {
         }
     }
     if !agents.is_empty() {
-        let noms: Vec<&str> = agents.iter().map(|a| a.nom).collect();
+        let noms: Vec<&str> = agents.iter().map(|a| a.nom.as_ref()).collect();
         let quand: String = agents
             .iter()
             .map(|a| format!("\n- {} : {}.", a.nom, a.quand))

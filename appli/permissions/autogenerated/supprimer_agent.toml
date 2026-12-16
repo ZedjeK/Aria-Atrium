@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-supprimer-agent"
+description = "Enables the supprimer_agent command without any pre-configured scope."
+commands.allow = ["supprimer_agent"]
+
+[[permission]]
+identifier = "deny-supprimer-agent"
+description = "Denies the supprimer_agent command without any pre-configured scope."
+commands.deny = ["supprimer_agent"]

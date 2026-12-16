@@ -300,6 +300,15 @@ Vérifié le 2026-12-08 face au SDK Python officiel 2.3.0 (version de juillet) ;
 outil et a signalé, sans obéir, un ordre glissé dans le résultat :
 `ARIA_ESSAI_MCP='<programme>|<arguments>' cargo test sans_obeir -- --ignored --nocapture`.
 
+## Tes agents
+
+Page « Compétences », onglet « Agents » : un nom, quand l'appeler, ses outils (liste fermée) et sa méthode, dans
+`agents\<nom>.md` du dossier de données (douze au plus). L'assistant principal les appelle comme les quatre agents livrés,
+qui ne se modifient pas. Un agent n'a jamais plus de droits que la conversation qui l'appelle (`agent/droits.rs`) : en
+« Plan d'abord » il ne fait que lire ; il ne livre pas sur GitHub, n'appelle pas d'agent et ne pose pas de question. Un
+fichier mal formé est montré avec ce qui ne va pas, et n'est pas proposé au modèle. Modifier ou retirer garde une copie ;
+le Journal ne note ni le nom ni la méthode.
+
 ## Plusieurs réponses à la fois
 
 Une réponse par conversation, mais plusieurs conversations répondent en même temps (`appli/src/reponses.rs`) : chacune a

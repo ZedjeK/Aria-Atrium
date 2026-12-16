@@ -1,5 +1,8 @@
-//! L'équipe : l'assistant principal, et les quatre agents qu'il appelle lui-même. Ils sont dans l'exe et ne se
-//! modifient pas. Leurs droits ne dépassent jamais ceux du dossier de travail (`droits.rs`).
+//! L'équipe : l'assistant principal, et les agents qu'il appelle lui-même. Les quatre livrés sont dans l'exe et ne se
+//! modifient pas ; ceux de l'utilisateur s'y ajoutent (`crate::agents_perso`). Aucun ne dépasse les droits du dossier de
+//! travail (`droits.rs`).
+
+use std::borrow::Cow;
 
 /// Une famille d'outils.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -16,25 +19,25 @@ pub enum Famille {
 
 #[derive(Debug)]
 pub struct Profil {
-    pub nom: &'static str,
+    pub nom: Cow<'static, str>,
     /// Dit à l'assistant principal quand l'appeler.
-    pub quand: &'static str,
+    pub quand: Cow<'static, str>,
     /// Peut changer des fichiers ; sinon lecture seule, et plusieurs peuvent travailler en même temps.
     pub ecrit: bool,
     /// L'assistant principal : lui seul pose des questions et appelle des agents.
     pub principal: bool,
-    pub outils: &'static [Famille],
+    pub outils: Cow<'static, [Famille]>,
     pub etapes: u32,
     /// Sa méthode.
-    pub consigne: &'static str,
+    pub consigne: Cow<'static, str>,
 }
 
 pub const PRINCIPAL: Profil = Profil {
-    nom: "principal",
-    quand: "",
+    nom: Cow::Borrowed("principal"),
+    quand: Cow::Borrowed(""),
     ecrit: true,
     principal: true,
-    outils: &[
+    outils: Cow::Borrowed(&[
         Famille::Fichiers,
         Famille::Powershell,
         Famille::Linux,
@@ -42,63 +45,74 @@ pub const PRINCIPAL: Profil = Profil {
         Famille::Artefacts,
         Famille::Competences,
         Famille::Memoire,
-    ],
+    ]),
     etapes: 25,
-    consigne: "",
+    consigne: Cow::Borrowed(""),
 };
 
 pub const EXPLORATEUR: Profil = Profil {
-    nom: "explorateur",
-    quand: "comprendre un projet qu'on ne connaît pas, trouver où se fait quelque chose, faire un état des lieux",
+    nom: Cow::Borrowed("explorateur"),
+    quand: Cow::Borrowed(
+        "comprendre un projet qu'on ne connaît pas, trouver où se fait quelque chose, faire un état des lieux",
+    ),
     ecrit: false,
     principal: false,
-    outils: &[Famille::Fichiers, Famille::Memoire, Famille::Competences],
+    outils: Cow::Borrowed(&[Famille::Fichiers, Famille::Memoire, Famille::Competences]),
     etapes: 25,
-    consigne: "Commence par la vue d'ensemble, puis cherche avant de lire. Lis ce qui répond à la mission, pas tout \
+    consigne: Cow::Borrowed(
+        "Commence par la vue d'ensemble, puis cherche avant de lire. Lis ce qui répond à la mission, pas tout \
         le projet. Rends les chemins, avec les lignes quand tu les as.",
+    ),
 };
 
 pub const CHERCHEUR: Profil = Profil {
-    nom: "chercheur",
-    quand: "une recherche sur le web qui demande de lire plusieurs pages et de comparer les sources",
+    nom: Cow::Borrowed("chercheur"),
+    quand: Cow::Borrowed(
+        "une recherche sur le web qui demande de lire plusieurs pages et de comparer les sources",
+    ),
     ecrit: false,
     principal: false,
-    outils: &[Famille::Web, Famille::Competences],
+    outils: Cow::Borrowed(&[Famille::Web, Famille::Competences]),
     etapes: 25,
-    consigne: "Cherche, puis lis les pages qui comptent avant de conclure. Recoupe au moins deux sources quand \
+    consigne: Cow::Borrowed(
+        "Cherche, puis lis les pages qui comptent avant de conclure. Recoupe au moins deux sources quand \
         l'enjeu le mérite, signale ce qui se contredit, et termine par les adresses utilisées.",
+    ),
 };
 
 pub const RELECTEUR: Profil = Profil {
-    nom: "relecteur",
-    quand: "relire un travail d'un œil neuf avant de s'y fier : code, documents, correctif",
+    nom: Cow::Borrowed("relecteur"),
+    quand: Cow::Borrowed("relire un travail d'un œil neuf avant de s'y fier : code, documents, correctif"),
     ecrit: false,
     principal: false,
-    outils: &[
+    outils: Cow::Borrowed(&[
         Famille::Fichiers,
         Famille::Linux,
         Famille::Memoire,
         Famille::Competences,
-    ],
+    ]),
     etapes: 25,
-    consigne: "Lis en entier ce que tu juges avant de te prononcer. Classe les problèmes du plus grave au moins \
+    consigne: Cow::Borrowed(
+        "Lis en entier ce que tu juges avant de te prononcer. Classe les problèmes du plus grave au moins \
         grave, avec pour chacun le fichier, la ligne et le correctif proposé. Si tout est sain, dis-le simplement.",
+    ),
 };
 
 pub const LIVREUR: Profil = Profil {
-    nom: "livreur",
-    quand: "publier un changement sur GitHub, de la branche à la fusion",
+    nom: Cow::Borrowed("livreur"),
+    quand: Cow::Borrowed("publier un changement sur GitHub, de la branche à la fusion"),
     ecrit: true,
     principal: false,
-    outils: &[
+    outils: Cow::Borrowed(&[
         Famille::Fichiers,
         Famille::Linux,
         Famille::Github,
         Famille::Memoire,
         Famille::Competences,
-    ],
+    ]),
     etapes: 60,
-    consigne: "Un changement à la fois, dans le dépôt du dossier de travail.\n\
+    consigne: Cow::Borrowed(
+        "Un changement à la fois, dans le dépôt du dossier de travail.\n\
         1. Regarde l'état avec git_etat, puis lis les fichiers concernés avant de modifier.\n\
         2. Crée une branche courte et parlante avec git_branche, avant le premier commit.\n\
         3. Fais le changement le plus petit qui règle la demande, dans le style du dépôt.\n\
@@ -111,7 +125,8 @@ pub const LIVREUR: Profil = Profil {
         8. Quand tout est vert, fusionne avec github_fusionner.\n\
         Arrête-toi et explique au lieu d'insister : un secret détecté, deux corrections ratées, un conflit, ou tout \
         ce que ces outils ne font pas (release, tag, suppression, réglages du dépôt).",
+    ),
 };
 
-/// Ceux que l'assistant principal peut appeler.
+/// Ceux qui sont livrés avec l'appli.
 pub const AGENTS: [&Profil; 4] = [&EXPLORATEUR, &CHERCHEUR, &RELECTEUR, &LIVREUR];

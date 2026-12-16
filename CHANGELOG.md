@@ -7,6 +7,8 @@ sont dans `docs/releases/`.
 
 ### Ajouté
 
+- Tes propres agents (page « Compétences », onglet « Agents ») : un nom, quand l'appeler, ses outils et sa méthode.
+  L'assistant les appelle comme les agents livrés ; aucun n'a plus de droits que la conversation.
 - Plusieurs conversations répondent en même temps : lance une demande et continue dans une autre. Chacune a son
   « Arrêter » ; la liste marque celles qui répondent ; au-delà de ce que le moteur sert à la fois, la suivante attend son
   tour et le dit.

@@ -362,6 +362,23 @@ export const supprimerCompetence = (nom: string): Promise<Competence[]> =>
 export const importerCompetence = (chemin: string): Promise<Competence> =>
   invoke<Competence>('importer_competence', { chemin });
 
+/** Un agent écrit par l'utilisateur (appli\src\agents_perso.rs). */
+export interface AgentPerso {
+  nom: string;
+  description: string;
+  outils: string[];
+  consigne: string;
+  /** Pourquoi le fichier n'est pas utilisable ; absent pour un agent sain. */
+  probleme?: string;
+}
+
+export const listerAgents = (): Promise<AgentPerso[]> => invoke<AgentPerso[]>('lister_agents');
+
+export const enregistrerAgent = (agent: AgentPerso, neuf: boolean): Promise<AgentPerso[]> =>
+  invoke<AgentPerso[]>('enregistrer_agent', { agent, neuf });
+
+export const supprimerAgent = (nom: string): Promise<AgentPerso[]> => invoke<AgentPerso[]>('supprimer_agent', { nom });
+
 /** Une page fabriquée par le modèle (appli\src\artefacts.rs). */
 export interface Artefact {
   numero: number;
