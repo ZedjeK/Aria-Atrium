@@ -850,7 +850,10 @@ pub fn derouler<M: Monde + Send>(
         // Les outils des connecteurs s'ajoutent à chaque tour : ils changent quand le modèle en charge un.
         let outils_du_tour = agent.as_ref().map(|(_, base)| {
             let mut definitions = base.clone();
-            if let Some(liste) = definitions.as_array_mut() {
+            // Sans le droit (« Plan d'abord »), les outils des extensions ne sont pas même proposés.
+            if droits.extensions
+                && let Some(liste) = definitions.as_array_mut()
+            {
                 let charges = differes.then(|| connecteurs::charges(&fil, &externes));
                 liste.extend(
                     externes
@@ -1459,6 +1462,7 @@ mod tests {
         let mut monde = Faux {
             plan_d_abord: true,
             sans_demander: true,
+            extension: true,
             tours: vec![vec![appel(
                 "ecrire_fichier",
                 r#"{"chemin":"a.txt","contenu":"x"}"#,
@@ -1485,6 +1489,10 @@ mod tests {
         assert!(
             !outils.contains(&"ecrire_fichier".to_owned())
                 && !outils.contains(&"executer_commande".to_owned())
+        );
+        assert!(
+            !outils.iter().any(|o| o.starts_with(crate::mcp::PREFIXE)),
+            "{outils:?}"
         );
     }
 
