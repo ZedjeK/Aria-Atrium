@@ -28,7 +28,7 @@ recherche web (SearXNG) : le modèle cherche et lit des pages, et tu vois chaque
 « Compétences » garde tes méthodes au format SKILL.md : le modèle charge la bonne, ou « /nom » l'impose, et il en rédige
 de nouvelles quand tu le lui demandes. Il peut aussi
 fabriquer des pages (maquettes, schémas, petits outils), montrées à côté de la conversation. « Réglages »
-garde aussi une fiche par modèle (contexte, réponses, options de llama.cpp commentées) et tes instructions permanentes. « Découvrir » cherche des modèles
+garde aussi une fiche par modèle (contexte, réponses, options de llama.cpp commentées ; la devinette par n-grammes, activée d'office, accélère la récriture d'un fichier) et tes instructions permanentes. « Découvrir » cherche des modèles
 sur Hugging Face et les télécharge. Le modèle appelle lui-même ses agents (explorateur,
 chercheur, relecteur, livreur GitHub) ; ce qu'ils peuvent changer se coche sur le dossier de travail.
 Un catalogue y branche en un clic des connecteurs connus (GitHub, Blender, Unity), chargés par le modèle quand il en a
