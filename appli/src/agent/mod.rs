@@ -353,6 +353,7 @@ impl Reponse {
             Morceau::Coupee => self.coupee = true,
             Morceau::Etape
             | Morceau::Accord
+            | Morceau::Attente
             | Morceau::Artefact { .. }
             | Morceau::Agent { .. }
             | Morceau::Sortie { .. } => {}

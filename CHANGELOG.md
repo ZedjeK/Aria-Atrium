@@ -5,6 +5,12 @@ sont dans `docs/releases/`.
 
 ## Non publié
 
+### Ajouté
+
+- Plusieurs conversations répondent en même temps : lance une demande et continue dans une autre. Chacune a son
+  « Arrêter » ; la liste marque celles qui répondent ; au-delà de ce que le moteur sert à la fois, la suivante attend son
+  tour et le dit.
+
 ## 1.0.0-essai.10
 
 Dixième version d'essai : revenir en arrière avec les fichiers, faire planifier avant d'agir, et récrire bien plus vite.

@@ -15,6 +15,8 @@
     choisie: number | null;
     /** La conversation où l'agent attend ton accord. */
     attend: number | null;
+    /** Les conversations où une réponse arrive. */
+    repondent: number[];
     choisir: (id: number) => void;
     nouvelle: () => Promise<void> | void;
     classer: (id: number, changement: Changement) => Promise<void> | void;
@@ -24,7 +26,7 @@
     supprimer: (id: number) => void;
   }
 
-  let { conversations, choisie, attend, choisir, nouvelle, classer, creees, gererSection, supprimer }: Props = $props();
+  let { conversations, choisie, attend, repondent, choisir, nouvelle, classer, creees, gererSection, supprimer }: Props = $props();
 
   /** La conversation qu'on glisse, où est la souris, et la partie survolée. */
   let glisse = $state<{ conversation: Conversation; x: number; y: number; cible: string | null } | null>(null);
@@ -199,6 +201,8 @@
               >
               {#if conversation.id === attend}
                 <span class="attend">accord ?</span>
+              {:else if repondent.includes(conversation.id)}
+                <span class="repond" title="Une réponse arrive">…</span>
               {/if}
               <button
                 type="button"
@@ -447,6 +451,12 @@
   li.active {
     border-left-color: var(--cyan);
     background: color-mix(in srgb, var(--cyan) 7%, transparent);
+  }
+
+  .repond {
+    flex: none;
+    color: var(--cyan);
+    font-size: 13px;
   }
 
   .attend {

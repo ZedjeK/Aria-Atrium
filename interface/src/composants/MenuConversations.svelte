@@ -6,6 +6,7 @@
   import { onMount } from 'svelte';
   import { ecouter, type Outils } from 'aria-interface';
   import { chat } from '../lib/chat.svelte';
+  import { conversationsQuiRepondent } from '../lib/reponses';
   import { charger, classer, conversations, gererSection, nouvelle, supprimer } from '../lib/conversations.svelte';
   import { vue } from '../lib/vue.svelte';
   import ListeConversations from './ListeConversations.svelte';
@@ -30,7 +31,8 @@
 <ListeConversations
   conversations={conversations.liste}
   choisie={conversations.courante?.id ?? null}
-  attend={chat.accord ? (chat.enCours?.id ?? null) : null}
+  attend={chat.accord?.conversation ?? null}
+  repondent={conversationsQuiRepondent(chat.reponses)}
   choisir={(id) => {
     vue.choisie = id;
     outils.ouvrir(PAGE);
