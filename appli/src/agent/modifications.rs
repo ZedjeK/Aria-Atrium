@@ -11,6 +11,8 @@ use aria_coeur::sauvegardes;
 use serde::{Deserialize, Serialize};
 use sha1::{Digest, Sha1};
 
+use crate::messages::{Appel, Message};
+
 const FORMAT: u32 = 1;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -132,6 +134,51 @@ pub fn annuler(dossier: &Dossier, conversation: u64, numero: u32) -> Result<(), 
     ecrire_registre(dossier, conversation, &registre)
 }
 
+/// Les numéros des écritures faites par ces messages, agents compris.
+pub fn numeros(messages: &[Message]) -> Vec<u32> {
+    fn des_appels(appels: &[Appel], sortie: &mut Vec<u32>) {
+        for appel in appels {
+            sortie.extend(appel.modification);
+            des_appels(&appel.sous, sortie);
+        }
+    }
+    let mut sortie = Vec::new();
+    for message in messages {
+        des_appels(&message.appels, &mut sortie);
+    }
+    sortie
+}
+
+/// Défait les écritures désignées, de la plus récente à la plus ancienne. Rend le nombre de modifications défaites et
+/// les noms des fichiers laissés tels quels, parce qu'ils ont changé depuis ou qu'ils ne sont plus là. Une modification
+/// déjà annulée ne compte pas.
+///
+/// # Errors
+/// Le registre des modifications est illisible : rien n'est alors défait.
+pub fn defaire(
+    dossier: &Dossier,
+    conversation: u64,
+    numeros: &[u32],
+) -> Result<(usize, Vec<String>), String> {
+    let mut cibles: Vec<(u32, String)> = lire(dossier, conversation)?
+        .modifications
+        .into_iter()
+        .filter(|m| !m.annulee && numeros.contains(&m.numero))
+        .map(|m| (m.numero, m.nom))
+        .collect();
+    cibles.sort_by_key(|(numero, _)| std::cmp::Reverse(*numero));
+    let mut defaites = 0;
+    let mut gardes: Vec<String> = Vec::new();
+    for (numero, nom) in cibles {
+        match annuler(dossier, conversation, numero) {
+            Ok(()) => defaites += 1,
+            Err(_) if !gardes.contains(&nom) => gardes.push(nom),
+            Err(_) => {}
+        }
+    }
+    Ok((defaites, gardes))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -174,5 +221,74 @@ mod tests {
         fs::write(&fichier, "à la main").unwrap();
         assert!(annuler(&dossier, 1, numero).is_err());
         assert_eq!(fs::read_to_string(&fichier).unwrap(), "à la main");
+    }
+
+    fn appel(modification: Option<u32>, sous: Vec<Appel>) -> Appel {
+        Appel {
+            modification,
+            sous,
+            ..Appel::default()
+        }
+    }
+
+    #[test]
+    fn les_numeros_des_ecritures_comptent_celles_des_agents() {
+        let message = Message {
+            role: crate::messages::Role::Assistant,
+            contenu: String::new(),
+            reflexion: None,
+            date: 1,
+            appels: vec![
+                appel(Some(2), Vec::new()),
+                appel(None, vec![appel(Some(5), Vec::new())]),
+            ],
+            pieces: Vec::new(),
+            coupee: false,
+        };
+        assert_eq!(numeros(&[message]), vec![2, 5]);
+        assert!(numeros(&[]).is_empty());
+    }
+
+    #[test]
+    fn defaire_remet_chaque_fichier_a_son_etat_d_avant_du_plus_recent_au_plus_ancien() {
+        let (_t, dossier, fichier) = essai();
+        fs::create_dir_all(fichier.parent().unwrap()).unwrap();
+        fs::write(&fichier, "origine").unwrap();
+        let un = ecrire(&dossier, 1, &fichier, "a.txt", "un").unwrap();
+        let deux = ecrire(&dossier, 1, &fichier, "a.txt", "deux").unwrap();
+        let autre = fichier.with_file_name("b.txt");
+        let trois = ecrire(&dossier, 1, &autre, "b.txt", "neuf").unwrap();
+        assert_eq!(defaire(&dossier, 1, &[un, deux, trois]).unwrap(), (3, Vec::new()));
+        assert_eq!(fs::read_to_string(&fichier).unwrap(), "origine");
+        assert!(!autre.exists());
+    }
+
+    #[test]
+    fn defaire_laisse_un_fichier_retouche_a_la_main_et_le_nomme_une_fois() {
+        let (_t, dossier, fichier) = essai();
+        fs::create_dir_all(fichier.parent().unwrap()).unwrap();
+        fs::write(&fichier, "origine").unwrap();
+        let un = ecrire(&dossier, 1, &fichier, "a.txt", "un").unwrap();
+        let deux = ecrire(&dossier, 1, &fichier, "a.txt", "deux").unwrap();
+        fs::write(&fichier, "à la main").unwrap();
+        assert_eq!(
+            defaire(&dossier, 1, &[un, deux]).unwrap(),
+            (0, vec!["a.txt".to_owned()])
+        );
+        assert_eq!(fs::read_to_string(&fichier).unwrap(), "à la main");
+    }
+
+    #[test]
+    fn defaire_ignore_une_modification_deja_annulee_et_celles_qu_on_ne_designe_pas() {
+        let (_t, dossier, fichier) = essai();
+        fs::create_dir_all(fichier.parent().unwrap()).unwrap();
+        fs::write(&fichier, "origine").unwrap();
+        let un = ecrire(&dossier, 1, &fichier, "a.txt", "un").unwrap();
+        let deux = ecrire(&dossier, 1, &fichier, "a.txt", "deux").unwrap();
+        annuler(&dossier, 1, deux).unwrap();
+        assert_eq!(defaire(&dossier, 1, &[deux]).unwrap(), (0, Vec::new()));
+        assert_eq!(fs::read_to_string(&fichier).unwrap(), "un");
+        assert_eq!(defaire(&dossier, 1, &[un]).unwrap(), (1, Vec::new()));
+        assert_eq!(fs::read_to_string(&fichier).unwrap(), "origine");
     }
 }

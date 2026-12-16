@@ -5,6 +5,11 @@ sont dans `docs/releases/`.
 
 ## Non publié
 
+### Ajouté
+
+- « Rembobiner » sait aussi défaire les fichiers que l'agent a écrits depuis la question : une case, décochée d'office.
+  Un fichier que tu as modifié depuis n'est pas écrasé, il est signalé ; une copie de ce qui est défait est gardée.
+
 ## 1.0.0-essai.9
 
 Neuvième version d'essai : quatre gestes qui manquaient (résumer à la demande, exporter, être prévenu, lire les PDF).
