@@ -5,6 +5,11 @@ sont dans `docs/releases/`.
 
 ## Non publié
 
+### Ajouté
+
+- Une case « Plan d'abord » : le modèle lit et propose un plan, sans rien écrire ni exécuter ; il n'agit qu'après ta
+  validation dans l'onglet « Plan ».
+
 ## 1.0.0-essai.9
 
 Neuvième version d'essai : quatre gestes qui manquaient (résumer à la demande, exporter, être prévenu, lire les PDF).

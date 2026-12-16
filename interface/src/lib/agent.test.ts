@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Appel, Message } from '../api';
-import { dernierPlan, nomDossier, resumeAppel, agentsAppeles, gesteEnCours, suivreAgent, type AgentEnCours } from './agent';
+import { dernierPlan, nomDossier, resumeAppel, agentsAppeles, gesteEnCours, suivreAgent, type AgentEnCours, planAValider, PLAN_VALIDE } from './agent';
 
 const appel = (nom: string, args: object, extra: Partial<Appel> = {}): Appel => ({
   id: 'x',
@@ -95,5 +95,21 @@ describe('les agents', () => {
 describe('les extensions', () => {
   it('dit quel serveur a été appelé', () => {
     expect(resumeAppel(appel('mcp__meteo__prevision', {}))).toBe('A appelé prevision (meteo)');
+  });
+});
+
+describe('« Plan d\'abord »', () => {
+  it('propose de valider un plan noté, hors réponse en cours', () => {
+    expect(planAValider(true, 3, false)).toBe(true);
+  });
+
+  it('ne propose rien sans plan, pendant une réponse, ou hors du mode', () => {
+    expect(planAValider(true, 0, false)).toBe(false);
+    expect(planAValider(true, 3, true)).toBe(false);
+    expect(planAValider(false, 3, false)).toBe(false);
+  });
+
+  it('envoie des mots qui disent d\'agir', () => {
+    expect(PLAN_VALIDE).toContain('Plan validé');
   });
 });

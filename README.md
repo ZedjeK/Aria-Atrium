@@ -38,6 +38,7 @@ accord, sauf les outils que tu autorises. Tu peux lui ouvrir un navigateur qu'il
 quand le contexte se remplit, ou quand tu cliques sur « Résumer maintenant ». Tu peux joindre des images (si le modèle voit), des fichiers texte et des PDF (leur texte est lu sur ton PC ; un scan, sans texte, n'est pas lu). « Exporter » écrit la conversation en Markdown, dans le fichier que tu choisis.
 Fenêtre réduite ou derrière une autre, Windows te prévient quand une réponse est finie ou qu'un accord t'attend (case
 « Notifications » des Paramètres) ; la notification ne dit rien de la conversation.
+Avec la case « Plan d'abord », il lit et propose un plan sans rien toucher, et n'agit qu'une fois que tu l'as validé.
 Avec « Livrer sur GitHub », l'agent livreur mène un changement jusqu'à la fusion sur le dépôt du
 dossier (il faut `git` et `gh` connecté).
 

@@ -21,6 +21,8 @@ pub struct Possible {
     pub navigateur: bool,
     /// Une nouvelle compétence peut être proposée à l'utilisateur.
     pub creation: bool,
+    /// « Plan d'abord » : rien ne s'écrit ni ne s'exécute tant que le plan n'est pas validé.
+    pub plan_d_abord: bool,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -47,35 +49,41 @@ pub struct Droits {
     pub navigateur: bool,
     /// Proposer une nouvelle compétence ; les agents ne le peuvent pas.
     pub creation: bool,
+    /// L'assistant principal prépare un plan à valider : il peut le noter même sans dossier.
+    pub plan: bool,
 }
 
 impl Droits {
     pub fn accorder(profil: &Profil, possible: Possible) -> Self {
         let a = |famille: Famille| profil.outils.contains(&famille);
         let dossier = possible.dossier && a(Famille::Fichiers);
-        let ecrire = dossier && profil.ecrit;
+        // En « Plan d'abord », seuls la lecture et la recherche : ni écriture, ni commande, ni rien qui agisse.
+        let libre = !possible.plan_d_abord;
+        let ecrire = dossier && profil.ecrit && libre;
         Self {
             dossier,
             ecrire,
             commandes: ecrire && a(Famille::Powershell),
-            linux: dossier && possible.linux && a(Famille::Linux),
+            linux: dossier && possible.linux && a(Famille::Linux) && libre,
             web: possible.web && a(Famille::Web),
-            artefacts: possible.artefacts && a(Famille::Artefacts),
+            artefacts: possible.artefacts && a(Famille::Artefacts) && libre,
             competences: possible.competences && a(Famille::Competences),
             memoire: dossier && a(Famille::Memoire),
             github: dossier && possible.github && a(Famille::Github),
             sans_accord: ecrire && possible.sans_demander,
             principal: profil.principal,
-            extensions: profil.principal && possible.extensions,
-            navigateur: profil.principal && possible.navigateur,
-            creation: profil.principal && possible.creation,
+            extensions: profil.principal && possible.extensions && libre,
+            navigateur: profil.principal && possible.navigateur && libre,
+            creation: profil.principal && possible.creation && libre,
+            plan: profil.principal && possible.plan_d_abord,
         }
     }
 
     /// Un outil est-il permis ? Un nom inconnu ne l'est pas.
     pub fn permet(&self, outil: &str) -> bool {
         match outil {
-            "lister_dossier" | "lire_fichier" | "chercher" | "noter_plan" => self.dossier,
+            "lister_dossier" | "lire_fichier" | "chercher" => self.dossier,
+            "noter_plan" => self.dossier || self.plan,
             "ecrire_fichier" | "modifier_fichier" => self.ecrire,
             "executer_commande" | "lancer_en_fond" | "lire_fond" | "arreter_fond" => self.commandes,
             "linux_commande" | "linux_deposer" => self.linux,
@@ -110,6 +118,7 @@ impl Droits {
             || self.extensions
             || self.navigateur
             || self.creation
+            || self.plan
     }
 }
 
@@ -120,7 +129,8 @@ pub fn disponibles(possible: Possible) -> Vec<&'static Profil> {
         .filter(|profil| {
             let droits = Droits::accorder(profil, possible);
             if profil.outils.contains(&Famille::Github) {
-                droits.github
+                // Le livreur ne sait que publier : rien à faire tant que le plan n'est pas validé.
+                droits.github && !possible.plan_d_abord
             } else if profil.outils.contains(&Famille::Web) {
                 droits.web
             } else {
@@ -147,6 +157,7 @@ mod tests {
             extensions: true,
             navigateur: true,
             creation: true,
+            plan_d_abord: false,
         }
     }
 
@@ -188,5 +199,65 @@ mod tests {
             }),
             ["chercheur"]
         );
+    }
+
+    #[test]
+    fn en_plan_d_abord_rien_ne_s_ecrit_ni_ne_s_execute_mais_on_lit_et_on_cherche() {
+        let plan = Possible {
+            plan_d_abord: true,
+            ..tout()
+        };
+        for profil in [&PRINCIPAL, &LIVREUR, &RELECTEUR] {
+            let d = Droits::accorder(profil, plan);
+            for interdit in [
+                "ecrire_fichier",
+                "modifier_fichier",
+                "executer_commande",
+                "lancer_en_fond",
+                "linux_commande",
+                "linux_rapporter",
+                "creer_artefact",
+                "creer_competence",
+                "git_commit",
+                "github_pr",
+                "github_fusionner",
+                "mcp__a__b",
+                "navigateur_cliquer",
+                "navigateur_ouvrir",
+            ] {
+                assert!(!d.permet(interdit), "{} : {interdit}", profil.nom);
+            }
+        }
+        let principal = Droits::accorder(&PRINCIPAL, plan);
+        for permis in [
+            "lire_fichier",
+            "chercher",
+            "noter_plan",
+            "chercher_web",
+            "lire_page",
+            "poser_question",
+            "lancer_agent",
+        ] {
+            assert!(principal.permet(permis), "{permis}");
+        }
+        assert!(
+            !principal.sans_accord,
+            "« écrire sans demander » ne compte pas tant que le plan n'est pas validé"
+        );
+        assert_eq!(
+            disponibles(plan).iter().map(|a| a.nom).collect::<Vec<_>>(),
+            ["explorateur", "chercheur", "relecteur"]
+        );
+    }
+
+    #[test]
+    fn en_plan_d_abord_le_plan_se_note_meme_sans_dossier() {
+        let possible = Possible {
+            dossier: false,
+            web: false,
+            plan_d_abord: true,
+            ..tout()
+        };
+        assert!(Droits::accorder(&PRINCIPAL, possible).permet("noter_plan"));
     }
 }

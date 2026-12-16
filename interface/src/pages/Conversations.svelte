@@ -9,7 +9,7 @@
   import Poignee from '../composants/Poignee.svelte';
   import VoletDroit from '../composants/VoletDroit.svelte';
   import { abreger } from '../lib/abreger';
-  import { nomDossier } from '../lib/agent';
+  import { PLAN_VALIDE, nomDossier } from '../lib/agent';
   import { annulerCorrection, arreter, chat, envoyer, exporter, joindre, ouvrir } from '../lib/chat.svelte';
   import { propositions } from '../lib/competences';
   import { chargerCompetences, competences } from '../lib/competences.svelte';
@@ -61,6 +61,22 @@
   $effect(() => void ouvrir(courante?.id ?? null));
 
   /** Les listes se relisent après une réponse : une conversation neuve a pris son titre. */
+  /** Valider le plan éteint « Plan d'abord » puis envoie l'accord : le modèle agit. */
+  async function validerPlan() {
+    const id = courante?.id;
+    if (id === undefined || !pret || chat.enCours !== null) return;
+    await classer(signaler, id, { action: 'plan', valeur: false });
+    if (conversations.liste.find((c) => c.id === id)?.planDAbord !== false) return;
+    void envoyer(id, PLAN_VALIDE);
+    setTimeout(() => void relireListe(signaler), 300);
+  }
+
+  /** Refuser ne change rien : on dit au modèle quoi changer, toujours en « Plan d'abord ». */
+  function refuserPlan() {
+    chat.saisie = 'Change le plan : ';
+    zone?.focus();
+  }
+
   async function demander() {
     const texte = chat.saisie.trim();
     if ((!texte && chat.joints.length === 0) || !pret || chat.enCours !== null) return;
@@ -241,6 +257,17 @@
             {modele.erreur}
           {/if}
         </span>
+        <label class="plan-d-abord">
+          <input
+            type="checkbox"
+            checked={courante?.planDAbord ?? false}
+            disabled={!courante || chat.enCours !== null}
+            onchange={(e) => {
+              if (courante) reclasser(courante.id, { action: 'plan', valeur: e.currentTarget.checked });
+            }}
+          />
+          Plan d'abord
+        </label>
         {#if !pret && modele.enCours === null && modele.defaut}
           <Bouton petit onclick={() => void charger(modele.defaut?.chemin ?? '')}>
             Charger {abreger(modele.defaut.nom)}
@@ -277,6 +304,9 @@
         }}
         travail={courante?.dossier ?? null}
         verification={courante?.verification ?? null}
+        planDAbord={courante?.planDAbord ?? false}
+        validerPlan={() => void validerPlan()}
+        {refuserPlan}
         verifierAvec={(commande) => {
           if (courante) reclasser(courante.id, { action: 'verification', commande });
         }}
@@ -341,6 +371,14 @@
     letter-spacing: 0.1em;
     text-transform: uppercase;
     cursor: pointer;
+  }
+
+  .plan-d-abord {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    color: var(--texte-2);
+    font-size: 13px;
   }
 
   .bascule:disabled {
