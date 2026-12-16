@@ -216,7 +216,7 @@ Crates Rust compilées dans l'exe (dont Tauri : tauri, wry, tao…)
                  origine contrôlées par cargo deny (deny.toml) à chaque passage des tests
 
 [généré par tools\licences-rust.ps1 : ne pas modifier à la main]
-Cargo.lock (SHA-256, fins de ligne LF) : 1652310f0fe7883bf3792abae65cfa2e7a958c69835af6474ed6b20529bb2e50
+Cargo.lock (SHA-256, fins de ligne LF) : 872bdfb67ba2f1cd33ce79e683b0922c2a69958f33728c1ffe39e61bc7af916c
 
 adler2 2.0.1
   Source  : https://github.com/oyvindln/adler2
@@ -251,7 +251,7 @@ anstyle-wincon 3.0.12
 anyhow 1.0.104
   Source  : https://github.com/dtolnay/anyhow
   Licence : MIT OR Apache-2.0
-aria-appli 1.0.0-essai.9
+aria-appli 1.0.0-essai.10
   Source  : https://crates.io/crates/aria-appli
   Licence : MIT
 aria-coeur 2.13.0
@@ -5272,7 +5272,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-MIT License, pour : aria-coeur 2.13.0, aria-appli 1.0.0-essai.9, brotli-decompressor 6.3.2, chrono 0.4.45, dpi 0.1.2, taffy 0.14.0, tauri-plugin-single-instance 2.5.5, webview2-com-macros 0.8.1, webview2-com-sys 0.39.1, webview2-com 0.39.1, windows-collections 0.3.2, windows-core 0.62.2, windows-future 0.3.2, windows-implement 0.60.2, windows-interface 0.59.3, windows-link 0.2.1, windows-numerics 0.3.1, windows-result 0.4.1, windows-strings 0.5.1, windows-sys 0.61.2, windows-threading 0.2.1, windows-version 0.1.7, windows 0.62.2
+MIT License, pour : aria-coeur 2.13.0, aria-appli 1.0.0-essai.10, brotli-decompressor 6.3.2, chrono 0.4.45, dpi 0.1.2, taffy 0.14.0, tauri-plugin-single-instance 2.5.5, webview2-com-macros 0.8.1, webview2-com-sys 0.39.1, webview2-com 0.39.1, windows-collections 0.3.2, windows-core 0.62.2, windows-future 0.3.2, windows-implement 0.60.2, windows-interface 0.59.3, windows-link 0.2.1, windows-numerics 0.3.1, windows-result 0.4.1, windows-strings 0.5.1, windows-sys 0.61.2, windows-threading 0.2.1, windows-version 0.1.7, windows 0.62.2
 
 MIT License
 

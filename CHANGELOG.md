@@ -5,6 +5,10 @@ sont dans `docs/releases/`.
 
 ## Non publié
 
+## 1.0.0-essai.10
+
+Dixième version d'essai : revenir en arrière avec les fichiers, faire planifier avant d'agir, et récrire bien plus vite.
+
 ### Ajouté
 
 - La devinette par n-grammes (décodage spéculatif sans modèle) est activée d'office quand le moteur la connaît : un
