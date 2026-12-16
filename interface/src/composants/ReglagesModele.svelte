@@ -156,7 +156,7 @@
     <span class="compte">{regles === 0 ? 'Rien de réglé' : `${regles} réglage(s) à toi`}</span>
     <Bouton genre="discret" desactive={regles === 0} onclick={() => (valeurs = {})}>Tout remettre d'origine</Bouton>
     {#if charge}
-      <Bouton desactive={etat.enCours !== null || chat.enCours !== null} onclick={() => void enregistrer(true)}>
+      <Bouton desactive={etat.enCours !== null || chat.moteurOccupe} onclick={() => void enregistrer(true)}>
         Enregistrer et recharger
       </Bouton>
     {/if}

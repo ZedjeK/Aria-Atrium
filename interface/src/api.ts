@@ -181,6 +181,8 @@ export interface Message {
 
 /** Ce qui arrive pendant la réponse (appli\src\discussion.rs). */
 export type Morceau =
+  /** Toutes les places du moteur sont prises : la réponse attend son tour. */
+  | { genre: 'attente' }
   | { genre: 'texte'; texte: string }
   | { genre: 'reflexion'; texte: string }
   | { genre: 'contexte'; occupe: number }
@@ -242,7 +244,7 @@ export function envoyerMessage(
   return invoke<Message[]>('envoyer_message', { demande, canal });
 }
 
-export const arreterReponse = (): Promise<void> => invoke<void>('arreter_reponse');
+export const arreterReponse = (id: number): Promise<void> => invoke<void>('arreter_reponse', { id });
 
 export const definirModeleDefaut = (chemin: string): Promise<Inventaire> =>
   invoke<Inventaire>('definir_modele_defaut', { chemin });

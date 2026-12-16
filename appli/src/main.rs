@@ -31,6 +31,7 @@ mod pieces;
 mod presets;
 mod protection;
 mod reglages_agent;
+mod reponses;
 mod reprise;
 mod terminal;
 

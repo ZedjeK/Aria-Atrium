@@ -300,6 +300,16 @@ Vérifié le 2026-12-08 face au SDK Python officiel 2.3.0 (version de juillet) ;
 outil et a signalé, sans obéir, un ordre glissé dans le résultat :
 `ARIA_ESSAI_MCP='<programme>|<arguments>' cargo test sans_obeir -- --ignored --nocapture`.
 
+## Plusieurs réponses à la fois
+
+Une réponse par conversation, mais plusieurs conversations répondent en même temps (`appli/src/reponses.rs`) : chacune a
+son « Arrêter », sa sortie en direct et ses agents ; la liste des conversations marque celles qui répondent. Le moteur en
+sert autant que la fiche du modèle le dit (« Demandes en parallèle »), quatre d'office ; au-delà, la suivante attend son
+tour, dans l'ordre, et le dit. Les accords restent un à la fois : celui d'une autre conversation attend, et « Arrêter »
+le libère. Limites : le contexte du moteur est partagé entre les réponses simultanées, deux longues conversations à la
+fois peuvent le dépasser ; le navigateur piloté et le dossier de travail sont communs à toutes, deux agents sur le même
+dossier peuvent s'écrire dessus. Décharger ou changer de modèle attend la fin de toutes les réponses.
+
 ## Plan d'abord
 
 Une case « Plan d'abord » par conversation, à côté du choix du modèle. Allumée, le modèle n'a que la lecture et la

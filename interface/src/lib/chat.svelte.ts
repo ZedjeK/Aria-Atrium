@@ -14,14 +14,14 @@ import {
   type Envoi,
   type Message,
 } from '../api';
-import { suivreAgent, type AgentEnCours } from './agent';
+import type { AgentEnCours } from './agent';
 import { chargerCompetences } from './competences.svelte';
-import { ajouterSortie } from './duree';
 import { nomDeFichier, peutExporter } from './exporter';
 import { avisRembobinage, derniereDemande } from './fil';
 import { JOINTS_MAX, JointsGardes, ajouterJoints, sansEnvoyes } from './joints';
 import { relire } from './modele.svelte';
 import { evenementDeLAccord, prevenir, type Evenement } from './notifications';
+import { nouvelleReponse, recevoir, type Reponse } from './reponses';
 import { OccupationsGardees, peutResumer } from './contexte';
 import { vue } from './vue.svelte';
 
@@ -29,16 +29,16 @@ export const chat = $state({
   /** La conversation dont le fil est affiché. */
   id: null as number | null,
   messages: [] as Message[],
-  /** La réponse qui arrive, et sa conversation. `index` : la demande qu'elle reprend, s'il y en a une. */
-  enCours: null as {
-    id: number;
-    envoi: Envoi;
-    demande: string;
-    index: number | undefined;
-    texte: string;
-    reflexion: string;
-    relu: boolean;
-  } | null,
+  /** Les réponses qui arrivent, par conversation. */
+  reponses: {} as Record<number, Reponse>,
+  /** La réponse de la conversation affichée, s'il y en a une. */
+  get enCours(): Reponse | null {
+    return this.id === null ? null : (this.reponses[this.id] ?? null);
+  },
+  /** Une réponse arrive quelque part : le modèle ne change pas pendant ce temps. */
+  get moteurOccupe(): boolean {
+    return Object.keys(this.reponses).length > 0;
+  },
   /** L'écriture qui attend ta réponse. */
   accord: null as Accord | null,
   /** Monte à chaque étape de l'agent : les listes qui en dépendent se relisent. */
@@ -46,10 +46,14 @@ export const chat = $state({
   /** Ce qui est écrit sous le fil, et le rang de la demande qu'il corrige. */
   saisie: '',
   correction: null as number | null,
-  /** Les agents au travail pendant la réponse en cours. */
-  agents: [] as AgentEnCours[],
-  /** Ce que la commande en cours écrit. */
-  sortie: '',
+  /** Les agents au travail dans la conversation affichée. */
+  get agents(): AgentEnCours[] {
+    return this.enCours?.agents ?? [];
+  },
+  /** Ce que la commande en cours de la conversation affichée écrit. */
+  get sortie(): string {
+    return this.enCours?.sortie ?? '';
+  },
   /** Les fichiers à joindre à la prochaine demande, par leur chemin. */
   joints: [] as string[],
   /** Les tokens du contexte occupés après la dernière réponse. */
@@ -66,6 +70,8 @@ export const chat = $state({
 
 const jointsGardes = new JointsGardes();
 const occupationsGardees = new OccupationsGardees();
+/** Les erreurs d'une réponse arrivées pendant qu'on regardait une autre conversation : montrées en y revenant. */
+const erreursGardees = new Map<number, string>();
 
 /** Prévient l'utilisateur qu'il doit regarder : rien n'est montré fenêtre devant ; sinon un clic revient sur `id`. */
 function avertir(evenement: Evenement, id: number): void {
@@ -82,7 +88,8 @@ export async function ouvrir(id: number | null): Promise<void> {
   chat.erreurResume = '';
   chat.avis = '';
   chat.occupe = occupationsGardees.lire(id);
-  chat.erreur = '';
+  chat.erreur = (id !== null && erreursGardees.get(id)) || '';
+  if (id !== null) erreursGardees.delete(id);
   // Une correction commencée n'a de sens que dans sa conversation.
   if (chat.correction !== null) annulerCorrection();
   if (id === null) return;
@@ -197,44 +204,34 @@ export async function envoyer(
   envoi: Envoi = 'nouveau',
   index?: number,
 ): Promise<boolean> {
-  if (chat.enCours !== null) return false;
+  if (chat.reponses[id]) return false;
   const rang = envoi === 'nouveau' ? undefined : (index ?? derniereDemande(chat.messages)?.index);
   const visee = rang === undefined ? undefined : chat.messages[rang];
   // Une « correction » sans changement demande simplement une autre réponse.
   if (envoi === 'corriger' && visee?.contenu === demande) envoi = 'regenerer';
   if (envoi === 'regenerer') demande = visee?.contenu ?? demande;
   chat.erreur = '';
-  chat.agents = [];
-  chat.sortie = '';
-  chat.enCours = { id, envoi, demande, index: rang, texte: '', reflexion: '', relu: false };
+  chat.reponses[id] = nouvelleReponse(id, envoi, demande, rang);
   let parti = false;
   const joints = envoi === 'regenerer' ? [] : $state.snapshot(chat.joints);
   try {
     const message = { id, texte: demande, envoi, joints, index: rang };
     const fil = await envoyerMessage(message, (morceau) => {
       parti = true;
-      if (!chat.enCours) return;
-      // L'assistant reprend la parole : les agents qui ont fini sont rangés dans le fil.
-      if ((morceau.genre === 'texte' || morceau.genre === 'reflexion') && chat.agents.every((a) => a.fini)) {
-        chat.agents = [];
-      }
-      if (morceau.genre === 'agent') suivreAgent(chat.agents, morceau.agent, morceau.outil, morceau.sujet);
-      else if (morceau.genre === 'texte') chat.enCours.texte += morceau.texte;
-      else if (morceau.genre === 'reflexion') chat.enCours.reflexion += morceau.texte;
-      else if (morceau.genre === 'contexte') {
+      const reponse = chat.reponses[id];
+      if (!reponse || recevoir(reponse, morceau)) return;
+      if (morceau.genre === 'contexte') {
         occupationsGardees.retenir(id, morceau.occupe);
         if (chat.id === id) chat.occupe = morceau.occupe;
-      }
-      else if (morceau.genre === 'accord') {
+      } else if (morceau.genre === 'accord') {
         void lireAccord().then((a) => {
           chat.accord = a;
-          if (a) avertir(evenementDeLAccord(a.genre), id);
+          if (a) avertir(evenementDeLAccord(a.genre), a.conversation);
         });
-      }
-      else if (morceau.genre === 'artefact') montrer(morceau.numero);
-      else if (morceau.genre === 'sortie') chat.sortie = ajouterSortie(chat.sortie, morceau.texte);
-      else {
-        chat.sortie = '';
+      } else if (morceau.genre === 'artefact') {
+        if (chat.id === id) montrer(morceau.numero);
+      } else {
+        reponse.sortie = '';
         void etape(id);
       }
     });
@@ -245,7 +242,9 @@ export async function envoyer(
     avertir('fini', id);
     return true;
   } catch (e) {
-    chat.erreur = messageErreur(e);
+    const erreur = messageErreur(e);
+    if (chat.id === id) chat.erreur = erreur;
+    else erreursGardees.set(id, erreur);
     avertir('erreur', id);
     // Le moteur a pu s'arrêter : la barre du haut ne doit pas continuer à le dire chargé.
     void relire();
@@ -261,10 +260,8 @@ export async function envoyer(
     }
     return parti;
   } finally {
-    chat.enCours = null;
-    chat.accord = null;
-    chat.agents = [];
-    chat.sortie = '';
+    delete chat.reponses[id];
+    if (chat.accord?.conversation === id) chat.accord = null;
     chat.etapes++;
   }
 }
@@ -283,7 +280,8 @@ async function etape(id: number): Promise<void> {
   try {
     const fil = await lireMessages(id);
     if (chat.id === id) chat.messages = fil;
-    if (chat.enCours?.id === id) Object.assign(chat.enCours, { texte: '', reflexion: '', relu: true });
+    const reponse = chat.reponses[id];
+    if (reponse) Object.assign(reponse, { texte: '', reflexion: '', relu: true });
     chat.etapes++;
   } catch (e) {
     chat.erreur = messageErreur(e);
@@ -316,9 +314,11 @@ export async function regenerer(index: number): Promise<void> {
   if (chat.id !== null) await envoyer(chat.id, '', 'regenerer', index);
 }
 
+/** Arrête la réponse de la conversation affichée, et elle seule. */
 export async function arreter(): Promise<void> {
+  if (chat.id === null) return;
   try {
-    await arreterReponse();
+    await arreterReponse(chat.id);
   } catch (e) {
     chat.erreur = messageErreur(e);
   }

@@ -152,6 +152,8 @@ fn lisibles(arguments: &str) -> &str {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(tag = "genre", rename_all = "camelCase")]
 pub enum Morceau {
+    /// Toutes les places du moteur sont prises : la réponse attend son tour.
+    Attente,
     Texte {
         texte: String,
     },

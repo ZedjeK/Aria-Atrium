@@ -5,6 +5,7 @@
   import { chat, corriger, rembobiner, regenerer } from '../lib/chat.svelte';
   import { demandeAvant, derniereDemande, ecritDesFichiers, finDeTour, pendant } from '../lib/fil';
   import { modele } from '../lib/modele.svelte';
+  import { mention } from '../lib/reponses';
   import { gesteEnCours, missionDe, resumeAppel } from '../lib/agent';
   import Accord from './Accord.svelte';
   import Copier from './Copier.svelte';
@@ -213,7 +214,7 @@
       {#if enCours.texte}
         <Markdown texte={enCours.texte} />
       {:else}
-        <p class="attente">{chat.accord ? 'En attente de ta réponse ci-dessous.' : 'Le modèle travaille…'}</p>
+        <p class="attente">{mention(enCours, chat.accord?.conversation === chat.id)}</p>
       {/if}
     </article>
   {/if}

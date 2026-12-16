@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use std::process::Child;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{RecvTimeoutError, Sender, channel};
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use aria_coeur::Dossier;
@@ -51,6 +51,7 @@ use crate::navigateur;
 use crate::pieces;
 use crate::presets::{self, Preset};
 use crate::reglages_agent::{self, ReglagesAgent};
+use crate::reponses::{PLACES_D_OFFICE, Registre, prendre_un_tour};
 use crate::terminal;
 
 /// Une seule lecture-écriture de l'index à la fois : deux gestes rapprochés ne s'écrasent pas.
@@ -429,10 +430,18 @@ pub fn decharger_modele(etat: State<'_, Etat>) -> Result<(), String> {
     Ok(())
 }
 
-/// Ce qui arrêterait le moteur ou effacerait ce qu'il utilise attend la fin de la réponse.
+/// Ce qui arrêterait le moteur ou effacerait ce qu'il utilise attend la fin de toutes les réponses.
 fn pas_pendant_une_reponse() -> Result<(), String> {
-    if REPOND.load(Ordering::SeqCst) {
+    if REPONSES.une_en_cours() {
         return Err("attends la fin de la réponse en cours".to_owned());
+    }
+    Ok(())
+}
+
+/// Ce qui ne touche qu'une conversation attend seulement la fin de sa réponse à elle.
+fn pas_pendant_la_reponse_de(conversation: u64) -> Result<(), String> {
+    if REPONSES.repond(conversation) {
+        return Err("attends la fin de la réponse de cette conversation".to_owned());
     }
     Ok(())
 }
@@ -587,8 +596,8 @@ fn attendre(
 }
 
 /// Une seule réponse à la fois ; « Arrêter » lève le second drapeau.
-static REPOND: AtomicBool = AtomicBool::new(false);
-static ARRET: AtomicBool = AtomicBool::new(false);
+/// Les réponses en cours, une par conversation au plus.
+static REPONSES: Registre = Registre::new();
 
 #[tauri::command(async)]
 pub fn lire_messages(etat: State<'_, Etat>, id: u64) -> Result<Vec<Message>, String> {
@@ -619,7 +628,7 @@ pub fn rembobiner(
     index: usize,
     defaire: bool,
 ) -> Result<Rembobinage, String> {
-    pas_pendant_une_reponse()?;
+    pas_pendant_la_reponse_de(id)?;
     let _verrou = verrou();
     let complet = messages::lire(&etat.dossier, id)?;
     let fil = messages::avant(complet.clone(), index)?;
@@ -663,13 +672,27 @@ pub fn resumer_maintenant(etat: State<'_, Etat>, id: u64) -> Result<Vec<Message>
         presets::base(&etat.dossier)?,
         &modeles::reglages(&etat.dossier)?.fiche(&en_service.chemin),
     );
-    if REPOND.swap(true, Ordering::SeqCst) {
-        return Err("une réponse est déjà en cours".to_owned());
+    let reponse = REPONSES.commencer(id)?;
+    if !REPONSES.attendre_une_place(&reponse, places(&etat.dossier, &en_service.chemin)?, || {}) {
+        return Err("résumé arrêté avant de commencer".to_owned());
     }
-    ARRET.store(false, Ordering::SeqCst);
-    let resultat = resumer_le_fil(&etat.dossier, id, &preset, &cle, en_service.vision);
-    REPOND.store(false, Ordering::SeqCst);
-    resultat
+    resumer_le_fil(
+        &etat.dossier,
+        id,
+        &preset,
+        &cle,
+        en_service.vision,
+        &reponse.arret,
+    )
+}
+
+/// Le nombre de réponses que le moteur mène à la fois : celui de la fiche du modèle, sinon celui d'office.
+fn places(dossier: &Dossier, modele: &str) -> Result<usize, String> {
+    Ok(modeles::reglages(dossier)?
+        .fiche(modele)
+        .get("--parallel")
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(PLACES_D_OFFICE))
 }
 
 /// Rien à résumer tant que la conversation n'a pas de demande, ni juste après un résumé.
@@ -689,6 +712,7 @@ fn resumer_le_fil(
     preset: &Preset,
     cle: &str,
     voit: bool,
+    arret: &AtomicBool,
 ) -> Result<Vec<Message>, String> {
     let mut fil = {
         let _verrou = verrou();
@@ -702,7 +726,7 @@ fn resumer_le_fil(
         if let Some(Morceau::Texte { texte: bout }) = morceau {
             texte.push_str(&bout);
         }
-        !ARRET.load(Ordering::SeqCst)
+        !arret.load(Ordering::SeqCst)
     })
     .map_err(|e| {
         journal::consigner(
@@ -752,8 +776,8 @@ pub fn exporter_conversation(
 }
 
 #[tauri::command]
-pub fn arreter_reponse() {
-    ARRET.store(true, Ordering::SeqCst);
+pub fn arreter_reponse(id: u64) {
+    REPONSES.arreter(id);
 }
 
 /// Ce qu'on demande au modèle.
@@ -821,21 +845,22 @@ pub fn envoyer_message(
         presets::base(&etat.dossier)?,
         &modeles::reglages(&etat.dossier)?.fiche(&chemin),
     );
-    if REPOND.swap(true, Ordering::SeqCst) {
-        return Err("une réponse est déjà en cours".to_owned());
+    let reponse = REPONSES.commencer(id)?;
+    let attente = || {
+        let _ = canal.send(Morceau::Attente);
+    };
+    if !REPONSES.attendre_une_place(&reponse, places(&etat.dossier, &chemin)?, attente) {
+        return Err("réponse arrêtée avant de commencer".to_owned());
     }
-    ARRET.store(false, Ordering::SeqCst);
-    let resultat = repondre_et_garder(
+    repondre_et_garder(
         (&app, &etat.dossier),
         id,
         (texte, joints),
         (envoi, index),
         &preset,
         &cle,
-        &canal,
-    );
-    REPOND.store(false, Ordering::SeqCst);
-    resultat
+        (&canal, reponse.arret.clone()),
+    )
 }
 
 /// Le fil à envoyer au modèle, enregistré quand il porte une demande nouvelle ou corrigée.
@@ -1185,6 +1210,8 @@ struct Reel<'a> {
     conversation: u64,
     cle: &'a str,
     canal: &'a Channel<Morceau>,
+    /// Passe à vrai quand l'utilisateur arrête cette réponse.
+    arret: Arc<AtomicBool>,
     /// En régénérant, l'ancienne réponse ne part qu'à la première nouveauté, après une copie.
     remplace: bool,
     /// Le Linux isolé est installé : lu une fois par demande.
@@ -1263,10 +1290,7 @@ impl Reel<'_> {
         genre: Genre,
         choix: Vec<String>,
     ) -> Option<Retour> {
-        let _tour = TOUR.lock().unwrap_or_else(PoisonError::into_inner);
-        if ARRET.load(Ordering::SeqCst) {
-            return None;
-        }
+        let _tour = prendre_un_tour(&TOUR, &self.arret)?;
         let (envoyer, recevoir) = channel();
         let demande = Accord {
             numero: NUMERO_ACCORD.fetch_add(1, Ordering::SeqCst),
@@ -1283,7 +1307,7 @@ impl Reel<'_> {
         let retour = loop {
             match recevoir.recv_timeout(Duration::from_millis(200)) {
                 Ok(retour) => break Some(retour),
-                Err(RecvTimeoutError::Timeout) if !ARRET.load(Ordering::SeqCst) => {}
+                Err(RecvTimeoutError::Timeout) if !self.arret.load(Ordering::SeqCst) => {}
                 Err(_) => break None,
             }
         };
@@ -1299,7 +1323,7 @@ impl Garde for Reel<'_> {
     }
 
     fn arrete(&self) -> bool {
-        ARRET.load(Ordering::SeqCst)
+        self.arret.load(Ordering::SeqCst)
     }
 }
 
@@ -1313,7 +1337,7 @@ impl Monde for Reel<'_> {
                 }
                 recevoir(morceau);
             }
-            !ARRET.load(Ordering::SeqCst)
+            !self.arret.load(Ordering::SeqCst)
         })
     }
 
@@ -1348,7 +1372,7 @@ impl Monde for Reel<'_> {
             commande,
             dossier,
             self.reglages.delai(),
-            || ARRET.load(Ordering::SeqCst),
+            || self.arret.load(Ordering::SeqCst),
             &|texte| {
                 // Une page fermée ne reçoit plus rien : la sortie complète sera dans le fil.
                 let _ = canal.send(Morceau::Sortie {
@@ -1381,7 +1405,7 @@ impl Monde for Reel<'_> {
             if let Some(morceau) = morceau {
                 recevoir(morceau);
             }
-            !ARRET.load(Ordering::SeqCst)
+            !self.arret.load(Ordering::SeqCst)
         })
     }
 
@@ -1493,8 +1517,9 @@ impl Monde for Reel<'_> {
         let mut images = Vec::new();
         let resultat = mcp::connexion(self.dossier, &extension.serveur).and_then(|connexion| {
             let mut connexion = connexion.lock().unwrap_or_else(PoisonError::into_inner);
-            let resultat =
-                connexion.appeler(&extension.outil.nom, arguments, &|| ARRET.load(Ordering::SeqCst));
+            let resultat = connexion.appeler(&extension.outil.nom, arguments, &|| {
+                self.arret.load(Ordering::SeqCst)
+            });
             images = std::mem::take(&mut connexion.images);
             resultat
         });
@@ -1555,7 +1580,7 @@ impl Monde for Reel<'_> {
             if let Some(Morceau::Texte { texte: bout }) = morceau {
                 texte.push_str(&bout);
             }
-            !ARRET.load(Ordering::SeqCst)
+            !self.arret.load(Ordering::SeqCst)
         })?;
         journal::consigner(
             self.dossier,
@@ -1600,7 +1625,7 @@ impl Monde for Reel<'_> {
             &commande,
             &dossier,
             self.reglages.delai(),
-            || ARRET.load(Ordering::SeqCst),
+            || self.arret.load(Ordering::SeqCst),
             &|_| {},
         )
         .unwrap_or_else(|e| e);
@@ -1643,7 +1668,9 @@ impl Monde for Reel<'_> {
     }
 
     fn accepter_web(&mut self, demande: &DemandeWeb) -> bool {
-        let _tour = TOUR_WEB.lock().unwrap_or_else(PoisonError::into_inner);
+        let Some(_tour) = prendre_un_tour(&TOUR_WEB, &self.arret) else {
+            return false;
+        };
         let toujours = || TOUJOURS_WEB.lock().unwrap_or_else(PoisonError::into_inner);
         if toujours().contains(&self.conversation) {
             return true;
@@ -1661,7 +1688,7 @@ impl Monde for Reel<'_> {
 
     fn executer_web(&mut self, demande: &DemandeWeb) -> Result<String, String> {
         let _ = self.canal.send(Morceau::Etape);
-        let arreter = || ARRET.load(Ordering::SeqCst);
+        let arreter = || self.arret.load(Ordering::SeqCst);
         match demande {
             DemandeWeb::Chercher(requete) => web::chercher(
                 self.conversation,
@@ -1688,7 +1715,7 @@ impl Monde for Reel<'_> {
     fn linux_executer(&mut self, commande: &str, reseau: bool) -> Result<String, String> {
         let _ = self.canal.send(Morceau::Etape);
         let sortie = linux::executer(self.conversation, commande, reseau, self.reglages.delai(), || {
-            ARRET.load(Ordering::SeqCst)
+            self.arret.load(Ordering::SeqCst)
         })?;
         if reseau {
             journal::consigner(
@@ -1729,7 +1756,7 @@ impl Monde for Reel<'_> {
     }
 
     fn arrete(&self) -> bool {
-        ARRET.load(Ordering::SeqCst)
+        self.arret.load(Ordering::SeqCst)
     }
 
     fn maintenant(&self) -> u64 {
@@ -1767,7 +1794,7 @@ fn repondre_et_garder(
     (envoi, index): (Envoi, Option<usize>),
     preset: &Preset,
     cle: &str,
-    canal: &Channel<Morceau>,
+    (canal, arret): (&Channel<Morceau>, Arc<AtomicBool>),
 ) -> Result<Vec<Message>, String> {
     let travail = travail_de(dossier, id)?;
     let voit = etat_modele().is_some_and(|m| m.vision);
@@ -1786,6 +1813,7 @@ fn repondre_et_garder(
         conversation: id,
         cle,
         canal,
+        arret,
         remplace: envoi == Envoi::Regenerer,
         avec_linux: travail.is_some() && linux::installee(),
         avec_web: choix_linux(dossier).proposer_recherche && web::etat() == Recherche::Prete,
@@ -2493,7 +2521,7 @@ pub fn repondre_question(numero: u64, reponse: String) {
 
 #[tauri::command(async)]
 pub fn supprimer_conversation(etat: State<'_, Etat>, id: u64) -> Result<Vec<Conversation>, String> {
-    pas_pendant_une_reponse()?;
+    pas_pendant_la_reponse_de(id)?;
     let liste = {
         let _verrou = verrou();
         conversations::supprimer(&etat.dossier, id)?

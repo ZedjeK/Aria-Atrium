@@ -174,14 +174,14 @@
 
     <Fil reprendre={() => zone?.focus()} />
 
-    {#if chat.accord && chat.enCours && chat.enCours.id !== chat.id}
+    {#if chat.accord && chat.accord.conversation !== chat.id}
       <p class="ailleurs" role="status">
         L'agent attend ton accord dans une autre conversation.
-        <button type="button" class="bascule" onclick={() => (vue.choisie = chat.enCours?.id ?? null)}>Y aller</button>
+        <button type="button" class="bascule" onclick={() => (vue.choisie = chat.accord?.conversation ?? null)}>Y aller</button>
       </p>
     {/if}
 
-    <Panneau titre="Ta demande" titreCache={basse} accentue={!chat.accord}>
+    <Panneau titre="Ta demande" titreCache={basse} accentue={!(chat.accord && chat.accord.conversation === chat.id)}>
       {#if proposees.length > 0}
         <ul class="competences" aria-label="Compétences">
           {#each proposees as c (c.nom)}
@@ -241,7 +241,7 @@
           Modèle
           <select
             value={modele.enCours ?? modele.charge?.chemin ?? ''}
-            disabled={modele.enCours !== null || chat.enCours !== null || modele.liste.length === 0}
+            disabled={modele.enCours !== null || chat.moteurOccupe || modele.liste.length === 0}
             onchange={(e) => void charger(e.currentTarget.value)}
           >
             <option value="" disabled>{modele.liste.length ? 'Choisir un modèle…' : 'Aucun modèle trouvé'}</option>
@@ -275,7 +275,7 @@
         {/if}
         {#if chat.enCours}
           <!-- Tant qu'un accord attend, le bouton orange est le sien. -->
-          <Bouton genre={chat.accord ? 'secondaire' : 'principal'} onclick={() => void arreter()}>Arrêter</Bouton>
+          <Bouton genre={chat.accord?.conversation === chat.id ? 'secondaire' : 'principal'} onclick={() => void arreter()}>Arrêter</Bouton>
         {:else}
           <Bouton
             genre="principal"
