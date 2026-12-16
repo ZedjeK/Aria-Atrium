@@ -14,7 +14,7 @@
     type EtatNavigateur,
     type Modification,
   } from '../api';
-  import { agentsAppeles, dernierPlan, gesteEnCours } from '../lib/agent';
+  import { agentsAppeles, dernierPlan, gesteEnCours, planAValider } from '../lib/agent';
   import { chat, resumerMaintenant } from '../lib/chat.svelte';
   import { peutResumer } from '../lib/contexte';
   import { linux } from '../lib/linux.svelte';
@@ -37,10 +37,26 @@
     /** La commande de vérification de la conversation, et comment la changer. */
     verification: string | null;
     verifierAvec: (commande: string | null) => void;
+    /** « Plan d'abord » pour la conversation, et les deux réponses à donner au plan. */
+    planDAbord: boolean;
+    validerPlan: () => void;
+    refuserPlan: () => void;
     signaler: (texte: string, erreur?: boolean) => void;
   }
 
-  let { identite, travail, sansDemander, livrer, donner, verification, verifierAvec, signaler }: Props = $props();
+  let {
+    identite,
+    travail,
+    sansDemander,
+    livrer,
+    donner,
+    verification,
+    verifierAvec,
+    planDAbord,
+    validerPlan,
+    refuserPlan,
+    signaler,
+  }: Props = $props();
 
   const onglets = [
     { id: 'environnement', titre: 'Environnement' },
@@ -247,6 +263,9 @@
       </Panneau>
     {:else if vue.onglet === 'plan'}
       <Panneau titre="Plan">
+        {#if planDAbord}
+          <p class="note">« Plan d'abord » : le modèle lit et propose, sans rien écrire ni exécuter.</p>
+        {/if}
         {#if plan.length === 0}
           <p>Aucun plan : les étapes d'une tâche s'afficheront ici.</p>
         {:else}
@@ -255,6 +274,12 @@
               <li class:fait={etape.fait}><span aria-hidden="true">{etape.fait ? '✓' : '○'}</span> {etape.texte}</li>
             {/each}
           </ul>
+        {/if}
+        {#if planAValider(planDAbord, plan.length, chat.enCours !== null)}
+          <p class="choix">
+            <button type="button" class="action" onclick={validerPlan}>Valider le plan</button>
+            <button type="button" class="action" onclick={refuserPlan}>Refuser</button>
+          </p>
         {/if}
       </Panneau>
     {:else if vue.onglet === 'terminal'}
@@ -431,5 +456,15 @@
     color: var(--texte-2);
     font-size: 12px;
     overflow-wrap: anywhere;
+  }
+
+  .note {
+    color: var(--ambre);
+    font-size: 13px;
+  }
+
+  .choix {
+    display: flex;
+    gap: 8px;
   }
 </style>

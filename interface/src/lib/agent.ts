@@ -160,6 +160,14 @@ export function dernierPlan(messages: readonly Message[]): Etape[] {
   return [];
 }
 
+/** Les mots envoyés quand l'utilisateur valide un plan : le mode s'éteint, le modèle agit. */
+export const PLAN_VALIDE = 'Plan validé : exécute-le, étape par étape, et note ton avancement.';
+
+/** « Valider » et « Refuser » se proposent quand un plan est noté en « Plan d'abord » et que rien n'est en cours. */
+export function planAValider(planDAbord: boolean, etapes: number, enCours: boolean): boolean {
+  return planDAbord && etapes > 0 && !enCours;
+}
+
 /** Le nom d'un dossier, pour une étiquette courte. */
 export function nomDossier(chemin: string): string {
   return chemin.replace(/[\\/]+$/, '').split(/[\\/]/).pop() || chemin;

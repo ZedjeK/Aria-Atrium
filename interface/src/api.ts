@@ -20,6 +20,8 @@ export interface Conversation {
   livrer: boolean;
   /** La commande PowerShell lancée après des écritures. */
   verification: string | null;
+  /** « Plan d'abord » : le modèle lit et propose, sans rien écrire ni exécuter, jusqu'à la validation du plan. */
+  planDAbord: boolean;
 }
 
 /** Un geste de classement. */
@@ -29,7 +31,8 @@ export type Changement =
   | { action: 'renommer'; titre: string }
   | { action: 'ranger'; section: string | null }
   | { action: 'droits'; sansDemander: boolean; livrer: boolean }
-  | { action: 'verification'; commande: string | null };
+  | { action: 'verification'; commande: string | null }
+  | { action: 'plan'; valeur: boolean };
 
 export const listerConversations = (): Promise<Conversation[]> => invoke<Conversation[]>('lister_conversations');
 

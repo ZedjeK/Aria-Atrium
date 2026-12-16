@@ -41,6 +41,9 @@ pub struct Conversation {
     /// La commande PowerShell qui vérifie le travail, donnée par l'utilisateur.
     #[serde(default)]
     pub verification: Option<String>,
+    /// « Plan d'abord » : le modèle lit et propose, sans rien écrire ni exécuter, tant que le plan n'est pas validé.
+    #[serde(default)]
+    pub plan_d_abord: bool,
 }
 
 /// Un geste de classement.
@@ -67,6 +70,10 @@ pub enum Changement {
     },
     Verification {
         commande: Option<String>,
+    },
+    /// « Plan d'abord » ; valider le plan l'éteint.
+    Plan {
+        valeur: bool,
     },
 }
 
@@ -158,6 +165,7 @@ pub fn lister(dossier: &Dossier) -> Result<Vec<Conversation>, String> {
             sans_demander: false,
             livrer: false,
             verification: None,
+            plan_d_abord: false,
         });
         index.prochain = index.prochain.max(id + 1);
         repris = true;
@@ -295,6 +303,7 @@ pub fn creer(dossier: &Dossier, maintenant: u64) -> Result<Conversation, String>
         sans_demander: false,
         livrer: false,
         verification: None,
+        plan_d_abord: false,
     };
     index.prochain += 1;
     index.conversations.push(conversation.clone());
@@ -405,6 +414,7 @@ pub fn classer(dossier: &Dossier, id: u64, changement: Changement) -> Result<Vec
             conversation.sans_demander = sans_demander;
             conversation.livrer = livrer;
         }
+        Changement::Plan { valeur } => conversation.plan_d_abord = valeur,
         Changement::Verification { commande } => {
             let commande = commande.map(|c| c.trim().to_owned()).filter(|c| !c.is_empty());
             if let Some(c) = &commande {

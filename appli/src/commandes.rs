@@ -1180,6 +1180,8 @@ struct Reel<'a> {
     depot_a_cocher: bool,
     /// « Écrire sans demander » est coché.
     sans_demander: bool,
+    /// « Plan d'abord » est allumé pour cette conversation.
+    plan_d_abord: bool,
     extensions: Vec<Extension>,
     dossier_travail: Option<PathBuf>,
     /// Le modèle chargé comprend les images.
@@ -1345,6 +1347,10 @@ impl Monde for Reel<'_> {
 
     fn sans_demander(&self) -> bool {
         self.sans_demander
+    }
+
+    fn plan_d_abord(&self) -> bool {
+        self.plan_d_abord
     }
 
     fn reflechir(&mut self, corps: &Value, recevoir: &mut dyn FnMut(Morceau)) -> Result<(), String> {
@@ -1767,6 +1773,7 @@ fn repondre_et_garder(
         depot: None,
         depot_a_cocher: false,
         sans_demander: false,
+        plan_d_abord: false,
         extensions: extensions_actives(dossier),
         dossier_travail: travail.as_ref().map(|t| t.racine().to_path_buf()),
         voit,
@@ -1775,6 +1782,7 @@ fn repondre_et_garder(
     let conversation = conversations::lister(dossier)?.into_iter().find(|c| c.id == id);
     monde.verification = conversation.as_ref().and_then(|c| c.verification.clone());
     monde.sans_demander = conversation.as_ref().is_some_and(|c| c.sans_demander);
+    monde.plan_d_abord = conversation.as_ref().is_some_and(|c| c.plan_d_abord);
     // Un dépôt sans le droit coché : le modèle le dit au lieu d'essayer.
     let depot = travail.as_ref().and_then(|t| DepotGit::ouvrir(t.racine()).ok());
     if conversation.is_some_and(|c| c.livrer) {

@@ -297,6 +297,15 @@ Vérifié le 2026-12-08 face au SDK Python officiel 2.3.0 (version de juillet) ;
 outil et a signalé, sans obéir, un ordre glissé dans le résultat :
 `ARIA_ESSAI_MCP='<programme>|<arguments>' cargo test sans_obeir -- --ignored --nocapture`.
 
+## Plan d'abord
+
+Une case « Plan d'abord » par conversation, à côté du choix du modèle. Allumée, le modèle n'a que la lecture et la
+recherche (fichiers, web) : ni écriture, ni commande PowerShell ou Linux, ni artefact, ni extension, ni navigateur, ni
+livraison GitHub ; l'agent livreur n'est pas proposé. La règle est celle des droits (`appli/src/agent/droits.rs`), la
+même pour la liste des outils et pour l'exécution d'un appel : un appel interdit est refusé même si le modèle l'invente.
+Il note son plan (onglet « Plan »), et l'utilisateur répond : « Valider le plan » éteint le mode et envoie l'accord ;
+« Refuser » ne change rien, il dit quoi corriger. « Écrire sans demander » ne compte pas tant que le mode est allumé.
+
 ## Question, vérification, résumé
 
 - **`poser_question`** : l'agent propose 2 à 4 réponses ; l'utilisateur clique ou tape la sienne.
