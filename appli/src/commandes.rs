@@ -485,7 +485,8 @@ pub fn charger_modele(app: AppHandle, etat: State<'_, Etat>, chemin: String) -> 
         );
         journal::consigner(&etat.dossier, "modele", &bilan);
     }
-    let demande = chargement::Demande {
+    let devine_d_office = !fiche.contains_key("--spec-type") && reglages.iter().any(|a| a == "--spec-type");
+    let mut demande = chargement::Demande {
         reglages,
         moteur: dossier_moteur,
         vision: chargement::vision_de(modele.chemin.as_ref()),
@@ -501,24 +502,20 @@ pub fn charger_modele(app: AppHandle, etat: State<'_, Etat>, chemin: String) -> 
         pret: false,
         vision: demande.vision.is_some(),
     };
-    let cle = chargement::nouvelle_cle()?;
-    let numero = {
-        let mut garde = actif();
-        vider(&mut garde.1);
-        let enfant = chargement::lancer(&demande, &cle)?;
-        garde.0 += 1;
-        let numero = garde.0;
-        garde.1 = Some(Actif {
-            numero,
-            enfant,
-            modele: en_cours.clone(),
-            cle: cle.clone(),
-        });
-        numero
-    };
     let tache = taches::commencer(&app, "Chargement du modèle");
     tache.avancer(None, &en_cours.nom);
-    let resultat = attendre(numero, &demande, || tache.annulee());
+    let mut resultat = lancer_et_attendre(&demande, &en_cours, || tache.annulee());
+    // La devinette n'est qu'un bonus : un modèle qui ne se charge pas avec elle se charge sans.
+    let a_reprendre = matches!(&resultat, Err(e) if e != CHARGEMENT_INTERROMPU) && !tache.annulee();
+    if devine_d_office && a_reprendre {
+        journal::consigner(
+            &etat.dossier,
+            "modele",
+            "chargement raté avec la devinette d'office : nouvel essai sans elle",
+        );
+        demande.reglages = fiche::sans_devinette(&demande.reglages);
+        resultat = lancer_et_attendre(&demande, &en_cours, || tache.annulee());
+    }
     let bilan = match &resultat {
         Ok(charge) => format!("modèle chargé avec {}", charge.moteur),
         Err(e) => format!("chargement raté : {e}"),
@@ -530,6 +527,32 @@ pub fn charger_modele(app: AppHandle, etat: State<'_, Etat>, chemin: String) -> 
     journal::consigner(&etat.dossier, "modele", &pour_le_journal);
     tache.finir(resultat.as_ref().map(|_| bilan.clone()).map_err(Clone::clone));
     resultat
+}
+
+const CHARGEMENT_INTERROMPU: &str = "chargement interrompu";
+
+/// Lance le moteur, avec une clé neuve, et attend qu'il réponde.
+fn lancer_et_attendre(
+    demande: &chargement::Demande,
+    en_cours: &ModeleCharge,
+    annulee: impl Fn() -> bool,
+) -> Result<ModeleCharge, String> {
+    let cle = chargement::nouvelle_cle()?;
+    let numero = {
+        let mut garde = actif();
+        vider(&mut garde.1);
+        let enfant = chargement::lancer(demande, &cle)?;
+        garde.0 += 1;
+        let numero = garde.0;
+        garde.1 = Some(Actif {
+            numero,
+            enfant,
+            modele: en_cours.clone(),
+            cle,
+        });
+        numero
+    };
+    attendre(numero, demande, annulee)
 }
 
 /// Attend que le moteur réponde, sans limite de temps : un gros modèle sur un disque lent prend des minutes.
@@ -544,7 +567,7 @@ fn attendre(
         let repond = chargement::pret();
         let mut garde = actif();
         let Some(a) = garde.1.as_mut().filter(|a| a.numero == numero) else {
-            return Err("chargement interrompu".to_owned());
+            return Err(CHARGEMENT_INTERROMPU.to_owned());
         };
         if annulee() {
             vider(&mut garde.1);

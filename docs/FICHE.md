@@ -72,7 +72,10 @@ la Corbeille de Windows, qui prévient si l'un d'eux ne peut pas y tenir. Ses r�
 des poids de type 100 et plus ne sont lus que par le fork de PrismML.
 
 Au chargement : `llama-server` sans sa page web, clé passée par l'environnement, répartition carte graphique et
-mémoire laissée au moteur sauf réglage de la fiche. Il est rattaché à un job de Windows et s'arrête avec l'appli. Ce qu'il écrit est dans
+mémoire laissée au moteur sauf réglage de la fiche. Deux réglages sont donnés d'office quand le moteur les annonce :
+la priorité au-dessus de la normale, et la devinette par n-grammes (`--spec-type ngram-mod`, sans modèle à télécharger :
+mesurée à 53 puis 190 jetons par seconde sur la récriture d'un fichier, sans effet ailleurs). La fiche du modèle coupe la
+devinette (« Méthode » : none) ; un moteur qui s'arrête au chargement avec elle est relancé sans elle. Il est rattaché à un job de Windows et s'arrête avec l'appli. Ce qu'il écrit est dans
 `cache\moteur.log`.
 
 Le chat : les messages sont dans `conversations\<id>.json`. La réponse arrive par un canal Tauri ; la clé du serveur

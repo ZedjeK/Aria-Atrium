@@ -340,8 +340,8 @@ pub const CATALOGUE: &[Reglage] = &[
         .vide("1024"),
     // Anticipation
     r(ANTICIPATION, "--spec-type", "Méthode", choix(ANTICIPATIONS),
-        "Devine la suite à partir du texte déjà présent : accélère quand le modèle recopie (code corrigé, citations).")
-        .vide("Aucune"),
+        "Devine la suite à partir du texte déjà présent : accélère quand le modèle recopie (code corrigé, citations). ngram-mod est activé d'office, sans rien à télécharger ; « none » le coupe.")
+        .essentiel().vide(DEVINETTE_D_OFFICE),
     r(ANTICIPATION, "--spec-ngram-mod-n-min", "ngram-mod : minimum", entier(0, 1024), "Tokens devinés au moins.").vide("48"),
     r(ANTICIPATION, "--spec-ngram-mod-n-max", "ngram-mod : maximum", entier(0, 1024), "Tokens devinés au plus.").vide("64"),
     r(ANTICIPATION, "--spec-ngram-mod-n-match", "ngram-mod : longueur cherchée", entier(1, 1024), "Passage à reconnaître.")
@@ -409,6 +409,10 @@ pub fn verifier(valeurs: &Valeurs) -> Result<Valeurs, String> {
 /// La priorité donnée au moteur quand la fiche n'en demande pas : un peu au-dessus de la normale.
 const PRIORITE_D_OFFICE: &str = "1";
 
+/// La devinette donnée au moteur quand la fiche n'en choisit pas : les n-grammes, qui devinent la suite à partir de ce
+/// qui est déjà dans la conversation, sans modèle à télécharger.
+const DEVINETTE_D_OFFICE: &str = "ngram-mod";
+
 /// Les arguments de `llama-server`, et les titres des réglages que ce moteur ne connaît pas. `connues` vide : on ne
 /// sait pas, tout est donné. Une valeur devenue invalide (fichier retouché) est passée sous silence.
 pub fn arguments(valeurs: &Valeurs, connues: &HashSet<String>) -> (Vec<String>, Vec<&'static str>) {
@@ -439,7 +443,29 @@ pub fn arguments(valeurs: &Valeurs, connues: &HashSet<String>) -> (Vec<String>, 
     if !valeurs.contains_key("--prio") && connues.contains("--prio") {
         arguments.extend(["--prio", PRIORITE_D_OFFICE].map(str::to_owned));
     }
+    // Récrire un fichier passe de 53 à 190 jetons par seconde sur un modèle de 20 Go, sans rien coûter ailleurs
+    // (issue 162). Seulement si le moteur annonce cette méthode ; la fiche peut choisir « none ».
+    if !valeurs.contains_key("--spec-type")
+        && connues.contains("--spec-type")
+        && connues.contains("--spec-ngram-mod-n-match")
+    {
+        arguments.extend(["--spec-type", DEVINETTE_D_OFFICE].map(str::to_owned));
+    }
     (arguments, ignores)
+}
+
+/// Les mêmes arguments sans la méthode de devinette, pour un modèle qui ne se charge pas avec elle.
+pub fn sans_devinette(arguments: &[String]) -> Vec<String> {
+    let mut suite = arguments.iter();
+    let mut garde = Vec::new();
+    while let Some(argument) = suite.next() {
+        if argument == "--spec-type" {
+            suite.next();
+        } else {
+            garde.push(argument.clone());
+        }
+    }
+    garde
 }
 
 /// Les options citées dans l'aide d'un moteur.
@@ -624,6 +650,27 @@ mod tests {
         // Un moteur qui n'annonce pas l'option refuserait de démarrer.
         let (a, ignores) = arguments(&valeurs(&[]), &options_de_l_aide("--model FNAME"));
         assert!(a.is_empty() && ignores.is_empty());
+    }
+
+    #[test]
+    fn la_devinette_par_n_grammes_est_donnee_d_office_au_moteur_qui_la_connait() {
+        let connues = options_de_l_aide("--spec-type T --spec-ngram-mod-n-match N");
+        let (a, _) = arguments(&valeurs(&[]), &connues);
+        assert_eq!(a.join(" "), "--spec-type ngram-mod");
+        // La fiche l'emporte, y compris pour la couper.
+        let (a, _) = arguments(&valeurs(&[("--spec-type", "none")]), &connues);
+        assert_eq!(a.join(" "), "--spec-type none");
+        // Un moteur sans cette méthode, ou dont on ne sait rien, n'en reçoit pas.
+        let (a, _) = arguments(&valeurs(&[]), &options_de_l_aide("--spec-type T"));
+        assert!(a.is_empty());
+        let (a, _) = arguments(&valeurs(&[]), &HashSet::new());
+        assert!(a.is_empty());
+    }
+
+    #[test]
+    fn retirer_la_devinette_laisse_le_reste() {
+        let avec = ["--prio", "1", "--spec-type", "ngram-mod", "--no-warmup"].map(str::to_owned);
+        assert_eq!(sans_devinette(&avec).join(" "), "--prio 1 --no-warmup");
     }
 
     #[test]
