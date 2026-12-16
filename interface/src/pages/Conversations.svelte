@@ -170,7 +170,7 @@
       >
       <button type="button" class="bascule" aria-pressed={volet} onclick={basculer}>Panneau</button>
     </header>
-    {#if chat.exporte}<p class="exporte" role="status">{chat.exporte}</p>{/if}
+    {#if chat.avis}<p class="avis" role="status">{chat.avis}</p>{/if}
 
     <Fil reprendre={() => zone?.focus()} />
 
@@ -386,7 +386,7 @@
     cursor: default;
   }
 
-  .exporte {
+  .avis {
     margin: 0;
     color: var(--texte-2);
     font-size: 13px;

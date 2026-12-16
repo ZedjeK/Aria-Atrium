@@ -7,6 +7,8 @@ sont dans `docs/releases/`.
 
 ### Ajouté
 
+- « Rembobiner » sait aussi défaire les fichiers que l'agent a écrits depuis la question : une case, décochée d'office.
+  Un fichier que tu as modifié depuis n'est pas écrasé, il est signalé ; une copie de ce qui est défait est gardée.
 - Une case « Plan d'abord » : le modèle lit et propose un plan, sans rien écrire ni exécuter ; il n'agit qu'après ta
   validation dans l'onglet « Plan ».
 

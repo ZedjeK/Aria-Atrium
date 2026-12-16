@@ -198,9 +198,20 @@ export type Morceau =
 
 export const lireMessages = (id: number): Promise<Message[]> => invoke<Message[]>('lire_messages', { id });
 
-/** Retire une demande et tout ce qui la suit ; une copie du fil est gardée (appli\src\commandes.rs). */
-export const rembobiner = (id: number, index: number): Promise<Message[]> =>
-  invoke<Message[]>('rembobiner', { id, index });
+/** Ce qu'un retour en arrière a fait (appli\src\commandes.rs). */
+export interface Rembobinage {
+  messages: Message[];
+  /** Le nombre d'écritures défaites, et les fichiers laissés tels quels parce qu'ils ont changé depuis. */
+  defaites: number;
+  gardes: string[];
+}
+
+/**
+ * Retire une demande et tout ce qui la suit ; une copie du fil est gardée. Avec `defaire`, les écritures faites depuis
+ * sont défaites aussi (appli\src\commandes.rs).
+ */
+export const rembobiner = (id: number, index: number, defaire: boolean): Promise<Rembobinage> =>
+  invoke<Rembobinage>('rembobiner', { id, index, defaire });
 
 /** Écrit la conversation en Markdown dans le fichier choisi par « Enregistrer sous » (appli\src\commandes.rs). */
 export const exporterConversation = (id: number, chemin: string): Promise<void> =>

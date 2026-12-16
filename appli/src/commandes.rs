@@ -579,19 +579,49 @@ pub fn lire_image(etat: State<'_, Etat>, id: u64, fichier: String) -> Result<Str
     pieces::adresse_image(&etat.dossier, id, &fichier)
 }
 
-/// Retire une demande et tout ce qui la suit. Une copie du fil est gardée d'abord ; les fichiers écrits restent.
+/// Ce qu'un retour en arrière a fait : le fil qui reste, les écritures défaites et les fichiers laissés tels quels.
+#[derive(Serialize)]
+pub struct Rembobinage {
+    messages: Vec<Message>,
+    defaites: usize,
+    gardes: Vec<String>,
+}
+
+/// Retire une demande et tout ce qui la suit. Une copie du fil est gardée d'abord. Les fichiers écrits restent, sauf si
+/// `defaire` : chaque écriture faite depuis cette demande est alors défaite, sans écraser ce qui a changé depuis.
 #[tauri::command(async)]
-pub fn rembobiner(etat: State<'_, Etat>, id: u64, index: usize) -> Result<Vec<Message>, String> {
+pub fn rembobiner(
+    etat: State<'_, Etat>,
+    id: u64,
+    index: usize,
+    defaire: bool,
+) -> Result<Rembobinage, String> {
     pas_pendant_une_reponse()?;
     let _verrou = verrou();
-    let fil = messages::avant(messages::lire(&etat.dossier, id)?, index)?;
+    let complet = messages::lire(&etat.dossier, id)?;
+    let fil = messages::avant(complet.clone(), index)?;
+    // Les écritures d'abord : si leur registre est illisible, rien ne change, ni les fichiers ni la conversation.
+    let (defaites, gardes) = if defaire {
+        let retires = complet.get(index..).unwrap_or_default();
+        modifications::defaire(&etat.dossier, id, &modifications::numeros(retires))?
+    } else {
+        (0, Vec::new())
+    };
     messages::reecrire(&etat.dossier, id, fil.clone())?;
-    journal::consigner(
-        &etat.dossier,
-        "conversation",
-        "conversation rembobinée, une copie est gardée",
-    );
-    Ok(fil)
+    let bilan = if defaire {
+        format!(
+            "conversation rembobinée, une copie est gardée ; écritures défaites : {defaites}, fichiers laissés tels quels : {}",
+            gardes.len()
+        )
+    } else {
+        "conversation rembobinée, une copie est gardée".to_owned()
+    };
+    journal::consigner(&etat.dossier, "conversation", &bilan);
+    Ok(Rembobinage {
+        messages: fil,
+        defaites,
+        gardes,
+    })
 }
 
 /// Résume la conversation maintenant, sans attendre les trois quarts du contexte. Le fil entier reste affiché et sur le

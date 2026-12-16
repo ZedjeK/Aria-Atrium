@@ -18,7 +18,7 @@ import { suivreAgent, type AgentEnCours } from './agent';
 import { chargerCompetences } from './competences.svelte';
 import { ajouterSortie } from './duree';
 import { nomDeFichier, peutExporter } from './exporter';
-import { derniereDemande } from './fil';
+import { avisRembobinage, derniereDemande } from './fil';
 import { JOINTS_MAX, JointsGardes, ajouterJoints, sansEnvoyes } from './joints';
 import { relire } from './modele.svelte';
 import { evenementDeLAccord, prevenir, type Evenement } from './notifications';
@@ -58,8 +58,8 @@ export const chat = $state({
   enResume: null as number | null,
   /** Pourquoi le dernier « Résumer maintenant » a échoué : montré sous le bouton, pas au bas du fil. */
   erreurResume: '',
-  /** Ce que dit le dernier export : « exportée », ou pourquoi il a échoué. Un export est en route si `enExport`. */
-  exporte: '',
+  /** Ce que dit le dernier geste sur la conversation (export, retour en arrière). Un export est en route si `enExport`. */
+  avis: '',
   enExport: false,
   erreur: '',
 });
@@ -80,7 +80,7 @@ export async function ouvrir(id: number | null): Promise<void> {
   chat.id = id;
   chat.messages = [];
   chat.erreurResume = '';
-  chat.exporte = '';
+  chat.avis = '';
   chat.occupe = occupationsGardees.lire(id);
   chat.erreur = '';
   // Une correction commencée n'a de sens que dans sa conversation.
@@ -119,16 +119,21 @@ export function annulerCorrection(): void {
   chat.saisie = '';
 }
 
-/** Revient juste avant une demande, et la remet dans la saisie ; rend vrai si c'est fait. */
-export async function rembobiner(index: number): Promise<boolean> {
+/**
+ * Revient juste avant une demande, et la remet dans la saisie ; rend vrai si c'est fait. Avec `defaire`, les fichiers
+ * écrits depuis reviennent aussi à leur état d'avant.
+ */
+export async function rembobiner(index: number, defaire = false): Promise<boolean> {
   const id = chat.id;
   const demande = chat.messages[index];
   if (id === null || demande?.role !== 'user' || chat.enCours !== null) return false;
   chat.erreur = '';
+  chat.avis = '';
   try {
-    const fil = await rembobinerFil(id, index);
+    const fait = await rembobinerFil(id, index, defaire);
     if (chat.id !== id) return false;
-    chat.messages = fil;
+    chat.messages = fait.messages;
+    chat.avis = avisRembobinage(fait.defaites, fait.gardes);
     chat.saisie = demande.contenu;
     chat.correction = null;
     chat.etapes++;
@@ -167,7 +172,7 @@ export async function resumerMaintenant(): Promise<void> {
 export async function exporter(titre: string): Promise<void> {
   const id = chat.id;
   if (id === null || !peutExporter(chat.messages, chat.enExport)) return;
-  chat.exporte = '';
+  chat.avis = '';
   chat.enExport = true;
   try {
     const chemin = await choisirEnregistrement({
@@ -177,9 +182,9 @@ export async function exporter(titre: string): Promise<void> {
     });
     if (chemin === null) return;
     await exporterConversation(id, chemin);
-    if (chat.id === id) chat.exporte = 'Conversation exportée.';
+    if (chat.id === id) chat.avis = 'Conversation exportée.';
   } catch (e) {
-    if (chat.id === id) chat.exporte = messageErreur(e);
+    if (chat.id === id) chat.avis = messageErreur(e);
   } finally {
     chat.enExport = false;
   }

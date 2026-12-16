@@ -3,7 +3,7 @@
 -->
 <script lang="ts">
   import { chat, corriger, rembobiner, regenerer } from '../lib/chat.svelte';
-  import { demandeAvant, derniereDemande, finDeTour, pendant } from '../lib/fil';
+  import { demandeAvant, derniereDemande, ecritDesFichiers, finDeTour, pendant } from '../lib/fil';
   import { modele } from '../lib/modele.svelte';
   import { gesteEnCours, missionDe, resumeAppel } from '../lib/agent';
   import Accord from './Accord.svelte';
@@ -18,6 +18,8 @@
   let enBas = true;
   /** Le geste qui attend un second clic parce qu'il retire des messages. */
   let arme = $state('');
+  /** La case « Défaire aussi les fichiers » : décochée d'office, à chaque fois que le geste s'arme. */
+  let defaireFichiers = $state(false);
 
   const enCours = $derived(chat.enCours && chat.enCours.id === chat.id ? chat.enCours : null);
   const vue = $derived(
@@ -33,8 +35,15 @@
     arme = '';
   });
 
-  async function revenir(index: number) {
-    if (await rembobiner(index)) reprendre();
+  async function revenir(index: number, defaire: boolean) {
+    if (await rembobiner(index, defaire)) reprendre();
+  }
+
+  /** Le focus qui sort de la zone d'un message désarme le geste ; passer à la case ne le désarme pas. */
+  function quitter(e: FocusEvent) {
+    const zoneQuittee = e.currentTarget as HTMLElement;
+    if (e.relatedTarget instanceof Node && zoneQuittee.contains(e.relatedTarget)) return;
+    arme = '';
   }
 
   function confirmer(geste: string, faire: () => void) {
@@ -78,26 +87,37 @@
           {/each}
         </div>
       {/if}
-      <div class="actions droite">
-        {#if message.contenu}<Copier texte={message.contenu} nom="ta question" />{/if}
-        {#if libre}
-          <button type="button" class="action" onclick={() => corriger(i)}>Modifier</button>
-          <button
-            type="button"
-            class="action"
-            title="Revenir juste avant cette question"
-            onblur={() => (arme = '')}
-            onclick={() => confirmer(`retour-${i}`, () => void revenir(i))}
-          >
-            {arme === `retour-${i}` ? 'Confirmer ?' : 'Rembobiner'}
-          </button>
+      <div class="retour" onfocusout={quitter}>
+        <div class="actions droite">
+          {#if message.contenu}<Copier texte={message.contenu} nom="ta question" />{/if}
+          {#if libre}
+            <button type="button" class="action" onclick={() => corriger(i)}>Modifier</button>
+            <button
+              type="button"
+              class="action"
+              title="Revenir juste avant cette question"
+              onclick={() => {
+                if (arme !== `retour-${i}`) defaireFichiers = false;
+                confirmer(`retour-${i}`, () => void revenir(i, defaireFichiers));
+              }}
+            >
+              {arme === `retour-${i}` ? 'Confirmer ?' : 'Rembobiner'}
+            </button>
+          {/if}
+        </div>
+        {#if arme === `retour-${i}`}
+          <p class="avert" role="status">
+            Cette question et tout ce qui suit seront retirés (une copie est gardée).
+            {#if !ecritDesFichiers(chat.messages, i)}Les fichiers écrits restent.{/if}
+          </p>
+          {#if ecritDesFichiers(chat.messages, i)}
+            <label class="defaire">
+              <input type="checkbox" bind:checked={defaireFichiers} />
+              Défaire aussi les fichiers écrits depuis cette question
+            </label>
+          {/if}
         {/if}
       </div>
-      {#if arme === `retour-${i}`}
-        <p class="avert" role="status">
-          Cette question et tout ce qui suit seront retirés (une copie est gardée). Les fichiers écrits restent.
-        </p>
-      {/if}
     {:else if message.role === 'resume'}
       <details class="appli">
         <summary>Conversation résumée pour la suite</summary>
@@ -320,13 +340,27 @@
     margin-top: -8px;
   }
 
+  .retour {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+  }
+
+  .defaire {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    color: var(--texte-2);
+    font-size: 13px;
+  }
+
   .avert {
     margin: -4px 0 8px;
     color: var(--ambre);
     font-size: 12.5px;
   }
 
-  .demande + .droite + .avert {
+  .retour .avert {
     text-align: right;
   }
 
