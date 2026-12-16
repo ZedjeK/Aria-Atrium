@@ -83,8 +83,12 @@ Sous chaque message : copier une question, une réponse ou un bloc de code ; mod
 réponse ; « Rembobiner » pour revenir juste avant une question. Le modèle à charger se choisit sous la saisie. Une
 autre réponse à la dernière question ne remplace l'ancienne qu'une fois la nouvelle arrivée. Ce qui retire des messages
 plus anciens demande un second clic ; régénérer, modifier et rembobiner gardent d'abord une copie de la conversation
-dans `sauvegardes\` (cinq au plus par conversation). Les fichiers écrits par l'agent ne sont pas annulés (onglet
-« Modifs »).
+dans `sauvegardes\` (cinq au plus par conversation). Les fichiers écrits par l'agent restent, sauf si tu coches
+« Défaire aussi les fichiers écrits depuis cette question » (proposée seulement s'il y en a, décochée d'office) : chaque
+écriture faite depuis est alors défaite, de la plus récente à la plus ancienne, avec une copie de l'état défait ; un
+fichier modifié depuis n'est pas écrasé, il est nommé à l'écran. Ni les commandes PowerShell, ni le Linux isolé, ni ce
+qui est hors du dossier de travail ne se défont. Le Journal note les nombres, sans les noms. (L'onglet « Modifs » annule
+une écriture à la fois.)
 
 « Exporter » (en-tête de la conversation) écrit le fil en Markdown dans le fichier choisi par « Enregistrer sous » : les
 demandes, les réponses, les résumés et les vérifications, dans l'ordre. Il ne contient ni la réflexion du modèle, ni les

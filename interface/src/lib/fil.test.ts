@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Message } from '../api';
-import { demandeAvant, derniereDemande, finDeTour, pendant } from './fil';
+import { avisRembobinage, demandeAvant, derniereDemande, ecritDesFichiers, finDeTour, pendant } from './fil';
 
 const m = (role: Message['role'], contenu: string): Message => ({ role, contenu, date: 0 });
 const fil = [m('user', 'a'), m('assistant', 'b'), m('user', 'c'), m('assistant', 'd')];
@@ -61,5 +61,30 @@ describe('derniereDemande', () => {
   it('la trouve, ou rien', () => {
     expect(derniereDemande(fil)).toEqual({ index: 2, contenu: 'c' });
     expect(derniereDemande([])).toBeNull();
+  });
+});
+
+describe('rembobiner les fichiers', () => {
+  const demande = { role: 'user' as const, contenu: 'écris', date: 1 };
+  const ecriture = { id: '1', nom: 'ecrire_fichier', arguments: '{}', resultat: 'écrit', refuse: false, modification: 3 };
+  const lecture = { id: '2', nom: 'lire_fichier', arguments: '{}', resultat: 'lu', refuse: false };
+  const reponse = (appels: unknown[]) => ({ role: 'assistant' as const, contenu: 'fait', date: 2, appels: appels as never });
+
+  it('voit une écriture faite depuis la demande, même par un agent', () => {
+    expect(ecritDesFichiers([demande, reponse([ecriture])], 0)).toBe(true);
+    expect(ecritDesFichiers([demande, reponse([{ ...lecture, sous: [ecriture] }])], 0)).toBe(true);
+  });
+
+  it('ne voit rien quand rien n\'a été écrit, ou avant la demande choisie', () => {
+    expect(ecritDesFichiers([demande, reponse([lecture])], 0)).toBe(false);
+    expect(ecritDesFichiers([demande, reponse([ecriture]), demande, reponse([lecture])], 2)).toBe(false);
+    expect(ecritDesFichiers([], 0)).toBe(false);
+  });
+
+  it('dit ce qui a été défait et ce qui est resté', () => {
+    expect(avisRembobinage(0, [])).toBe('');
+    expect(avisRembobinage(1, [])).toBe('1 écriture défaite.');
+    expect(avisRembobinage(3, ['a.txt'])).toBe('3 écritures défaites. Laissé tel quel, modifié depuis : a.txt.');
+    expect(avisRembobinage(0, ['a.txt', 'b.txt'])).toBe('Laissés tels quels, modifiés depuis : a.txt, b.txt.');
   });
 });
