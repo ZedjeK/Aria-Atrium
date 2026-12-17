@@ -41,7 +41,7 @@ Fenêtre réduite ou derrière une autre, Windows te prévient quand une répons
 Tu peux écrire tes propres agents (page « Compétences »), avec leurs outils et leur méthode.
 Plusieurs conversations peuvent répondre en même temps : lance une demande et continue dans une autre.
 Avec la case « Plan d'abord », il lit et propose un plan sans rien toucher, et n'agit qu'une fois que tu l'as validé.
-Il se souvient d'une conversation à l'autre de ce que tu lui dis de durable : chaque souvenir s'affiche avec « Annuler »,
+À partir de la version qui suivra la 1.0.0-essai.11, il se souvient d'une conversation à l'autre de ce que tu lui dis de durable : chaque souvenir s'affiche avec « Annuler »,
 la page « Réglages › Souvenirs » permet de tout corriger ou couper, avec une fiche « Toi » que tu remplis, et une
 conversation « Privée » ne lit ni n'écrit rien. La fiche et les souvenirs de la 0.27 sont repris.
 Avec « Livrer sur GitHub », l'agent livreur mène un changement jusqu'à la fusion sur le dépôt du
