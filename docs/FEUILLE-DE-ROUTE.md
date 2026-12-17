@@ -11,7 +11,8 @@ on en est ; il se met à jour à chaque lot.
 | Exécution | Une distribution WSL réservée à Atrium, isolée ; sur Windows, chaque commande attend un accord |
 | Recherche web | SearXNG sur le PC, dans la distribution WSL |
 | Modèles | 100 % locaux, aucun fournisseur en ligne |
-| Voix | Dictée et lecture, en local |
+| Voix | Dictée et lecture, en local, sur le processeur : la carte graphique reste au modèle |
+| Souvenirs | Ce que l'utilisateur dit lui-même ; tout se voit, se corrige et s'efface |
 
 ## Lots, dans l'ordre
 
@@ -24,19 +25,21 @@ on en est ; il se met à jour à chaque lot.
 | 5. Compétences et artefacts | `SKILL.md` (créer, importer, appliquer avec « / »), mémoire de projet, artefacts isolés du réseau et des fichiers | fait, à essayer | des essais |
 | 6. Extensions MCP | Serveurs locaux, accord par outil, jetons chiffrés par DPAPI : fait. Restent les serveurs distants (HTTP) | en partie | tes serveurs à brancher, et dire s'il t'en faut de distants |
 | 7. Réglages complets | Fiche par modèle, instructions, question, vérification, résumé, pièces jointes, outils GitHub, recherche Hugging Face : fait. Reste le serveur local compatible OpenAI | en partie | des essais ; dire si tu veux le serveur local |
-| 8. Voix | Dictée (whisper.cpp) et lecture en français ; licences à vérifier avant d'embarquer quoi que ce soit | à faire, après le lot 12 à 14 | accord pour les modèles téléchargés |
+| 8. Voix, essai.13 et essai.14 | Dictée par Parakeet TDT 0.6B v3 (sherpa-onnx), texte relu avant l'envoi ; puis lecture des réponses, avec une voix choisie à l'oreille (Windows, Pocket TTS ou Supertonic 3) | à faire, après le lot 15 | accord pour les modèles téléchargés ; choisir la voix |
 | 9. Sous-agents et tâches longues | Quatre agents appelés par le modèle, en parallèle en lecture : fait. Restent les notifications | en partie | des essais |
 | 10. PowerShell administrateur | Sur plan validé : une décision dans Aria-Modele d'abord (fiche, « Écarts au contrat ») | à faire | ta décision |
 | 10 bis. Navigateur piloté | Pour les formulaires et les pages à CAPTCHA : une fenêtre visible de l'appli, avec un profil à part ; l'utilisateur valide lui-même un CAPTCHA puis le modèle reprend, et peut prendre la main à tout moment ; accord avant tout envoi, publication, suppression ou achat ; mots de passe et cartes tapés par lui, jamais lus par le modèle ; réseau local bloqué sauf exceptions ajoutées. La recherche reste à SearXNG. Référence : le navigateur de la 0.27 | fait, à essayer | des essais sur de vrais sites |
 | 11. Version d'essai | Socle à jour, README, licences, notes, zip `1.0.0-essai.N` | à faire | publier le socle, valider et publier la version |
-| 12. Parité avec Claude Code, Goose et Bionic, essai.9 | « Résumer maintenant » (#156), export en Markdown (#157), notifications (#158), lecture des PDF (#159) | en cours | des essais |
-| 13. Parité, essai.10 | « Rembobiner » qui défait les fichiers (#160), mode « Plan d'abord » (#161), décodage spéculatif mesuré avant d'être retenu (#162) | à faire | des essais ; ton modèle pour la mesure |
-| 14. Parité, essai.11 | Plusieurs réponses en même temps (#163), agents et skills créés par l'utilisateur (#164) | à faire | des essais |
-| 15. Souvenirs | Ce que le modèle retient d'une conversation à l'autre, avec la fiche « Toi » | à faire, après le lot 12 à 14 | ta décision sur ce qui est gardé |
+| 12. Parité avec Claude Code, Goose et Bionic, essai.9 | « Résumer maintenant » (#156), export en Markdown (#157), notifications (#158), lecture des PDF (#159) | fait, à essayer | des essais |
+| 13. Parité, essai.10 | « Rembobiner » qui défait les fichiers (#160), mode « Plan d'abord » (#161), décodage spéculatif mesuré avant d'être retenu (#162) | fait, à essayer | des essais ; ton modèle pour la mesure |
+| 14. Parité, essai.11 | Plusieurs réponses en même temps (#163), agents et skills créés par l'utilisateur (#164) | fait, à essayer | des essais |
+| 15. Souvenirs, essai.12 | Fiche « Toi », souvenirs retenus par le modèle avec « Annuler », page pour les corriger, conversation privée, reprise de la 0.27 | à faire | des essais |
+
+Ordre arrêté le 2026-12-17 : le lot 15 (essai.12), puis le lot 8 (dictée en essai.13, lecture en essai.14).
 
 ## Restent hors du plan tant qu'ils ne sont pas demandés
 
-Contrôle du PC.
+Contrôle du PC, personas, conversation mains libres, mot de réveil.
 
 ## Reste à vérifier de la 1.0
 
