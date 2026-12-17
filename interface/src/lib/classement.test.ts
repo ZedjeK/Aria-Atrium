@@ -13,7 +13,7 @@ const conversation = (id: number, extra: Partial<Conversation> = {}): Conversati
   sansDemander: false,
   livrer: false,
   verification: null,
-  planDAbord: false,
+  planDAbord: false, privee: false,
   ...extra,
 });
 
@@ -84,7 +84,7 @@ describe('le glisser', () => {
     sansDemander: false,
     livrer: false,
     verification: null,
-    planDAbord: false,
+    planDAbord: false, privee: false,
   };
   it('sort des archives et des épinglées avant de ranger', () => {
     expect(deposer(c, 'section:Maison')).toEqual([

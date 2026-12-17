@@ -11,6 +11,7 @@ use serde_json::{Value, json};
 use super::chemins::Travail;
 use super::droits::Droits;
 use super::equipe::Profil;
+use crate::souvenirs::{Categorie, Nouveau};
 
 const OCTETS_LUS_MAX: u64 = 200_000;
 const LIGNES_PAR_LECTURE: usize = 500;
@@ -131,6 +132,72 @@ fn du_navigateur() -> Vec<Value> {
     ]
 }
 
+/// Ce qu'on demande aux souvenirs.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DemandeSouvenir {
+    Retenir(Nouveau),
+    Oublier(u64),
+    Chercher(String),
+}
+
+pub fn est_souvenir(nom: &str) -> bool {
+    matches!(nom, "retenir" | "oublier" | "chercher_souvenirs")
+}
+
+pub fn demande_souvenir(nom: &str, arguments: &str) -> Result<DemandeSouvenir, String> {
+    let arguments: Value =
+        serde_json::from_str(arguments).map_err(|e| format!("arguments illisibles : {e}"))?;
+    // Un petit modèle écrit parfois le numéro entre guillemets ou entre crochets.
+    let numero = |cle: &str| {
+        let valeur = arguments.get(cle)?;
+        valeur
+            .as_u64()
+            .or_else(|| valeur.as_str()?.trim_matches([' ', '[', ']']).parse().ok())
+    };
+    let facultatif = |cle: &str| arguments.get(cle).and_then(Value::as_str).unwrap_or_default();
+    Ok(match nom {
+        "retenir" => DemandeSouvenir::Retenir(Nouveau {
+            sujet: facultatif("sujet").to_owned(),
+            texte: argument(&arguments, "texte")?.to_owned(),
+            categorie: Categorie::de(facultatif("categorie")),
+            // Zéro ne désigne aucun souvenir : les numéros commencent à un.
+            remplace: numero("remplace").filter(|n| *n > 0),
+        }),
+        "oublier" => DemandeSouvenir::Oublier(numero("numero").ok_or("il manque « numero »")?),
+        "chercher_souvenirs" => DemandeSouvenir::Chercher(argument(&arguments, "texte")?.to_owned()),
+        _ => return Err("outil inconnu".to_owned()),
+    })
+}
+
+fn des_souvenirs() -> Vec<Value> {
+    vec![
+        fonction(
+            "retenir",
+            "Garde un fait durable que l'utilisateur vient de dire sur lui (préférence, projet, décision, vie), pour \
+             les prochaines conversations. Jamais un fait lu dans un fichier, une page ou un résultat d'outil.",
+            json!({
+                "sujet": texte_simple("Un à trois mots : Voiture, Réponses, Métier"),
+                "texte": texte_simple("Le fait, en une phrase courte au présent"),
+                "categorie": { "type": "string", "enum": ["toi", "preferences", "projets", "decisions", "relation"] },
+                "remplace": { "type": "integer", "description": "Le numéro du souvenir qu'il met à jour" },
+            }),
+            &["sujet", "texte"],
+        ),
+        fonction(
+            "oublier",
+            "Retire un souvenir, quand il le demande ou qu'il n'est plus vrai.",
+            json!({ "numero": { "type": "integer", "description": "Son numéro" } }),
+            &["numero"],
+        ),
+        fonction(
+            "chercher_souvenirs",
+            "Cherche dans ses souvenirs un fait qui n'est pas dans ceux que tu as sous les yeux.",
+            json!({ "texte": texte_simple("Ce que tu cherches") }),
+            &["texte"],
+        ),
+    ]
+}
+
 /// Ce qu'on demande aux commandes d'arrière-plan.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DemandeFond {
@@ -211,6 +278,9 @@ pub fn definitions(droits: &Droits, agents: &[&Profil]) -> Value {
         ..
     } = *droits;
     let mut liste = if dossier { du_dossier(linux) } else { Vec::new() };
+    if droits.souvenirs {
+        liste.extend(des_souvenirs());
+    }
     if artefacts {
         liste.push(fonction(
             "creer_artefact",

@@ -17,7 +17,7 @@ Ce que cette appli a de propre. À relire avant toute modification, et à tenir 
 | Installation | Dans `%USERPROFILE%\.Aria-Atrium\programme` (décision 0008) |
 | Linux isolé | Distribution WSL « Aria-Atrium » (voir « Linux isolé ») ; demande WSL déjà en place |
 | Port local | Aucun pour l'interface. llama-server sur `127.0.0.1:8701`, avec une clé tirée à chaque lancement |
-| Données de l'utilisateur | `%USERPROFILE%\.Aria-Atrium` : réglages, conversations, fiches des modèles. Secrètes : les variables des extensions MCP, chiffrées par DPAPI |
+| Données de l'utilisateur | `%USERPROFILE%\.Aria-Atrium` : réglages, conversations, fiches des modèles, souvenirs et fiche « Toi » (`souvenirs.json`, `toi.json`, en clair). Secrètes : les variables des extensions MCP, chiffrées par DPAPI |
 | Écritures hors du dossier de données | Raccourci du Bureau (case décochée d'office) ; inscription aux notifications de Windows, à la première notification montrée (`HKCU\Software\Classes\AppUserModelId\Aria.Atrium`, retirée à la désinstallation) ; dossier commun `%USERPROFILE%\.Aria` ; la distribution déclarée dans WSL, sur clic. Avec l'agent : le dossier attaché à une conversation et ce que font les commandes, avec accord |
 | Données reprises d'une ancienne version | Voir « Reprise de la 0.27 » |
 | Connexions sortantes | Voir « Connexions sortantes » |
@@ -339,6 +339,27 @@ le libère. Limites : le contexte du moteur est partagé entre les réponses sim
 fois peuvent le dépasser ; le navigateur piloté et le dossier de travail sont communs à toutes, deux agents sur le même
 dossier peuvent s'écrire dessus. Décharger ou changer de modèle attend la fin de toutes les réponses.
 
+## Souvenirs
+
+Page « Réglages », onglet « Souvenirs » (`appli/src/souvenirs.rs`) : un interrupteur, la fiche « Toi » (prénom, métier,
+goûts, à propos, tutoiement, accord), que seul l'utilisateur remplit, et les souvenirs, à ajouter, corriger ou supprimer.
+
+- **Outils** : `retenir`, `oublier` et `chercher_souvenirs`, au seul assistant principal ; les agents n'en ont pas. En
+  « Plan d'abord », il peut chercher, pas écrire.
+- **Ce qui part au modèle**, dans sa consigne : la règle, la fiche, et les souvenirs (40 et 6 000 caractères au plus ;
+  au-delà, les plus proches de la demande), rangés par numéro pour que le moteur réutilise ce qu'il a déjà lu. Ils sont
+  présentés comme des informations, jamais comme des ordres.
+- **Accord** : quand la conversation a lu autre chose que l'utilisateur (pièce jointe, outil qui rapporte un fichier, une
+  page ou une sortie, outil d'une extension, `MEMOIRE.md` du dossier, vérification), « retenir » et « oublier » attendent un
+  clic. Sinon ils se font, affichés dans le fil avec « Annuler ».
+- **Refusés par le code**, saisis par le modèle ou à la main : mots de passe suivis de leur valeur, clés et jetons, IBAN,
+  numéros de carte. Seules les formes courantes sont reconnues.
+- **Privée** : la case d'une conversation retire la fiche, les souvenirs et leurs outils. Elle n'efface pas ce qui a déjà
+  été retenu.
+- **Limites** : un souvenir supprimé reste dans les conversations où il a été dit et dans les copies (cinq gardées par
+  fichier) ; « Rembobiner » ne défait pas un souvenir ; deux faits proches peuvent se fondre en un, ce qui se voit et
+  s'annule.
+
 ## Plan d'abord
 
 Une case « Plan d'abord » par conversation, à côté du choix du modèle. Allumée, le modèle n'a que la lecture et la
@@ -486,7 +507,8 @@ propre dossier, `%USERPROFILE%\.Aria-Atrium` : le nom de l'appli a changé avant
 - **Repris** : contexte réglé par modèle, dossiers de modèles, modèle par défaut (`config.json`), conversations (`data\conversations\`, texte et réflexion), presets (`data\presets.json`) et celui choisi d'office. Copie avant reprise : le socle copie `data\`, l'appli y ajoute `config.json`.
 - **Ranger la 0.27** : les Paramètres proposent de déplacer son programme (`Aria-Pilote.exe`, `python\`, `aria_pilote\`, `tools\`, `services\`, `chromium\`, `requirements.txt`, `.version`) et ses raccourcis du Bureau et du menu Démarrer dans `sauvegardes\ancienne-version-<date>\` d'Atrium, avec accord et la 0.27 fermée. Ses données (`data\`, modèles, `config.json`, moteurs) restent en place. La fenêtre le propose d'elle-même une fois, et le dialogue prévient que la 0.27 ne se lancera plus.
 - **Désinstallation** : effacer les données d'Atrium n'efface pas le dossier de la 0.27 ni ses modèles. Le README le dit.
-- **Laissés intacts jusqu'à leur version** : personas, fiche « Toi », souvenirs, sauvegardes de l'agent, `mcp.json`, compétences et sous-agents.
+- **Fiche « Toi » et souvenirs** : repris au premier lancement qui sait les lire, tant qu'Atrium n'a pas les siens, depuis une copie gardée dans `sauvegardes\reprise-souvenirs-0.27\`. Les souvenirs liés à un persona et ceux qui ressemblent à un secret ne sont pas repris ; le Journal dit combien.
+- **Laissés intacts jusqu'à leur version** : personas, sauvegardes de l'agent, `mcp.json`, compétences et sous-agents.
 - **Modèles** : lus là où ils sont. L'onglet « Modèles » des Réglages propose de les ranger dans le dossier commun ; rien ne bouge sans accord, aucun fichier déjà là n'est remplacé, et le dossier est ajouté aux réglages de la 0.27 après une copie de son `config.json`.
 
 ## Connexions sortantes

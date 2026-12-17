@@ -5,6 +5,14 @@ sont dans `docs/releases/`.
 
 ## Non publié
 
+### Ajouté
+
+- Des souvenirs : le modèle retient d'une conversation à l'autre ce que tu lui dis de durable. Chaque changement
+  s'affiche avec « Annuler » ; « Réglages › Souvenirs » permet de tout corriger ou couper.
+- La fiche « Toi » (prénom, métier, goûts, à propos, tu ou vous), que toi seul remplis.
+- Une case « Privée » par conversation : ni souvenirs, ni fiche.
+- La fiche et les souvenirs de la 0.27 sont repris, depuis une copie.
+
 ## 1.0.0-essai.11
 
 Onzième version d'essai : travailler à plusieurs, avec des réponses en parallèle et tes propres agents.

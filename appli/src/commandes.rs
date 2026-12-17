@@ -26,7 +26,7 @@ use tauri::{AppHandle, Manager, State};
 use crate::agent::chemins::Travail;
 use crate::agent::modifications::{self, Modification};
 use crate::agent::non_relus;
-use crate::agent::outils::{DemandeFond, DemandeNav, DemandeWeb, NouvelleCompetence};
+use crate::agent::outils::{DemandeFond, DemandeNav, DemandeSouvenir, DemandeWeb, NouvelleCompetence};
 use crate::agent::{self, Monde, OutilExterne, Verification, differences, powershell};
 use crate::agents_perso::{self, Agent};
 use crate::arriere_plan;
@@ -53,6 +53,7 @@ use crate::pieces;
 use crate::presets::{self, Preset};
 use crate::reglages_agent::{self, ReglagesAgent};
 use crate::reponses::{PLACES_D_OFFICE, Registre, prendre_un_tour};
+use crate::souvenirs;
 use crate::terminal;
 
 /// Une seule lecture-écriture de l'index à la fois : deux gestes rapprochés ne s'écrasent pas.
@@ -804,6 +805,75 @@ pub fn supprimer_agent(etat: State<'_, Etat>, nom: String) -> Result<Vec<Agent>,
     Ok(agents_perso::lister(&etat.dossier))
 }
 
+#[tauri::command(async)]
+pub fn lire_souvenirs(etat: State<'_, Etat>) -> Result<souvenirs::Etat, String> {
+    let _verrou = verrou();
+    souvenirs::etat(&etat.dossier)
+}
+
+/// L'interrupteur : éteint, ni les souvenirs ni la fiche ne sont donnés au modèle.
+#[tauri::command(async)]
+pub fn regler_souvenirs(etat: State<'_, Etat>, actifs: bool) -> Result<souvenirs::Etat, String> {
+    let _verrou = verrou();
+    souvenirs::regler(&etat.dossier, actifs)?;
+    souvenirs::etat(&etat.dossier)
+}
+
+#[tauri::command(async)]
+pub fn enregistrer_toi(etat: State<'_, Etat>, fiche: souvenirs::Toi) -> Result<souvenirs::Toi, String> {
+    let _verrou = verrou();
+    souvenirs::enregistrer_toi(&etat.dossier, fiche)
+}
+
+/// Ajoute ou corrige un souvenir à la main.
+#[tauri::command(async)]
+pub fn enregistrer_souvenir(
+    etat: State<'_, Etat>,
+    numero: Option<u64>,
+    sujet: String,
+    texte: String,
+    categorie: souvenirs::Categorie,
+) -> Result<souvenirs::Etat, String> {
+    let _verrou = verrou();
+    let nouveau = souvenirs::Nouveau {
+        sujet,
+        texte,
+        categorie,
+        remplace: None,
+    };
+    souvenirs::modifier(&etat.dossier, numero, &nouveau, maintenant())?;
+    souvenirs::etat(&etat.dossier)
+}
+
+#[tauri::command(async)]
+pub fn supprimer_souvenir(etat: State<'_, Etat>, numero: u64) -> Result<souvenirs::Etat, String> {
+    let _verrou = verrou();
+    souvenirs::oublier(&etat.dossier, numero)?;
+    journal::consigner(&etat.dossier, "souvenirs", "un souvenir supprimé");
+    souvenirs::etat(&etat.dossier)
+}
+
+/// Défait ce qu'un « retenir » ou un « oublier » du fil a changé. Rend le fil à jour.
+#[tauri::command(async)]
+pub fn annuler_souvenir(etat: State<'_, Etat>, id: u64, appel: String) -> Result<Vec<Message>, String> {
+    // Une réponse en cours réécrit le fil : la place de la conversation est prise le temps du geste.
+    let _libre = REPONSES.commencer(id)?;
+    let _verrou = verrou();
+    let mut fil = messages::lire(&etat.dossier, id)?;
+    let trace = fil
+        .iter_mut()
+        .rev()
+        .flat_map(|m| m.appels.iter_mut())
+        .filter(|a| a.id == appel)
+        .find_map(|a| a.souvenir.as_mut().filter(|t| !t.annule))
+        .ok_or_else(|| "il n'y a plus rien à annuler ici".to_owned())?;
+    souvenirs::annuler(&etat.dossier, trace)?;
+    trace.annule = true;
+    messages::remplacer(&etat.dossier, id, fil.clone())?;
+    journal::consigner(&etat.dossier, "souvenirs", "un changement de souvenir annulé");
+    Ok(fil)
+}
+
 #[tauri::command]
 pub fn arreter_reponse(id: u64) {
     REPONSES.arreter(id);
@@ -975,6 +1045,8 @@ enum Genre {
     Question,
     /// Une compétence rédigée par le modèle, à relire avant de la garder.
     Competence,
+    /// Retenir ou oublier quelque chose sur l'utilisateur, après avoir lu autre chose que lui.
+    Souvenir,
     /// La commande de vérification, quand des écritures n'ont pas été relues.
     Verification,
     /// L'outil d'un serveur branché par l'utilisateur.
@@ -1261,6 +1333,8 @@ struct Reel<'a> {
     sans_demander: bool,
     /// « Plan d'abord » est allumé pour cette conversation.
     plan_d_abord: bool,
+    /// Conversation privée : ni souvenirs, ni fiche « Toi ».
+    privee: bool,
     extensions: Vec<Extension>,
     dossier_travail: Option<PathBuf>,
     /// Le modèle chargé comprend les images.
@@ -1292,6 +1366,11 @@ impl Reel<'_> {
             }
         }
         texte
+    }
+
+    /// Un souvenir se demande à chaque fois.
+    fn accord_souvenir(&self, titre: &str, quoi: String) -> bool {
+        self.attendre_accord(titre, false, Vec::new(), Some(quoi), Genre::Souvenir) == Choix::Oui
     }
 
     /// Montre une demande d'accord et attend la réponse ; « Arrêter » vaut un refus.
@@ -1595,6 +1674,59 @@ impl Monde for Reel<'_> {
         &self.instructions
     }
 
+    fn souvenirs(&self, demande: &str) -> Option<String> {
+        if self.privee {
+            return None;
+        }
+        souvenirs::consigne(self.dossier, demande)
+    }
+
+    fn se_souvenir(
+        &mut self,
+        demande: &DemandeSouvenir,
+        a_confirmer: bool,
+    ) -> Option<Result<(String, Option<souvenirs::Trace>), String>> {
+        match demande {
+            DemandeSouvenir::Chercher(recherche) => {
+                Some(souvenirs::chercher(self.dossier, recherche).map(|dit| (dit, None)))
+            }
+            DemandeSouvenir::Retenir(nouveau) => {
+                // Refusé d'office avant de déranger : un secret ne se propose même pas.
+                let montre = match souvenirs::a_montrer(self.dossier, nouveau) {
+                    Ok(montre) => montre,
+                    Err(e) => return Some(Err(e)),
+                };
+                if a_confirmer && !self.accord_souvenir("Retenir ceci sur toi ?", montre) {
+                    return None;
+                }
+                let _verrou = verrou();
+                let fait = souvenirs::retenir(self.dossier, nouveau, maintenant());
+                Some(fait.map(|trace| {
+                    journal::consigner(self.dossier, "souvenirs", "un souvenir retenu");
+                    let numero = trace.apres.as_ref().map_or(0, |s| s.id);
+                    (format!("Retenu (souvenir n° {numero})."), Some(trace))
+                }))
+            }
+            DemandeSouvenir::Oublier(numero) => {
+                if a_confirmer {
+                    let texte = match souvenirs::lire_un(self.dossier, *numero) {
+                        Ok(texte) => texte,
+                        Err(e) => return Some(Err(e)),
+                    };
+                    if !self.accord_souvenir("Oublier ceci ?", texte) {
+                        return None;
+                    }
+                }
+                let _verrou = verrou();
+                let fait = souvenirs::oublier(self.dossier, *numero);
+                Some(fait.map(|trace| {
+                    journal::consigner(self.dossier, "souvenirs", "un souvenir oublié");
+                    (format!("Oublié (souvenir n° {numero})."), Some(trace))
+                }))
+            }
+        }
+    }
+
     fn demander(&mut self, question: &str, choix: &[String]) -> Option<String> {
         let retour = self.attendre(question, false, Vec::new(), None, Genre::Question, choix.to_vec());
         match retour {
@@ -1858,6 +1990,7 @@ fn repondre_et_garder(
         depot_a_cocher: false,
         sans_demander: false,
         plan_d_abord: false,
+        privee: false,
         extensions: extensions_actives(dossier),
         dossier_travail: travail.as_ref().map(|t| t.racine().to_path_buf()),
         voit,
@@ -1867,6 +2000,8 @@ fn repondre_et_garder(
     monde.verification = conversation.as_ref().and_then(|c| c.verification.clone());
     monde.sans_demander = conversation.as_ref().is_some_and(|c| c.sans_demander);
     monde.plan_d_abord = conversation.as_ref().is_some_and(|c| c.plan_d_abord);
+    // Une conversation introuvable est traitée comme privée : rien n'est lu ni retenu à son insu.
+    monde.privee = conversation.as_ref().is_none_or(|c| c.privee);
     // Un dépôt sans le droit coché : le modèle le dit au lieu d'essayer.
     let depot = travail.as_ref().and_then(|t| DepotGit::ouvrir(t.racine()).ok());
     if conversation.is_some_and(|c| c.livrer) {

@@ -15,7 +15,7 @@
     if (a.genre === 'question') return a.nom;
     if (a.genre === 'verification') return 'Lancer la vérification ?';
     if (a.genre === 'extension') return `Appeler ${a.nom} ?`;
-    if (a.genre === 'site' || a.genre === 'engagement' || a.genre === 'competence') return a.nom;
+    if (a.genre === 'site' || a.genre === 'engagement' || a.genre === 'competence' || a.genre === 'souvenir') return a.nom;
     if (a.genre === 'main') return 'À toi, dans le navigateur';
     if (a.genre === 'web') return a.nom === 'Page' ? 'Lire cette page sur Internet ?' : 'Chercher ceci sur le web ?';
     if (a.genre === 'linux') return 'Exécuter cette commande dans le Linux, avec le réseau ?';
@@ -76,6 +76,12 @@
         <span>Fais-le dans la fenêtre du navigateur : le modèle attend et ne voit pas ce que tu tapes.</span>
         <Bouton genre="discret" petit onclick={() => void repondre('non')}>Abandonner</Bouton>
         <Bouton genre="principal" petit onclick={() => void repondre('oui')}>C'est fait</Bouton>
+      {:else if accord.genre === 'souvenir'}
+        <span>
+          Cette conversation a lu autre chose que toi (fichier, page, outil) : vérifie que ça vient bien de toi.
+        </span>
+        <Bouton genre="discret" petit onclick={() => void repondre('non')}>Refuser</Bouton>
+        <Bouton genre="principal" petit onclick={() => void repondre('oui')}>Accepter</Bouton>
       {:else if accord.genre === 'competence'}
         <span>Lis tout : le modèle suivra ces instructions. Tu pourras les modifier dans « Compétences ».</span>
         <Bouton genre="discret" petit onclick={() => void repondre('non')}>Refuser</Bouton>
