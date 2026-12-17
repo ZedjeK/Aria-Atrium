@@ -268,6 +268,17 @@
           />
           Plan d'abord
         </label>
+        <label class="plan-d-abord" title="Ni souvenirs, ni fiche « Toi » : rien n'est lu ni retenu">
+          <input
+            type="checkbox"
+            checked={courante?.privee ?? false}
+            disabled={!courante || chat.enCours !== null}
+            onchange={(e) => {
+              if (courante) reclasser(courante.id, { action: 'privee', valeur: e.currentTarget.checked });
+            }}
+          />
+          Privée
+        </label>
         {#if !pret && modele.enCours === null && modele.defaut}
           <Bouton petit onclick={() => void charger(modele.defaut?.chemin ?? '')}>
             Charger {abreger(modele.defaut.nom)}

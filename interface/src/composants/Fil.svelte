@@ -2,7 +2,8 @@
   Le fil d'une conversation. Il suit la réponse tant qu'on est en bas ; remonter pour relire l'arrête.
 -->
 <script lang="ts">
-  import { chat, corriger, rembobiner, regenerer } from '../lib/chat.svelte';
+  import { annulerSouvenir, chat, corriger, rembobiner, regenerer } from '../lib/chat.svelte';
+  import { phraseSouvenir } from '../lib/souvenirs';
   import { demandeAvant, derniereDemande, ecritDesFichiers, finDeTour, pendant } from '../lib/fil';
   import { modele } from '../lib/modele.svelte';
   import { mention } from '../lib/reponses';
@@ -146,6 +147,17 @@
           </p>
         {/if}
         {#each message.appels ?? [] as appel (appel.id)}
+          {@const souvenir = appel.souvenir ? phraseSouvenir(appel.souvenir) : null}
+          {#if souvenir}
+            <p class="souvenir">
+              <span>{souvenir}</span>
+              {#if !appel.souvenir?.annule}
+                <button type="button" class="action" disabled={!libre} onclick={() => void annulerSouvenir(appel.id)}>
+                  Annuler
+                </button>
+              {/if}
+            </p>
+          {:else}
           <details class="outil">
             <summary>{resumeAppel(appel)}</summary>
             {#if appel.nom === 'lancer_agent'}
@@ -167,6 +179,7 @@
               <pre>{appel.resultat}</pre>
             {/if}
           </details>
+          {/if}
         {/each}
         {#if message.pieces?.length && chat.id !== null}
           <div class="captures">
@@ -368,6 +381,18 @@
   .outil {
     margin-bottom: 6px;
     font-size: 13px;
+  }
+
+  .souvenir {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 8px;
+    color: var(--texte-2);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+    user-select: text;
   }
 
   .outil pre {

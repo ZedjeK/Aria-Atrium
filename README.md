@@ -41,6 +41,9 @@ Fenêtre réduite ou derrière une autre, Windows te prévient quand une répons
 Tu peux écrire tes propres agents (page « Compétences »), avec leurs outils et leur méthode.
 Plusieurs conversations peuvent répondre en même temps : lance une demande et continue dans une autre.
 Avec la case « Plan d'abord », il lit et propose un plan sans rien toucher, et n'agit qu'une fois que tu l'as validé.
+Il se souvient d'une conversation à l'autre de ce que tu lui dis de durable : chaque souvenir s'affiche avec « Annuler »,
+la page « Réglages › Souvenirs » permet de tout corriger ou couper, avec une fiche « Toi » que tu remplis, et une
+conversation « Privée » ne lit ni n'écrit rien. La fiche et les souvenirs de la 0.27 sont repris.
 Avec « Livrer sur GitHub », l'agent livreur mène un changement jusqu'à la fusion sur le dépôt du
 dossier (il faut `git` et `gh` connecté).
 
@@ -118,6 +121,7 @@ Tout est dans `%USERPROFILE%\.Aria-Atrium` :
 
 - `reglages.json` : tes réglages ;
 - `journal.json` : les 500 dernières opérations ;
+- `souvenirs.json` et `toi.json` : ce que le modèle retient de toi et ta fiche, en clair ;
 - `sauvegardes\` : une copie datée avant chaque modification, et la version précédente de l'appli ; une copie
   se restaure depuis la page « Journal », après une copie de l'état actuel ;
 - `secrets\` : ce que l'appli garde de secret, chiffré pour ton compte Windows (supprime la ligne si elle n'en garde pas) ;
@@ -213,6 +217,14 @@ scripts que l'agent a préparés là, et envoyer sur Internet ce qui s'y trouve 
 GitHub : avec « Livrer sur GitHub », l'agent livreur agit avec ton compte, sans te demander : il pousse et fusionne
 quand la CI est verte. La CI exécute ce qui a été écrit, avec les droits que tes workflows lui donnent. La détection de secrets ne
 reconnaît que les formes courantes. Protège ta branche principale par un ruleset.
+
+Souvenirs : ils sont gardés en clair dans ton dossier, et le modèle reçoit à chaque demande ta fiche et jusqu'à 40
+souvenirs. Le refus des mots de passe, clés, cartes et IBAN ne reconnaît que les formes courantes : ne les dis pas au
+modèle. Quand la conversation n'a lu que toi, il retient sans demander (tu le vois et tu peux annuler) ; après un fichier,
+une page ou un outil, il demande. Un texte que tu colles toi-même compte comme venant de toi. Ce qu'il sait de toi peut
+se retrouver dans ce qu'il écrit, cherche ou envoie à un outil : relis ce qui sort, et coche « Privée » quand il ne
+doit rien savoir. Un souvenir supprimé reste dans les anciennes conversations où il a été dit, et dans les copies de
+sauvegarde.
 
 Vérification : ta commande exécute le code du dossier avec tes droits. Après des écritures que tu as vues, elle part
 seule ; après des écritures non relues, elle te demande d'abord.

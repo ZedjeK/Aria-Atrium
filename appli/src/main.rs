@@ -34,12 +34,14 @@ mod protection;
 mod reglages_agent;
 mod reponses;
 mod reprise;
+mod souvenirs;
 mod terminal;
 
 use std::path::PathBuf;
 
 use aria_coeur::fenetre::{self, Appli};
 use aria_coeur::identite::Identite;
+use aria_coeur::{Dossier, journal};
 
 /// La promesse de l'appli, en une phrase.
 // Laissée sur une ligne quelle que soit sa longueur : init.ps1 y écrit une promesse de 200 caractères au plus, et
@@ -55,6 +57,26 @@ const IDENTITE: Identite = Identite {
     version: env!("CARGO_PKG_VERSION"),
     en_fond: false,
 };
+
+/// La fiche « Toi » et les souvenirs de la 0.27 : à part de la reprise du socle, jouée une fois pour toutes avant
+/// qu'Atrium sache les lire.
+fn reprendre_les_souvenirs() {
+    let Some(profil) = std::env::var_os("USERPROFILE").map(PathBuf::from) else {
+        return;
+    };
+    let Ok(dossier) = Dossier::du_profil() else {
+        return;
+    };
+    let maintenant = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .ok()
+        .and_then(|d| u64::try_from(d.as_millis()).ok())
+        .unwrap_or_default();
+    let ancien = reprise::ancien_dossier(&profil).join("data");
+    for note in souvenirs::reprendre_027(&dossier, &ancien, maintenant) {
+        journal::consigner(&dossier, "reprise", &note);
+    }
+}
 
 fn main() {
     let mut appli = Appli::new(
@@ -85,6 +107,12 @@ fn main() {
             commandes::resumer_maintenant,
             commandes::exporter_conversation,
             commandes::envoyer_message,
+            commandes::lire_souvenirs,
+            commandes::regler_souvenirs,
+            commandes::enregistrer_toi,
+            commandes::enregistrer_souvenir,
+            commandes::supprimer_souvenir,
+            commandes::annuler_souvenir,
             commandes::arreter_reponse,
             commandes::lire_instructions,
             commandes::etat_navigateur,
@@ -153,10 +181,12 @@ fn main() {
             commandes::changer_section
         ],
     );
-    #[cfg(debug_assertions)]
-    {
-        appli = appli.preparer(|constructeur| constructeur.plugin(navigateur::essai::greffon()));
-    }
+    appli = appli.preparer(|constructeur| {
+        reprendre_les_souvenirs();
+        #[cfg(debug_assertions)]
+        let constructeur = constructeur.plugin(navigateur::essai::greffon());
+        constructeur
+    });
     // La 0.27 (Aria Pilote) range ses données dans le `data\` de son propre dossier : le socle le copie avant la
     // reprise, une seule fois. Ce qu'elle laisse ensuite se range depuis les Paramètres, avec accord.
     if let Some(profil) = std::env::var_os("USERPROFILE").map(PathBuf::from) {

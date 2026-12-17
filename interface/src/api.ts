@@ -22,6 +22,8 @@ export interface Conversation {
   verification: string | null;
   /** « Plan d'abord » : le modèle lit et propose, sans rien écrire ni exécuter, jusqu'à la validation du plan. */
   planDAbord: boolean;
+  /** Conversation privée : ni souvenirs, ni fiche « Toi ». */
+  privee: boolean;
 }
 
 /** Un geste de classement. */
@@ -32,7 +34,8 @@ export type Changement =
   | { action: 'ranger'; section: string | null }
   | { action: 'droits'; sansDemander: boolean; livrer: boolean }
   | { action: 'verification'; commande: string | null }
-  | { action: 'plan'; valeur: boolean };
+  | { action: 'plan'; valeur: boolean }
+  | { action: 'privee'; valeur: boolean };
 
 export const listerConversations = (): Promise<Conversation[]> => invoke<Conversation[]>('lister_conversations');
 
@@ -151,7 +154,68 @@ export interface Appel {
   refuse: boolean;
   /** Pour un appel d'agent : les outils qu'il a lui-même appelés. */
   sous?: Appel[];
+  /** Ce que « retenir » ou « oublier » a changé. */
+  souvenir?: TraceSouvenir;
 }
+
+export type CategorieSouvenir = 'toi' | 'preferences' | 'projets' | 'decisions' | 'relation';
+
+/** Ce que l'appli se rappelle de l'utilisateur (appli\src\souvenirs.rs). */
+export interface Souvenir {
+  id: number;
+  sujet: string;
+  texte: string;
+  categorie: CategorieSouvenir;
+  /** Millisecondes depuis 1970. */
+  cree: number;
+  modifie: number;
+}
+
+/** Avant et après un « retenir » ou un « oublier ». */
+export interface TraceSouvenir {
+  avant?: Souvenir;
+  apres?: Souvenir;
+  annule: boolean;
+}
+
+/** La fiche « Toi », que seul l'utilisateur remplit. */
+export interface Toi {
+  prenom: string;
+  metier: string;
+  gouts: string;
+  aPropos: string;
+  vouvoiement: boolean;
+  grammaire: 'nonPrecise' | 'masculin' | 'feminin' | 'neutre';
+}
+
+export interface EtatSouvenirs {
+  /** Éteint, ni les souvenirs ni la fiche ne sont donnés au modèle. */
+  actifs: boolean;
+  souvenirs: Souvenir[];
+  toi: Toi;
+}
+
+export const lireSouvenirs = (): Promise<EtatSouvenirs> => invoke<EtatSouvenirs>('lire_souvenirs');
+
+export const reglerSouvenirs = (actifs: boolean): Promise<EtatSouvenirs> =>
+  invoke<EtatSouvenirs>('regler_souvenirs', { actifs });
+
+export const enregistrerToi = (fiche: Toi): Promise<Toi> => invoke<Toi>('enregistrer_toi', { fiche });
+
+/** Ajoute (« numero » nul) ou corrige un souvenir à la main. */
+export const enregistrerSouvenir = (
+  numero: number | null,
+  sujet: string,
+  texte: string,
+  categorie: CategorieSouvenir,
+): Promise<EtatSouvenirs> => invoke<EtatSouvenirs>('enregistrer_souvenir', { numero, sujet, texte, categorie });
+
+export const supprimerSouvenir = (numero: number): Promise<EtatSouvenirs> =>
+  invoke<EtatSouvenirs>('supprimer_souvenir', { numero });
+
+/** Défait un changement de souvenir noté dans le fil ; rend le fil à jour. */
+export const annulerSouvenir = (id: number, appel: string): Promise<Message[]> =>
+  invoke<Message[]>('annuler_souvenir', { id, appel });
 
 /** Une pièce jointe d'une demande (appli\\src\\pieces.rs). */
 export interface Piece {
@@ -282,7 +346,8 @@ export interface Accord {
     | 'site'
     | 'engagement'
     | 'main'
-    | 'competence';
+    | 'competence'
+    | 'souvenir';
   /** Les réponses proposées d'une question. */
   choix: string[];
 }

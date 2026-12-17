@@ -1,6 +1,7 @@
 // La discussion : le fil affiché et la réponse en cours. Elle continue si l'on change de page ou de conversation.
 import { choisirEnregistrement, messageErreur, notifier } from 'aria-interface';
 import {
+  annulerSouvenir as annulerDansLeFil,
   arreterReponse,
   envoyerMessage,
   exporterConversation,
@@ -119,6 +120,19 @@ export function corriger(index: number): void {
   if (demande?.role !== 'user' || chat.enCours !== null) return;
   chat.saisie = demande.contenu;
   chat.correction = index;
+}
+
+/** Défait ce que le modèle vient de retenir ou d'oublier. */
+export async function annulerSouvenir(appel: string): Promise<void> {
+  const id = chat.id;
+  if (id === null || chat.enCours !== null) return;
+  chat.erreur = '';
+  try {
+    const fil = await annulerDansLeFil(id, appel);
+    if (chat.id === id) chat.messages = fil;
+  } catch (e) {
+    if (chat.id === id) chat.erreur = messageErreur(e);
+  }
 }
 
 export function annulerCorrection(): void {

@@ -52,6 +52,14 @@ pub fn fichier_commitable(nom: &str) -> Result<(), String> {
 
 /// Un secret reconnaissable dans les lignes ajoutées d'un `git diff`. Rend son genre, jamais sa valeur.
 pub fn secret(differences: &str) -> Option<&'static str> {
+    differences
+        .lines()
+        .filter(|l| l.starts_with('+') && !l.starts_with("+++"))
+        .find_map(jeton)
+}
+
+/// Une clé ou un jeton reconnaissable à son début, dans une ligne de texte.
+pub fn jeton(ligne: &str) -> Option<&'static str> {
     const DEBUTS: [(&str, usize, &str); 8] = [
         ("ghp_", 30, "jeton GitHub"),
         ("gho_", 30, "jeton GitHub"),
@@ -62,23 +70,18 @@ pub fn secret(differences: &str) -> Option<&'static str> {
         ("xoxb-", 20, "jeton Slack"),
         ("hf_", 30, "jeton Hugging Face"),
     ];
-    for ligne in differences
-        .lines()
-        .filter(|l| l.starts_with('+') && !l.starts_with("+++"))
-    {
-        if ligne.contains("PRIVATE KEY-----") {
-            return Some("clé privée");
-        }
-        for (debut, longueur, genre) in DEBUTS {
-            for (place, _) in ligne.match_indices(debut) {
-                let suite = ligne.get(place + debut.len()..).unwrap_or_default();
-                let valeur = suite
-                    .chars()
-                    .take_while(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-'))
-                    .count();
-                if valeur >= longueur {
-                    return Some(genre);
-                }
+    if ligne.contains("PRIVATE KEY-----") {
+        return Some("clé privée");
+    }
+    for (debut, longueur, genre) in DEBUTS {
+        for (place, _) in ligne.match_indices(debut) {
+            let suite = ligne.get(place + debut.len()..).unwrap_or_default();
+            let valeur = suite
+                .chars()
+                .take_while(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-'))
+                .count();
+            if valeur >= longueur {
+                return Some(genre);
             }
         }
     }

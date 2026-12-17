@@ -42,6 +42,9 @@ pub struct Appel {
     /// Pour un appel d'agent : les outils qu'il a lui-même appelés.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub sous: Vec<Appel>,
+    /// Ce que « retenir » ou « oublier » a changé, pour pouvoir l'annuler.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub souvenir: Option<crate::souvenirs::Trace>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

@@ -23,6 +23,8 @@ pub struct Possible {
     pub creation: bool,
     /// « Plan d'abord » : rien ne s'écrit ni ne s'exécute tant que le plan n'est pas validé.
     pub plan_d_abord: bool,
+    /// Les souvenirs sont allumés, et la conversation n'est pas privée.
+    pub souvenirs: bool,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -51,6 +53,8 @@ pub struct Droits {
     pub creation: bool,
     /// L'assistant principal prépare un plan à valider : il peut le noter même sans dossier.
     pub plan: bool,
+    /// Lire et écrire ce que l'appli se rappelle de l'utilisateur ; les agents ne le peuvent pas.
+    pub souvenirs: bool,
 }
 
 impl Droits {
@@ -76,6 +80,7 @@ impl Droits {
             navigateur: profil.principal && possible.navigateur && libre,
             creation: profil.principal && possible.creation && libre,
             plan: profil.principal && possible.plan_d_abord,
+            souvenirs: profil.principal && possible.souvenirs,
         }
     }
 
@@ -90,6 +95,9 @@ impl Droits {
             "linux_rapporter" => self.linux && self.ecrire,
             "chercher_web" | "lire_page" => self.web,
             "creer_artefact" => self.artefacts,
+            "chercher_souvenirs" => self.souvenirs,
+            // En « Plan d'abord », rien ne s'écrit, pas même un souvenir.
+            "retenir" | "oublier" => self.souvenirs && !self.plan,
             "charger_competence" => self.competences,
             "creer_competence" => self.creation,
             super::connecteurs::CHARGER => self.extensions,
@@ -119,6 +127,7 @@ impl Droits {
             || self.navigateur
             || self.creation
             || self.plan
+            || self.souvenirs
     }
 }
 
@@ -161,6 +170,7 @@ mod tests {
             navigateur: true,
             creation: true,
             plan_d_abord: false,
+            souvenirs: true,
         }
     }
 
@@ -182,6 +192,15 @@ mod tests {
         assert!(principal.permet("mcp__a__b") && !relecteur.permet("mcp__a__b"));
         assert!(principal.permet("navigateur_cliquer") && !relecteur.permet("navigateur_cliquer"));
         assert!(principal.permet("creer_competence") && !relecteur.permet("creer_competence"));
+        assert!(principal.permet("retenir") && !relecteur.permet("chercher_souvenirs"));
+        let plan = Possible {
+            plan_d_abord: true,
+            ..tout()
+        };
+        let prevoit = Droits::accorder(&PRINCIPAL, plan);
+        assert!(
+            prevoit.permet("chercher_souvenirs") && !prevoit.permet("retenir") && !prevoit.permet("oublier")
+        );
     }
 
     #[test]
