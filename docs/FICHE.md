@@ -23,7 +23,7 @@ Ce que cette appli a de propre. À relire avant toute modification, et à tenir 
 | Connexions sortantes | Voir « Connexions sortantes » |
 | Composants tiers embarqués | Dans l'exe : polices Space Grotesk et IBM Plex Mono (SIL OFL 1.1), crates Rust et paquets npm. Téléchargés à la demande : llama.cpp et le fork de PrismML (MIT), runtime CUDA (licence NVIDIA), image Debian et ses paquets (licences libres de Debian), SearXNG (AGPL-3.0) et ses paquets Python |
 | Réussite de la 1.0 | À partir du zip : installer, retrouver les conversations de la 0.27, charger un modèle déjà présent et obtenir une réponse en streaming, sans toucher à un fichier ni à une ligne de commande |
-| Prochaine version : objectif | 1.0.0 : le chat local sur le socle, avec l'ossature des deux panneaux et la reprise de la 0.27 |
+| Prochaine version : objectif | 1.0.0-essai.12 : les souvenirs et la fiche « Toi » ; puis la dictée (essai.13) et la lecture à voix haute (essai.14). Voir « Souvenirs et voix » |
 | Non-objectifs | Navigateur piloté, contrôle du PC, modèles dans le cloud. Le Linux isolé et SearXNG sont entrés au plan le 2026-12-07 (`docs/FEUILLE-DE-ROUTE.md`) |
 | Plateformes | Windows 11 et Windows 10 22H2, x64 |
 | Budget | Exe de 25 Mo au plus ; 300 Mo de mémoire au repos sans modèle, WebView2 compris ; ouverture en 2 s au plus. Mesuré le 2026-12-07 : exe 6 Mo, 102 Mo au repos, ouverture 0,6 s au plus. Avec la lecture des PDF (2026-12-15) : exe 11 Mo. Fond animé affiché : environ 25 % d'un cœur ; fenêtre réduite : 0 % |
@@ -35,12 +35,32 @@ Publication : des versions d'essai `1.0.0-essai.N` tant que l'agent n'est pas li
 | 1.0 | 1.x | Plus tard | Pas cette fois |
 | --- | --- | --- | --- |
 | Socle (installation, mises à jour, journal, paramètres, fond animé) | Agent dans un dossier : diff, sauvegarde, annulation, commandes avec accord | MCP, GitHub avec `gh` | Navigateur piloté |
-| Modèles partagés, llama.cpp et fork de PrismML, mis à jour au lancement | Terminal intégré, onglet Arrière-plan | Souvenirs, persona, fiche « Toi » | Contrôle du PC |
+| Modèles partagés, llama.cpp et fork de PrismML, mis à jour au lancement | Terminal intégré, onglet Arrière-plan | Persona | Contrôle du PC |
 | Chat en streaming, réglage par modèle, réflexion repliable, Markdown | PowerShell administrateur sur plan validé | Aperçu d'un serveur local | |
 | Panneau gauche : conversations classées (épinglées, sections, groupes, recherche, archives) | Compétences au format `SKILL.md` : créer, importer, appliquer | | |
 | Panneau droit : onglets Environnement et Plan | Artefacts, isolés du réseau et des fichiers | | |
 | Ajouter un modèle GGUF déjà sur le disque | Découvrir (Hugging Face), pièces jointes et vision, optimiser les modèles | | |
 | Reprise de la 0.27 | Linux isolé ; recherche web par SearXNG, dans ce Linux | | |
+
+## Souvenirs et voix
+
+Cadrage validé le 2026-12-17. Les fonctions s'écrivent ici à mesure qu'elles sont livrées.
+
+| Version | Contenu | Réussi si |
+| --- | --- | --- |
+| essai.12 | Fiche « Toi », souvenirs, conversation privée, reprise de la 0.27 | Un fait dit dans une conversation sert dans une nouvelle, et plus jamais une fois supprimé |
+| essai.13 | Dictée : un bouton, le texte arrive dans la saisie, relu avant l'envoi | 10 secondes de parole écrites en moins de 2 secondes (cible, pas encore mesurée) |
+| essai.14 | Lecture des réponses, avec une voix choisie à l'oreille | La lecture commence en moins d'une seconde (cible, pas encore mesurée) |
+
+- **Souvenirs** : le modèle ne retient que ce que l'utilisateur dit, jamais ce qu'il lit dans un fichier ou une page.
+  Après une page web ou un fichier, il demande avant de retenir. Jamais de mot de passe, de clé, de carte ni d'IBAN :
+  le code les refuse.
+- **Voix** : sur le processeur, la carte graphique restant au modèle. Moteurs et modèles téléchargés sur accord, à une
+  source figée, taille et SHA-256 vérifiés. Écartés : Piper (moteur GPL, licences des voix françaises disparates) et un
+  modèle audio chargé à côté du modèle de discussion.
+- **Pas dedans** : personas, conversation mains libres, mot de réveil.
+- **Risques** : une page piégée qui fait retenir une consigne (parade : accord et affichage de chaque souvenir) ; une
+  dictée trop peu juste sur la voix de l'utilisateur (parade : essai sur son micro avant de livrer l'essai.13).
 
 ## Mise à jour des moteurs
 
