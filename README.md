@@ -223,7 +223,8 @@ souvenirs. Le refus des mots de passe, clés, cartes et IBAN ne reconnaît que l
 modèle. Quand la conversation n'a lu que toi, il retient sans demander (tu le vois et tu peux annuler) ; après un fichier,
 une page ou un outil, il demande. Un texte que tu colles toi-même compte comme venant de toi. Ce qu'il sait de toi peut
 se retrouver dans ce qu'il écrit, cherche ou envoie à un outil : relis ce qui sort, et coche « Privée » quand il ne
-doit rien savoir. Un souvenir supprimé reste dans les anciennes conversations où il a été dit, et dans les copies de
+doit rien savoir. La reprise de la 0.27 garde dans `sauvegardes\` une copie de ses fichiers tels quels, y compris les souvenirs non
+repris. Un souvenir supprimé reste dans les anciennes conversations où il a été dit, et dans les copies de
 sauvegarde.
 
 Vérification : ta commande exécute le code du dossier avec tes droits. Après des écritures que tu as vues, elle part

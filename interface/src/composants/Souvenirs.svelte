@@ -35,6 +35,8 @@
   let fiche = $state<Toi | null>(null);
   let brouillon = $state<Brouillon | null>(null);
   let aSupprimer = $state<Souvenir | null>(null);
+  /** Le refus du dernier enregistrement : sous le formulaire, car le message de la page est sous la liste. */
+  let refus = $state('');
 
   async function faire(geste: () => Promise<void>) {
     try {
@@ -51,15 +53,24 @@
       signaler('Fiche enregistrée.');
     });
 
-  const enregistrer = () =>
-    faire(async () => {
-      if (!brouillon) return;
-      const { numero, sujet, texte, categorie } = brouillon;
-      etat = await enregistrerSouvenir(numero, sujet, texte, categorie);
-      brouillon = null;
-    });
+  function ouvrir(nouveau: Brouillon | null) {
+    brouillon = nouveau;
+    refus = '';
+  }
 
-  const corriger = (s: Souvenir) => (brouillon = { numero: s.id, sujet: s.sujet, texte: s.texte, categorie: s.categorie });
+  async function enregistrer() {
+    if (!brouillon) return;
+    const { numero, sujet, texte, categorie } = brouillon;
+    refus = '';
+    try {
+      etat = await enregistrerSouvenir(numero, sujet, texte, categorie);
+      ouvrir(null);
+    } catch (e) {
+      refus = messageErreur(e);
+    }
+  }
+
+  const corriger = (s: Souvenir) => ouvrir({ numero: s.id, sujet: s.sujet, texte: s.texte, categorie: s.categorie });
 
   onMount(
     () =>
@@ -158,8 +169,9 @@
             {/each}
           </select>
         </label>
+        {#if refus}<p class="erreur" role="alert">{refus}</p>{/if}
         <div class="actions">
-          <Bouton genre="discret" petit onclick={() => (brouillon = null)}>Annuler</Bouton>
+          <Bouton genre="discret" petit onclick={() => ouvrir(null)}>Annuler</Bouton>
           <Bouton genre="principal" petit onclick={() => void enregistrer()}>Enregistrer</Bouton>
         </div>
       </form>
@@ -167,7 +179,7 @@
       <div class="actions">
         <Bouton
           petit
-          onclick={() => (brouillon = { numero: null, sujet: '', texte: '', categorie: 'toi' })}
+          onclick={() => ouvrir({ numero: null, sujet: '', texte: '', categorie: 'toi' })}
         >
           Ajouter un souvenir
         </Bouton>
@@ -285,5 +297,11 @@
 
   .vide {
     color: var(--texte-2);
+  }
+
+  .erreur {
+    margin: 0 0 10px;
+    color: var(--rouge);
+    overflow-wrap: anywhere;
   }
 </style>
