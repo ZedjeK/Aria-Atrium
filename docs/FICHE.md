@@ -23,7 +23,7 @@ Ce que cette appli a de propre. À relire avant toute modification, et à tenir 
 | Connexions sortantes | Voir « Connexions sortantes » |
 | Composants tiers embarqués | Dans l'exe : polices Space Grotesk et IBM Plex Mono (SIL OFL 1.1), crates Rust et paquets npm. Téléchargés à la demande : llama.cpp et le fork de PrismML (MIT), runtime CUDA (licence NVIDIA), image Debian et ses paquets (licences libres de Debian), SearXNG (AGPL-3.0) et ses paquets Python |
 | Réussite de la 1.0 | À partir du zip : installer, retrouver les conversations de la 0.27, charger un modèle déjà présent et obtenir une réponse en streaming, sans toucher à un fichier ni à une ligne de commande |
-| Prochaine version : objectif | 1.0.0-essai.12 : les souvenirs et la fiche « Toi » ; puis la dictée (essai.13) et la lecture à voix haute (essai.14). Voir « Souvenirs et voix » |
+| Prochaine version : objectif | 1.0.0-essai.13 : la dictée ; puis la lecture à voix haute (essai.14). Les souvenirs et la fiche « Toi » sont sortis en essai.12. Voir « Souvenirs et voix » |
 | Non-objectifs | Navigateur piloté, contrôle du PC, modèles dans le cloud. Le Linux isolé et SearXNG sont entrés au plan le 2026-12-07 (`docs/FEUILLE-DE-ROUTE.md`) |
 | Plateformes | Windows 11 et Windows 10 22H2, x64 |
 | Budget | Exe de 25 Mo au plus ; 300 Mo de mémoire au repos sans modèle, WebView2 compris ; ouverture en 2 s au plus. Mesuré le 2026-12-07 : exe 6 Mo, 102 Mo au repos, ouverture 0,6 s au plus. Avec la lecture des PDF (2026-12-15) : exe 11 Mo. Fond animé affiché : environ 25 % d'un cœur ; fenêtre réduite : 0 % |
