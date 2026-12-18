@@ -5,6 +5,10 @@ sont dans `docs/releases/`.
 
 ## Non publié
 
+## 1.0.0-essai.12
+
+Douzième version d'essai : les souvenirs.
+
 ### Ajouté
 
 - Des souvenirs : le modèle retient d'une conversation à l'autre ce que tu lui dis de durable. Chaque changement

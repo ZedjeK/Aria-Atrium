@@ -33,7 +33,7 @@ on en est ; il se met à jour à chaque lot.
 | 12. Parité avec Claude Code, Goose et Bionic, essai.9 | « Résumer maintenant » (#156), export en Markdown (#157), notifications (#158), lecture des PDF (#159) | fait, à essayer | des essais |
 | 13. Parité, essai.10 | « Rembobiner » qui défait les fichiers (#160), mode « Plan d'abord » (#161), décodage spéculatif mesuré avant d'être retenu (#162) | fait, à essayer | des essais ; ton modèle pour la mesure |
 | 14. Parité, essai.11 | Plusieurs réponses en même temps (#163), agents et skills créés par l'utilisateur (#164) | fait, à essayer | des essais |
-| 15. Souvenirs, essai.12 | Fiche « Toi », souvenirs retenus par le modèle avec « Annuler », page pour les corriger, conversation privée, reprise de la 0.27 | à faire | des essais |
+| 15. Souvenirs, essai.12 | Fiche « Toi », souvenirs retenus par le modèle avec « Annuler », page pour les corriger, conversation privée, reprise de la 0.27 | fait, à essayer | des essais |
 
 Ordre arrêté le 2026-12-17 : le lot 15 (essai.12), puis le lot 8 (dictée en essai.13, lecture en essai.14).
 
