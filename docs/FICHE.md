@@ -23,7 +23,7 @@ Ce que cette appli a de propre. À relire avant toute modification, et à tenir 
 | Connexions sortantes | Voir « Connexions sortantes » |
 | Composants tiers embarqués | Dans l'exe : polices Space Grotesk et IBM Plex Mono (SIL OFL 1.1), crates Rust et paquets npm. Téléchargés à la demande : llama.cpp et le fork de PrismML (MIT), Parakeet TDT 0.6B v3 (poids de NVIDIA en CC BY 4.0, export int8 par sherpa-onnx), sherpa-onnx (Apache-2.0) et ONNX Runtime (MIT), runtime CUDA (licence NVIDIA), image Debian et ses paquets (licences libres de Debian), SearXNG (AGPL-3.0) et ses paquets Python |
 | Réussite de la 1.0 | À partir du zip : installer, retrouver les conversations de la 0.27, charger un modèle déjà présent et obtenir une réponse en streaming, sans toucher à un fichier ni à une ligne de commande |
-| Prochaine version : objectif | 1.0.0-essai.13 : la dictée ; puis la lecture à voix haute (essai.14). Les souvenirs et la fiche « Toi » sont sortis en essai.12. Voir « Souvenirs et voix » |
+| Prochaine version : objectif | 1.0.0-essai.14 : la lecture à voix haute. La dictée est sortie en essai.13, les souvenirs et la fiche « Toi » en essai.12. Voir « Souvenirs et voix » |
 | Non-objectifs | Navigateur piloté, contrôle du PC, modèles dans le cloud. Le Linux isolé et SearXNG sont entrés au plan le 2026-12-07 (`docs/FEUILLE-DE-ROUTE.md`) |
 | Plateformes | Windows 11 et Windows 10 22H2, x64 |
 | Budget | Exe de 25 Mo au plus ; 300 Mo de mémoire au repos sans modèle, WebView2 compris ; ouverture en 2 s au plus. Mesuré le 2026-12-07 : exe 6 Mo, 102 Mo au repos, ouverture 0,6 s au plus. Avec la lecture des PDF (2026-12-15) : exe 11 Mo. Fond animé affiché : environ 25 % d'un cœur ; fenêtre réduite : 0 % |
@@ -49,7 +49,7 @@ Cadrage validé le 2026-12-17. Les fonctions s'écrivent ici à mesure qu'elles 
 | Version | Contenu | Réussi si |
 | --- | --- | --- |
 | essai.12 | Fiche « Toi », souvenirs, conversation privée, reprise de la 0.27 | Un fait dit dans une conversation sert dans une nouvelle, et plus jamais une fois supprimé |
-| essai.13 | Dictée : un bouton, le texte arrive dans la saisie, relu avant l'envoi | 10 secondes de parole écrites en moins de 2 secondes (cible ; dans le bac, 0,35 s pour 8 s de parole une fois le modèle chargé ; à mesurer sur ton PC) |
+| essai.13 | Dictée : un bouton, le texte arrive dans la saisie, relu avant l'envoi | 10 secondes de parole écrites en moins de 2 secondes (cible ; mesuré le 2026-12-18 sur le PC de l'auteur, avec son micro : 12,4 s de parole écrites en 0,33 s, une fois le modèle chargé en 1,6 s) |
 | essai.14 | Lecture des réponses, avec une voix choisie à l'oreille | La lecture commence en moins d'une seconde (cible, pas encore mesurée) |
 
 - **Souvenirs** : le modèle ne retient que ce que l'utilisateur dit, jamais ce qu'il lit dans un fichier ou une page.
@@ -60,7 +60,7 @@ Cadrage validé le 2026-12-17. Les fonctions s'écrivent ici à mesure qu'elles 
   modèle audio chargé à côté du modèle de discussion.
 - **Pas dedans** : personas, conversation mains libres, mot de réveil.
 - **Risques** : une page piégée qui fait retenir une consigne (parade : accord et affichage de chaque souvenir) ; une
-  dictée trop peu juste sur la voix de l'utilisateur (parade : essai sur son micro avant de livrer l'essai.13).
+  dictée trop peu juste sur la voix de l'utilisateur (parade : essai sur son micro avant de livrer l'essai.13, fait le 2026-12-18 : texte juste).
 
 ## Dictée
 
