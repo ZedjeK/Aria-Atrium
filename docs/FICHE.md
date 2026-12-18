@@ -23,7 +23,7 @@ Ce que cette appli a de propre. À relire avant toute modification, et à tenir 
 | Connexions sortantes | Voir « Connexions sortantes » |
 | Composants tiers embarqués | Dans l'exe : polices Space Grotesk et IBM Plex Mono (SIL OFL 1.1), crates Rust et paquets npm. Téléchargés à la demande : llama.cpp et le fork de PrismML (MIT), Parakeet TDT 0.6B v3 (poids de NVIDIA en CC BY 4.0, export int8 par sherpa-onnx), sherpa-onnx (Apache-2.0) et ONNX Runtime (MIT), runtime CUDA (licence NVIDIA), image Debian et ses paquets (licences libres de Debian), SearXNG (AGPL-3.0) et ses paquets Python |
 | Réussite de la 1.0 | À partir du zip : installer, retrouver les conversations de la 0.27, charger un modèle déjà présent et obtenir une réponse en streaming, sans toucher à un fichier ni à une ligne de commande |
-| Prochaine version : objectif | 1.0.0-essai.14 : la lecture à voix haute. La dictée est sortie en essai.13, les souvenirs et la fiche « Toi » en essai.12. Voir « Souvenirs et voix » |
+| Prochaine version : objectif | 1.0.0-essai.14 : la lecture à voix haute, avec la voix de Windows ; puis la voix premium Ming (essai.15). La dictée est sortie en essai.13, les souvenirs et la fiche « Toi » en essai.12. Voir « Souvenirs et voix » |
 | Non-objectifs | Navigateur piloté, contrôle du PC, modèles dans le cloud. Le Linux isolé et SearXNG sont entrés au plan le 2026-12-07 (`docs/FEUILLE-DE-ROUTE.md`) |
 | Plateformes | Windows 11 et Windows 10 22H2, x64 |
 | Budget | Exe de 25 Mo au plus ; 300 Mo de mémoire au repos sans modèle, WebView2 compris ; ouverture en 2 s au plus. Mesuré le 2026-12-07 : exe 6 Mo, 102 Mo au repos, ouverture 0,6 s au plus. Avec la lecture des PDF (2026-12-15) : exe 11 Mo. Fond animé affiché : environ 25 % d'un cœur ; fenêtre réduite : 0 % |
@@ -50,14 +50,23 @@ Cadrage validé le 2026-12-17. Les fonctions s'écrivent ici à mesure qu'elles 
 | --- | --- | --- |
 | essai.12 | Fiche « Toi », souvenirs, conversation privée, reprise de la 0.27 | Un fait dit dans une conversation sert dans une nouvelle, et plus jamais une fois supprimé |
 | essai.13 | Dictée : un bouton, le texte arrive dans la saisie, relu avant l'envoi | 10 secondes de parole écrites en moins de 2 secondes (cible ; mesuré le 2026-12-18 sur le PC de l'auteur, avec son micro : 12,4 s de parole écrites en 0,33 s, une fois le modèle chargé en 1,6 s) |
-| essai.14 | Lecture des réponses, avec une voix choisie à l'oreille | La lecture commence en moins d'une seconde (cible, pas encore mesurée) |
+| essai.14 | Lecture des réponses avec la voix de Windows (Hortense, sans téléchargement) : un bouton « Lire » par réponse, lecture phrase par phrase, arrêt d'un clic | La lecture commence en moins d'une seconde (cible ; la synthèse de Windows prend moins de 0,1 s pour une phrase de 6 à 18 s, mesuré le 2026-12-18 sur le PC de l'auteur) |
+| essai.15 | Voix premium : Ming 3.0 (0,5B, licence MIT), voix UK_Charlotte, installée sur clic, pour les cartes NVIDIA ; la voix de Windows en repli | Une phrase est lue sans saturation ni coupure, avec la voix choisie à l'oreille ; la première phrase démarre en moins de 3 s (cible ; mesuré le 2026-12-18 : 0,91 s de calcul par seconde de parole, carte partagée) |
 
 - **Souvenirs** : le modèle ne retient que ce que l'utilisateur dit, jamais ce qu'il lit dans un fichier ou une page.
   Après une page web ou un fichier, il demande avant de retenir. Jamais de mot de passe, de clé, de carte ni d'IBAN :
   le code les refuse.
-- **Voix** : sur le processeur, la carte graphique restant au modèle. Moteurs et modèles téléchargés sur accord, à une
-  source figée, taille et SHA-256 vérifiés. Écartés : Piper (moteur GPL, licences des voix françaises disparates) et un
-  modèle audio chargé à côté du modèle de discussion.
+- **Voix** : la dictée et la voix de Windows tournent sur le processeur, la carte graphique restant au modèle. La voix
+  premium de l'essai.15 prend la carte graphique NVIDIA (environ 3 Go de mémoire vidéo) et le dit. Moteurs et modèles
+  téléchargés sur accord, à une source figée, taille et SHA-256 vérifiés.
+- **Voix de lecture, choisie à l'oreille le 2026-12-18** : Ming 3.0 (0,5B), voix intégrée UK_Charlotte, 4 pas de calcul
+  sans guidage (le réglage à 5 pas avec guidage sature). Ming tourne sous PyTorch, sans version ONNX : composant Python
+  à versions et empreintes figées, installé sur clic, relié à l'appli par ses tubes comme le travailleur de la dictée,
+  sans port réseau. La voix de Windows est la voix de base de l'essai.14 et le repli ensuite.
+- **Écartés pour la lecture** : Piper (moteur GPL, licences des voix françaises disparates), un modèle audio chargé à
+  côté du modèle de discussion, Pocket TTS (voix à cloner depuis un enregistrement de référence, français non confirmé
+  dans le paquet sherpa-onnx) et Supertonic 3 (non essayé : l'auteur a préféré Ming ; dépôt d'origine archivé le
+  2026-09-09).
 - **Pas dedans** : personas, conversation mains libres, mot de réveil.
 - **Risques** : une page piégée qui fait retenir une consigne (parade : accord et affichage de chaque souvenir) ; une
   dictée trop peu juste sur la voix de l'utilisateur (parade : essai sur son micro avant de livrer l'essai.13, fait le 2026-12-18 : texte juste).

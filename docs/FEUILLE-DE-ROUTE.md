@@ -25,7 +25,7 @@ on en est ; il se met à jour à chaque lot.
 | 5. Compétences et artefacts | `SKILL.md` (créer, importer, appliquer avec « / »), mémoire de projet, artefacts isolés du réseau et des fichiers | fait, à essayer | des essais |
 | 6. Extensions MCP | Serveurs locaux, accord par outil, jetons chiffrés par DPAPI : fait. Restent les serveurs distants (HTTP) | en partie | tes serveurs à brancher, et dire s'il t'en faut de distants |
 | 7. Réglages complets | Fiche par modèle, instructions, question, vérification, résumé, pièces jointes, outils GitHub, recherche Hugging Face : fait. Reste le serveur local compatible OpenAI | en partie | des essais ; dire si tu veux le serveur local |
-| 8. Voix, essai.13 et essai.14 | Dictée par Parakeet TDT 0.6B v3 (sherpa-onnx), texte relu avant l'envoi ; puis lecture des réponses, avec une voix choisie à l'oreille (Windows, Pocket TTS ou Supertonic 3) | dictée sortie (essai.13), lecture à faire | choisir la voix |
+| 8. Voix, essai.13 à essai.15 | Dictée par Parakeet TDT 0.6B v3 (sherpa-onnx), texte relu avant l'envoi ; lecture des réponses avec la voix de Windows (essai.14) ; puis voix premium Ming 3.0, Charlotte, installée sur clic (essai.15) | dictée sortie (essai.13), lecture à faire | l'accord pour les téléchargements de l'essai.15 (environ 6 Go) |
 | 9. Sous-agents et tâches longues | Quatre agents appelés par le modèle, en parallèle en lecture : fait. Restent les notifications | en partie | des essais |
 | 10. PowerShell administrateur | Sur plan validé : une décision dans Aria-Modele d'abord (fiche, « Écarts au contrat ») | à faire | ta décision |
 | 10 bis. Navigateur piloté | Pour les formulaires et les pages à CAPTCHA : une fenêtre visible de l'appli, avec un profil à part ; l'utilisateur valide lui-même un CAPTCHA puis le modèle reprend, et peut prendre la main à tout moment ; accord avant tout envoi, publication, suppression ou achat ; mots de passe et cartes tapés par lui, jamais lus par le modèle ; réseau local bloqué sauf exceptions ajoutées. La recherche reste à SearXNG. Référence : le navigateur de la 0.27 | fait, à essayer | des essais sur de vrais sites |
@@ -35,7 +35,7 @@ on en est ; il se met à jour à chaque lot.
 | 14. Parité, essai.11 | Plusieurs réponses en même temps (#163), agents et skills créés par l'utilisateur (#164) | fait, à essayer | des essais |
 | 15. Souvenirs, essai.12 | Fiche « Toi », souvenirs retenus par le modèle avec « Annuler », page pour les corriger, conversation privée, reprise de la 0.27 | fait, à essayer | des essais |
 
-Ordre arrêté le 2026-12-17 : le lot 15 (essai.12, sorti), puis le lot 8 (dictée en essai.13, sortie ; lecture en essai.14).
+Ordre arrêté le 2026-12-17, découpé le 2026-12-18 : le lot 15 (essai.12, sorti), puis le lot 8 (dictée en essai.13, sortie ; lecture avec la voix de Windows en essai.14 ; voix premium en essai.15).
 
 ## Restent hors du plan tant qu'ils ne sont pas demandés
 
