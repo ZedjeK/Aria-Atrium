@@ -86,8 +86,12 @@ function couper(phrase: string, max: number): string[] {
   return morceaux;
 }
 
-/** Les morceaux envoyés à la voix un à un : la lecture démarre sur le premier, et un arrêt se fait entre deux. */
-export function fragmenter(texte: string, max: number = LONGUEUR_MAX): string[] {
+/**
+ * Les morceaux envoyés à la voix un à un : la lecture démarre sur le premier, et un arrêt se fait entre deux. `premier`
+ * est la longueur maximale du tout premier morceau : une voix qui calcule (la voix premium) démarre plus tôt sur un
+ * morceau court.
+ */
+export function fragmenter(texte: string, max: number = LONGUEUR_MAX, premier: number = max): string[] {
   const morceaux: string[] = [];
   for (const ligne of texte.split('\n')) {
     // Une fin de phrase est une ponctuation suivie d'un blanc : « 3.5 » et « 9h30 » restent entiers.
@@ -95,6 +99,8 @@ export function fragmenter(texte: string, max: number = LONGUEUR_MAX): string[] 
       morceaux.push(...couper(morceau, max));
     }
   }
+  const debut = morceaux[0];
+  if (debut !== undefined && debut.length > premier) morceaux.splice(0, 1, ...couper(debut, premier));
   return morceaux;
 }
 

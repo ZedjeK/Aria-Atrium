@@ -45,7 +45,7 @@ Il se souvient d'une conversation à l'autre de ce que tu lui dis de durable : c
 la page « Réglages › Souvenirs » permet de tout corriger ou couper, avec une fiche « Toi » que tu remplis, et une
 conversation « Privée » ne lit ni n'écrit rien. La fiche et les souvenirs de la 0.27 sont repris.
 Un bouton « Dicter » écrit dans la saisie ce que tu dis, pour que tu le relises avant d'envoyer : il tourne sur ton processeur, le modèle (environ 650 Mo) se télécharge sur ton clic dans « Réglages › Voix », et le son n'est ni enregistré ni envoyé.
-À partir de la version qui suivra la 1.0.0-essai.13, un bouton « Lire » sur chaque réponse la dit à voix haute avec la voix française de Windows, installée sur ton PC : rien à télécharger, et le texte ne part nulle part.
+À partir de la version qui suivra la 1.0.0-essai.13, un bouton « Lire » sur chaque réponse la dit à voix haute, et le texte ne part nulle part. Avec la voix française de Windows, installée sur ton PC, rien n'est à télécharger. Avec la voix premium (Ming 3.0, voix UK_Charlotte), bien plus naturelle, il faut une carte NVIDIA (6 Go de mémoire vidéo au moins) et environ 5,2 Go à télécharger sur ton clic dans « Réglages › Voix » : Python, PyTorch et le modèle, rangés dans le dossier commun des applis Aria, sans toucher à ton Python.
 Avec « Livrer sur GitHub », l'agent livreur mène un changement jusqu'à la fusion sur le dépôt du
 dossier (il faut `git` et `gh` connecté).
 
@@ -230,7 +230,7 @@ doit rien savoir. La reprise de la 0.27 garde dans `sauvegardes\` une copie de s
 repris. Un souvenir supprimé reste dans les anciennes conversations où il a été dit, et dans les copies de
 sauvegarde.
 
-Lecture à voix haute : c'est la voix française de Windows qui parle, donc sa qualité est la sienne ; sans voix française installée, le bouton « Lire » n'apparaît pas (« Réglages › Voix » dit où en ajouter une). Un bloc de code est annoncé, pas lu ; les tableaux, les liens, les images et les émojis ne sont pas lus non plus.
+Lecture à voix haute : par défaut, c'est la voix française de Windows qui parle, donc sa qualité est la sienne ; sans voix française installée et sans voix premium, le bouton « Lire » n'apparaît pas (« Réglages › Voix » dit où en ajouter une). La voix premium ne tourne que sur une carte NVIDIA, prend environ 3 Go de mémoire vidéo pendant qu'elle lit, a besoin du runtime Visual C++ de Microsoft, ne se règle pas en vitesse et parle français avec des voix intégrées anglaises (UK_Charlotte, UK_George, US_Emma), donc avec un léger accent. Un bloc de code est annoncé, pas lu ; les tableaux, les liens, les images et les émojis ne sont pas lus non plus.
 
 Dictée : le modèle se trompe parfois, surtout sur les noms propres, les chiffres et les mots techniques : relis ce qui arrive dans la saisie. Il occupe de 0,7 à 1,3 Go de mémoire pendant que tu dictes, puis jusqu'au délai réglé (5 minutes d'office), et il est rangé avec le moteur dans le dossier commun %USERPROFILE%\.Aria. Le micro s'ouvre par WebView2, avec l'autorisation de Windows (« Confidentialité et sécurité », « Microphone »). Les poids du modèle sont de NVIDIA, sous licence CC BY 4.0 ; le moteur (sherpa-onnx, ONNX Runtime) n'est pas signé, et les empreintes vérifiées au téléchargement ne protègent pas d'un programme lancé sous ton compte.
 

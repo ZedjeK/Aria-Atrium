@@ -18,6 +18,7 @@ pub mod commandes;
 pub mod decoupage;
 mod ffi;
 pub mod installation;
+pub mod premium;
 pub mod travailleur;
 
 use aria_coeur::mises_a_jour::Version;

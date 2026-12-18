@@ -113,6 +113,7 @@ name = "aria-appli"
 version = "1.0.0-essai.13"
 dependencies = [
  "aria-coeur",
+ "base64 0.23.1",
  "bzip2",
  "getrandom 0.3.4",
  "pdf_oxide",
