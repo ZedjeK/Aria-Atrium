@@ -44,6 +44,7 @@ Avec la case « Plan d'abord », il lit et propose un plan sans rien toucher, et
 Il se souvient d'une conversation à l'autre de ce que tu lui dis de durable : chaque souvenir s'affiche avec « Annuler »,
 la page « Réglages › Souvenirs » permet de tout corriger ou couper, avec une fiche « Toi » que tu remplis, et une
 conversation « Privée » ne lit ni n'écrit rien. La fiche et les souvenirs de la 0.27 sont repris.
+À partir de la version qui suivra la 1.0.0-essai.12, un bouton « Dicter » écrit dans la saisie ce que tu dis, pour que tu le relises avant d'envoyer : il tourne sur ton processeur, le modèle (environ 650 Mo) se télécharge sur ton clic dans « Réglages › Voix », et le son n'est ni enregistré ni envoyé.
 Avec « Livrer sur GitHub », l'agent livreur mène un changement jusqu'à la fusion sur le dépôt du
 dossier (il faut `git` et `gh` connecté).
 
@@ -226,6 +227,8 @@ se retrouver dans ce qu'il écrit, cherche ou envoie à un outil : relis ce qui 
 doit rien savoir. La reprise de la 0.27 garde dans `sauvegardes\` une copie de ses fichiers tels quels, y compris les souvenirs non
 repris. Un souvenir supprimé reste dans les anciennes conversations où il a été dit, et dans les copies de
 sauvegarde.
+
+Dictée : le modèle se trompe parfois, surtout sur les noms propres, les chiffres et les mots techniques : relis ce qui arrive dans la saisie. Il occupe de 0,7 à 1,3 Go de mémoire pendant que tu dictes, puis jusqu'au délai réglé (5 minutes d'office), et il est rangé avec le moteur dans le dossier commun %USERPROFILE%\.Aria. Le micro s'ouvre par WebView2, avec l'autorisation de Windows (« Confidentialité et sécurité », « Microphone »). Les poids du modèle sont de NVIDIA, sous licence CC BY 4.0 ; le moteur (sherpa-onnx, ONNX Runtime) n'est pas signé, et les empreintes vérifiées au téléchargement ne protègent pas d'un programme lancé sous ton compte.
 
 Vérification : ta commande exécute le code du dossier avec tes droits. Après des écritures que tu as vues, elle part
 seule ; après des écritures non relues, elle te demande d'abord.

@@ -11,17 +11,17 @@ Ce que cette appli a de propre. À relire avant toute modification, et à tenir 
 | Stack | Rust, Tauri 2, Svelte 5 (TypeScript) |
 | Socle | `v2.11.0` |
 | Modules en option | `moteur`, `telechargement`, `carte-graphique`, `fichiers`, `notifications`. Avec l'agent : `droits` ou son successeur (voir les écarts) |
-| Moteurs et modèles | llama.cpp officiel et fork de PrismML (formats PQ2_0 et PTQ1_0), mis à jour au lancement (voir « Mise à jour des moteurs »). Modèles GGUF |
+| Moteurs et modèles | llama.cpp officiel et fork de PrismML (formats PQ2_0 et PTQ1_0), mis à jour au lancement (voir « Mise à jour des moteurs »). Modèles GGUF. Pour la dictée : Parakeet TDT 0.6B v3 (int8) et sherpa-onnx 2.0.4, sur le processeur (voir « Dictée ») |
 | Droits administrateur | Non en 1.0. Ensuite, sur un plan validé (voir les écarts) |
 | Démarrage automatique | Non : l'appli ne sert pas en arrière-plan |
 | Installation | Dans `%USERPROFILE%\.Aria-Atrium\programme` (décision 0008) |
 | Linux isolé | Distribution WSL « Aria-Atrium » (voir « Linux isolé ») ; demande WSL déjà en place |
 | Port local | Aucun pour l'interface. llama-server sur `127.0.0.1:8701`, avec une clé tirée à chaque lancement |
 | Données de l'utilisateur | `%USERPROFILE%\.Aria-Atrium` : réglages, conversations, fiches des modèles, souvenirs et fiche « Toi » (`souvenirs.json`, `toi.json`, en clair). Secrètes : les variables des extensions MCP, chiffrées par DPAPI |
-| Écritures hors du dossier de données | Raccourci du Bureau (case décochée d'office) ; inscription aux notifications de Windows, à la première notification montrée (`HKCU\Software\Classes\AppUserModelId\Aria.Atrium`, retirée à la désinstallation) ; dossier commun `%USERPROFILE%\.Aria` ; la distribution déclarée dans WSL, sur clic. Avec l'agent : le dossier attaché à une conversation et ce que font les commandes, avec accord |
+| Écritures hors du dossier de données | Raccourci du Bureau (case décochée d'office) ; inscription aux notifications de Windows, à la première notification montrée (`HKCU\Software\Classes\AppUserModelId\Aria.Atrium`, retirée à la désinstallation) ; dossier commun `%USERPROFILE%\.Aria` (dont, pour la dictée, `modeles\voix\` et `moteurs\sherpa-onnx\`) ; la distribution déclarée dans WSL, sur clic. Avec l'agent : le dossier attaché à une conversation et ce que font les commandes, avec accord |
 | Données reprises d'une ancienne version | Voir « Reprise de la 0.27 » |
 | Connexions sortantes | Voir « Connexions sortantes » |
-| Composants tiers embarqués | Dans l'exe : polices Space Grotesk et IBM Plex Mono (SIL OFL 1.1), crates Rust et paquets npm. Téléchargés à la demande : llama.cpp et le fork de PrismML (MIT), runtime CUDA (licence NVIDIA), image Debian et ses paquets (licences libres de Debian), SearXNG (AGPL-3.0) et ses paquets Python |
+| Composants tiers embarqués | Dans l'exe : polices Space Grotesk et IBM Plex Mono (SIL OFL 1.1), crates Rust et paquets npm. Téléchargés à la demande : llama.cpp et le fork de PrismML (MIT), Parakeet TDT 0.6B v3 (poids de NVIDIA en CC BY 4.0, export int8 par sherpa-onnx), sherpa-onnx (Apache-2.0) et ONNX Runtime (MIT), runtime CUDA (licence NVIDIA), image Debian et ses paquets (licences libres de Debian), SearXNG (AGPL-3.0) et ses paquets Python |
 | Réussite de la 1.0 | À partir du zip : installer, retrouver les conversations de la 0.27, charger un modèle déjà présent et obtenir une réponse en streaming, sans toucher à un fichier ni à une ligne de commande |
 | Prochaine version : objectif | 1.0.0-essai.13 : la dictée ; puis la lecture à voix haute (essai.14). Les souvenirs et la fiche « Toi » sont sortis en essai.12. Voir « Souvenirs et voix » |
 | Non-objectifs | Navigateur piloté, contrôle du PC, modèles dans le cloud. Le Linux isolé et SearXNG sont entrés au plan le 2026-12-07 (`docs/FEUILLE-DE-ROUTE.md`) |
@@ -49,7 +49,7 @@ Cadrage validé le 2026-12-17. Les fonctions s'écrivent ici à mesure qu'elles 
 | Version | Contenu | Réussi si |
 | --- | --- | --- |
 | essai.12 | Fiche « Toi », souvenirs, conversation privée, reprise de la 0.27 | Un fait dit dans une conversation sert dans une nouvelle, et plus jamais une fois supprimé |
-| essai.13 | Dictée : un bouton, le texte arrive dans la saisie, relu avant l'envoi | 10 secondes de parole écrites en moins de 2 secondes (cible, pas encore mesurée) |
+| essai.13 | Dictée : un bouton, le texte arrive dans la saisie, relu avant l'envoi | 10 secondes de parole écrites en moins de 2 secondes (cible ; dans le bac, 0,35 s pour 8 s de parole une fois le modèle chargé ; à mesurer sur ton PC) |
 | essai.14 | Lecture des réponses, avec une voix choisie à l'oreille | La lecture commence en moins d'une seconde (cible, pas encore mesurée) |
 
 - **Souvenirs** : le modèle ne retient que ce que l'utilisateur dit, jamais ce qu'il lit dans un fichier ou une page.
@@ -62,6 +62,24 @@ Cadrage validé le 2026-12-17. Les fonctions s'écrivent ici à mesure qu'elles 
 - **Risques** : une page piégée qui fait retenir une consigne (parade : accord et affichage de chaque souvenir) ; une
   dictée trop peu juste sur la voix de l'utilisateur (parade : essai sur son micro avant de livrer l'essai.13).
 
+## Dictée
+
+Un bouton « Dicter » dans la saisie ; l'onglet « Voix » des Réglages installe la dictée et la règle. Un clic commence à
+écouter, le suivant termine : le texte arrive dans la saisie, à relire avant d'envoyer. Rien n'est envoyé tout seul.
+
+| Pièce | Rôle |
+| --- | --- |
+| Interface | Capte le micro par WebView2 (`getUserMedia`, 16 kHz, un canal) à l'appui seulement, et le referme à la fin. L'autorisation est celle de Windows (« Confidentialité et sécurité », « Microphone »). Deux minutes au plus. |
+| Appli (`voix::commandes`) | Découpe le son aux silences en morceaux de 18 s au plus (`voix::decoupage`), remonte un son très faible, joint les textes. Garde le travailleur tant qu'on dicte, l'arrête après le délai réglé (5 minutes d'office). |
+| Travailleur (`Aria-Atrium.exe --voix`) | Le même exe, sans fenêtre, avec un environnement minimal. Charge les DLL de sherpa-onnx par leur chemin absolu (recherche limitée à leur dossier et à System32) et le modèle (de 0,7 Go au chargement à environ 1,3 Go après plusieurs dictées). Ne parle à l'appli que par ses tubes : aucun port réseau. Ne survit pas à l'appli : le tube fermé l'arrête. |
+
+- **Téléchargé sur clic** (voir « Connexions sortantes ») : les quatre fichiers du modèle (640 Mo) à une révision figée de `csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8`, et une archive de 8 Mo de la release 2.0.4 de sherpa-onnx dont on ne tire que trois DLL. Taille et SHA-256 de chaque fichier vérifiés avant usage. Rangés dans le dossier commun, `modeles\voix\parakeet-tdt-0.6b-v3-int8\` et `moteurs\sherpa-onnx\2.0.4\` (décision 0009).
+- **Une seule version du moteur** : la 2.0.4. La configuration C du reconnaisseur (`voix::c_api`) a la disposition exacte de cette version : reprise des liaisons officielles, contrôlée champ par champ contre `c-api.h`. Une autre version se refuse au chargement.
+- **Revérifié à chaque chargement** : le SHA-256 des trois DLL, et la taille et le SHA-256 de tout le modèle sauf du gros encodeur (taille seulement : son empreinte est contrôlée au téléchargement). L'empreinte du téléchargement ne protège pas d'un programme lancé sous le même compte.
+- **Licences** : poids de NVIDIA en CC BY 4.0 (attribution dans `LICENCES-TIERS.txt` : nom, lien, « converti en int8 »), export et moteur sherpa-onnx en Apache-2.0, ONNX Runtime en MIT.
+- **Ni son ni texte gardés** : le son n'est écrit nulle part ; le journal note seulement la durée du son et celle du calcul.
+- **Vitesse** (dans le bac, i7-12700K, 4 fils, voix de synthèse) : 0,35 s pour 8 s de parole et 0,9 s pour 23 s, modèle chargé, sans surcoût au premier appel. Le chargement prend de 2,5 à 5 s : il se fait pendant que la personne parle.
+- **Pas dedans** : mains libres, mot de réveil. Le modèle transcrit dans la langue parlée, sans la nommer.
 ## Mise à jour des moteurs
 
 À chaque lancement, Atrium vérifie la dernière version stable des deux moteurs. La première installation attend un
@@ -521,6 +539,8 @@ propre dossier, `%USERPROFILE%\.Aria-Atrium` : le nom de l'appli a changé avant
 | `github.com` et son serveur de fichiers | Télécharger llama.cpp, le fork de PrismML et leur runtime, taille et SHA-256 vérifiés | Au lancement quand une version acceptée est sortie (réglage coché), ou sur clic |
 | `huggingface.co` (API) | Chercher des modèles et lire la liste de leurs fichiers | Sur « Chercher » ou « Voir » |
 | `huggingface.co` et ses serveurs de fichiers | Télécharger un modèle, taille et SHA-256 vérifiés | Sur « Télécharger » |
+| `huggingface.co` et ses serveurs de fichiers | Télécharger le modèle de dictée : quatre fichiers (640 Mo) d'une révision figée, taille et SHA-256 vérifiés | Sur « Installer », onglet « Voix » |
+| `github.com` et son serveur de fichiers | Télécharger sherpa-onnx 2.0.4 : une archive de 8 Mo dont on ne garde que trois DLL, taille et SHA-256 vérifiés | Sur « Installer », onglet « Voix » |
 | `huggingface.co`, avec le jeton de l'utilisateur | Vérifier le jeton, puis l'accès à un dépôt à conditions | Sur « Enregistrer » et « Télécharger » |
 | `github.com` et `api.github.com` (par le `git` et le `gh` du PC) | Branches, commits, demandes de fusion, vérifications, fusion | Par l'agent livreur, « Livrer sur GitHub » coché |
 | `salsa.debian.org` et son serveur de fichiers | Télécharger l'image Debian du Linux isolé | Sur clic « Installer » |

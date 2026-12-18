@@ -12,6 +12,7 @@
   import Moteurs from '../composants/Moteurs.svelte';
   import ReglagesAgent from '../composants/ReglagesAgent.svelte';
   import Souvenirs from '../composants/Souvenirs.svelte';
+  import Voix from '../composants/Voix.svelte';
 
   interface Props {
     signaler: (texte: string, erreur?: boolean) => void;
@@ -28,6 +29,7 @@
     { id: 'extensions', titre: 'Extensions' },
     { id: 'instructions', titre: 'Instructions' },
     { id: 'souvenirs', titre: 'Souvenirs' },
+    { id: 'voix', titre: 'Voix' },
   ];
   let onglet = $state('modeles');
 </script>
@@ -50,6 +52,8 @@
   <Extensions {signaler} />
 {:else if onglet === 'instructions'}
   <Instructions {signaler} />
+{:else if onglet === 'voix'}
+  <Voix {signaler} />
 {:else}
   <Souvenirs {signaler} />
 {/if}

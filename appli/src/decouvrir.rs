@@ -21,7 +21,7 @@ use crate::modeles::morceau;
 const SITE: &str = "https://huggingface.co";
 const REPONSE_MAX: u64 = 8 * 1024 * 1024;
 /// La place à laisser libre sur le disque après un téléchargement.
-const MARGE: u64 = 2 * 1024 * 1024 * 1024;
+pub(crate) const MARGE: u64 = 2 * 1024 * 1024 * 1024;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -278,7 +278,7 @@ pub fn fiche(depot: &str, commit: Option<&str>) -> Result<Fiche, String> {
 /// Les octets libres sur le disque qui porte `dossier` (ou son premier parent qui existe).
 #[cfg(windows)]
 #[allow(unsafe_code)]
-fn place_libre(dossier: &Path) -> Option<u64> {
+pub(crate) fn place_libre(dossier: &Path) -> Option<u64> {
     use std::os::windows::ffi::OsStrExt;
     use windows::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
     use windows::core::PCWSTR;
@@ -293,7 +293,7 @@ fn place_libre(dossier: &Path) -> Option<u64> {
 }
 
 #[cfg(not(windows))]
-fn place_libre(_: &Path) -> Option<u64> {
+pub(crate) fn place_libre(_: &Path) -> Option<u64> {
     None
 }
 

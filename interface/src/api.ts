@@ -720,3 +720,48 @@ export const mainNavigateur = (prise: boolean): Promise<EtatNavigateur> =>
 
 /** Efface cookies, connexions et historique du navigateur piloté. */
 export const viderNavigateur = (): Promise<void> => invoke<void>('vider_navigateur');
+
+/** Ce que la dictée a installé (appli\src\voix\installation.rs). */
+export interface InstallationVoix {
+  /** Le modèle et les DLL sont là, aux bonnes tailles. */
+  installee: boolean;
+  modelePresent: boolean;
+  moteurPresent: boolean;
+  /** Ce qui reste à télécharger, en octets. */
+  aTelecharger: number;
+  /** Ce que l'installation occupe sur le disque, en octets. */
+  surLeDisque: number;
+  /** Le modèle seul, en octets : ce que « Retirer le modèle » supprime. */
+  tailleModele: number;
+  dossierModele: string;
+}
+
+/** La dictée : ce qui est installé, ses deux réglages, et si le modèle est en mémoire. */
+export interface EtatVoix {
+  installation: InstallationVoix;
+  /** Montrer le bouton de dictée dans la saisie. */
+  actif: boolean;
+  /** Décharger le modèle (environ 0,7 Go) après ce nombre de minutes sans dicter. */
+  dechargerApresMinutes: number;
+  chargee: boolean;
+  modele: string;
+}
+
+export const etatVoix = (): Promise<EtatVoix> => invoke<EtatVoix>('etat_voix');
+
+/** Télécharge le moteur et le modèle (taille et empreinte vérifiées) ; la progression passe par les tâches. */
+export const installerVoix = (): Promise<string> => invoke<string>('installer_voix');
+
+export const retirerVoix = (): Promise<EtatVoix> => invoke<EtatVoix>('retirer_voix');
+
+export const reglerVoix = (actif: boolean, dechargerApresMinutes: number): Promise<EtatVoix> =>
+  invoke<EtatVoix>('regler_voix', { actif, dechargerApresMinutes });
+
+/** Charge le modèle maintenant (3 à 5 s) ; rend le temps pris en millisecondes, 0 s'il l'était déjà. */
+export const preparerDictee = (): Promise<number> => invoke<number>('preparer_dictee');
+
+/** Décharge le modèle tout de suite. */
+export const libererDictee = (): Promise<void> => invoke<void>('liberer_dictee');
+
+/** Le texte d'un enregistrement : 16 kHz, un canal, des `f32` petit-boutistes, envoyés bruts (pas de JSON). */
+export const transcrireDictee = (son: Uint8Array): Promise<string> => invoke<string>('transcrire_dictee', son);

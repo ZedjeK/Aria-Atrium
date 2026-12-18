@@ -208,6 +208,34 @@ xterm.js : le terminal de l'interface (@xterm/xterm et @xterm/addon-fit)
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
     THE SOFTWARE.
 
+Téléchargés à la demande, jamais embarqués (onglet « Voix » des Réglages)
+-------------------------------------------------------------------------
+
+Les trois composants suivants ne sont ni dans l'exe ni dans le zip : l'appli les télécharge sur ton clic, dans le dossier
+commun %USERPROFILE%\.Aria, pour la dictée.
+
+Parakeet TDT 0.6B v3 : le modèle de reconnaissance de la voix
+  Auteur       : NVIDIA, https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3
+  Version      : export int8 du projet sherpa-onnx, dépôt csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8 sur Hugging Face,
+                 révision 47ae16ffe8296c615b38407145d645adf5f9e8c0 (quatre fichiers, 640 Mo)
+  Licence      : Creative Commons Attribution 4.0 International (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/legalcode
+  Notice       : « parakeet-tdt-0.6b-v3 », © NVIDIA, sous licence CC BY 4.0. Fourni tel quel, sans garantie d'aucune sorte.
+  Modification : le projet sherpa-onnx a exporté les poids de NVIDIA au format ONNX et les a quantifiés en entiers de 8 bits
+                 (int8). Atrium ne les modifie pas. NVIDIA n'a ni relu ni approuvé Aria Atrium.
+  Vérification : taille et SHA-256 de chaque fichier, fixés dans appli\src\voix\mod.rs, contrôlés au téléchargement puis,
+                 sauf pour le gros encodeur (taille seulement), à chaque chargement
+
+sherpa-onnx 2.0.4 : le moteur de reconnaissance (sherpa-onnx-c-api.dll)
+  Source       : https://github.com/k2-fsa/sherpa-onnx, release v2.0.4
+  Licence      : Apache-2.0 (texte dans « Textes des licences », plus bas)
+  Vérification : SHA-256 de l'archive (sherpa-onnx-v2.0.4-win-x64-shared-MT-Release-no-tts-lib.tar.bz2) et de chacune des trois
+                 DLL gardées, fixés dans appli\src\voix\mod.rs, contrôlés au téléchargement puis à chaque chargement
+
+ONNX Runtime 1.28.2 : le calcul du modèle (onnxruntime.dll, livrée avec sherpa-onnx)
+  Source       : https://github.com/microsoft/onnxruntime
+  Licence      : MIT, © Microsoft Corporation. Les composants tiers qu'elle contient sont listés dans
+                 https://github.com/microsoft/onnxruntime/blob/main/ThirdPartyNotices.txt
+  Vérification : la même que pour sherpa-onnx (c'est la même archive)
 Crates Rust compilées dans l'exe (dont Tauri : tauri, wry, tao…)
   Version      : celles de Cargo.lock, dans la liste ci-dessous
   Source       : crates.io, une adresse par crate dans la liste

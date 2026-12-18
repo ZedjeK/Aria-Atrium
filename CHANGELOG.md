@@ -5,6 +5,10 @@ sont dans `docs/releases/`.
 
 ## Non publié
 
+### Ajouté
+
+- La dictée : un bouton « Dicter » dans la saisie écrit ce que tu dis, à relire avant d'envoyer. Elle tourne sur ton processeur, le modèle (Parakeet TDT 0.6B v3, environ 650 Mo) se télécharge sur ton clic dans « Réglages › Voix », et le son n'est ni enregistré ni envoyé.
+
 ## 1.0.0-essai.12
 
 Douzième version d'essai : les souvenirs.

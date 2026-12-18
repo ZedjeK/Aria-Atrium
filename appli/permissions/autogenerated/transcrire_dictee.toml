@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-transcrire-dictee"
+description = "Enables the transcrire_dictee command without any pre-configured scope."
+commands.allow = ["transcrire_dictee"]
+
+[[permission]]
+identifier = "deny-transcrire-dictee"
+description = "Denies the transcrire_dictee command without any pre-configured scope."
+commands.deny = ["transcrire_dictee"]
