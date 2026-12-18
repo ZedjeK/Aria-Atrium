@@ -2,10 +2,12 @@
   Le fil d'une conversation. Il suit la réponse tant qu'on est en bas ; remonter pour relire l'arrête.
 -->
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { annulerSouvenir, chat, corriger, rembobiner, regenerer } from '../lib/chat.svelte';
   import { phraseSouvenir } from '../lib/souvenirs';
   import { demandeAvant, derniereDemande, ecritDesFichiers, finDeTour, pendant } from '../lib/fil';
   import { modele } from '../lib/modele.svelte';
+  import { arreter, lecture, lecturePossible, lireReponse, preparerLecture } from '../lib/lecture.svelte';
   import { mention } from '../lib/reponses';
   import { gesteEnCours, missionDe, resumeAppel } from '../lib/agent';
   import Accord from './Accord.svelte';
@@ -35,6 +37,13 @@
   $effect(() => {
     void chat.id;
     arme = '';
+    // Une autre conversation ne continue pas de lire celle d'avant.
+    arreter();
+  });
+
+  onMount(() => {
+    void preparerLecture();
+    return arreter;
   });
 
   async function revenir(index: number, defaire: boolean) {
@@ -132,6 +141,7 @@
       </details>
     {:else}
       {@const question = demandeAvant(montres, i)}
+      {@const cle = `reponse-${message.date}-${i}`}
       <article>
         {#if message.reflexion}
           <details>
@@ -190,6 +200,16 @@
         {/if}
         <div class="actions">
           {#if message.contenu}<Copier texte={message.contenu} nom="la réponse" />{/if}
+          {#if message.contenu && lecturePossible()}
+            <button
+              type="button"
+              class="action"
+              aria-label={lecture.id === cle ? 'Arrêter la lecture' : 'Lire la réponse à voix haute'}
+              onclick={() => void lireReponse(cle, message.contenu)}
+            >
+              {lecture.id === cle ? 'Arrêter' : 'Lire'}
+            </button>
+          {/if}
           {#if libre && finDeTour(montres, i) && question !== undefined}
             <button
               type="button"
@@ -201,6 +221,9 @@
             >
           {/if}
         </div>
+        {#if lecture.erreur && lecture.erreurId === cle}
+          <p class="avert" role="status">{lecture.erreur}</p>
+        {/if}
         {#if question !== undefined && arme === `autre-${question}`}
           <p class="avert" role="status">
             Les messages qui suivent seront retirés (une copie est gardée). Les fichiers écrits restent.

@@ -38,6 +38,7 @@
      "allow-installer-voix",
      "allow-retirer-voix",
      "allow-regler-voix",
+    "allow-regler-lecture",
      "allow-preparer-dictee",
      "allow-liberer-dictee",
      "allow-transcrire-dictee",

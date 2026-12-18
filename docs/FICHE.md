@@ -17,7 +17,7 @@ Ce que cette appli a de propre. À relire avant toute modification, et à tenir 
 | Installation | Dans `%USERPROFILE%\.Aria-Atrium\programme` (décision 0008) |
 | Linux isolé | Distribution WSL « Aria-Atrium » (voir « Linux isolé ») ; demande WSL déjà en place |
 | Port local | Aucun pour l'interface. llama-server sur `127.0.0.1:8701`, avec une clé tirée à chaque lancement |
-| Données de l'utilisateur | `%USERPROFILE%\.Aria-Atrium` : réglages, conversations, fiches des modèles, souvenirs et fiche « Toi » (`souvenirs.json`, `toi.json`, en clair). Secrètes : les variables des extensions MCP, chiffrées par DPAPI |
+| Données de l'utilisateur | `%USERPROFILE%\.Aria-Atrium` : réglages, conversations, fiches des modèles, souvenirs et fiche « Toi » (`souvenirs.json`, `toi.json`, en clair), choix de voix (`voix.json`). Secrètes : les variables des extensions MCP, chiffrées par DPAPI |
 | Écritures hors du dossier de données | Raccourci du Bureau (case décochée d'office) ; inscription aux notifications de Windows, à la première notification montrée (`HKCU\Software\Classes\AppUserModelId\Aria.Atrium`, retirée à la désinstallation) ; dossier commun `%USERPROFILE%\.Aria` (dont, pour la dictée, `modeles\voix\` et `moteurs\sherpa-onnx\`) ; la distribution déclarée dans WSL, sur clic. Avec l'agent : le dossier attaché à une conversation et ce que font les commandes, avec accord |
 | Données reprises d'une ancienne version | Voir « Reprise de la 0.27 » |
 | Connexions sortantes | Voir « Connexions sortantes » |
@@ -89,6 +89,21 @@ Un bouton « Dicter » dans la saisie ; l'onglet « Voix » des Réglages instal
 - **Ni son ni texte gardés** : le son n'est écrit nulle part ; le journal note seulement la durée du son et celle du calcul.
 - **Vitesse** (dans le bac, i7-12700K, 4 fils, voix de synthèse) : 0,35 s pour 8 s de parole et 0,9 s pour 23 s, modèle chargé, sans surcoût au premier appel. Le chargement prend de 2,5 à 5 s : il se fait pendant que la personne parle.
 - **Pas dedans** : mains libres, mot de réveil. Le modèle transcrit dans la langue parlée, sans la nommer.
+## Lecture à voix haute
+
+Un bouton « Lire » sur chaque réponse du modèle, à côté de « Copier », la dit à voix haute avec la voix française de Windows ; un second clic l'arrête. L'onglet « Voix » des Réglages règle le bouton, la voix et la vitesse, et fait écouter un exemple.
+
+| Pièce | Rôle |
+| --- | --- |
+| Interface (`lecture.ts`, `lecture.svelte.ts`) | Transforme le Markdown de la réponse en texte à dire (un bloc de code est annoncé, pas lu ; liens, images, émojis et tableaux retirés ou annoncés), le coupe en phrases de 220 caractères au plus, et les envoie une à une à la synthèse vocale de WebView2 (`speechSynthesis`) : la lecture démarre sur la première. Ne retient que les voix françaises installées sur le poste (`localService`) : une voix en ligne enverrait le texte ailleurs. Arrête la lecture à l'arrêt, au changement de conversation et à la fermeture de la page. |
+| Appli (`voix::commandes`) | Garde dans `voix.json` le bouton (montré d'office), la vitesse (de 0,5 à 2, 1 d'office) et le nom de la voix (au plus 120 caractères, sans caractère de commande). Une seule commande, `regler_lecture`, qui ramène chaque valeur dans ses bornes. Ne lit ni n'écrit rien d'autre. |
+
+- **Rien à installer** : la voix est celle de Windows. Aucun téléchargement, aucun droit particulier, aucun processus de plus, aucun port, aucun changement de CSP.
+- **Le texte ne sort pas du PC et n'est pas gardé** : ni fichier de son, ni ligne de journal.
+- **Sans voix française** : le bouton « Lire » n'est pas montré, et la page « Voix » dit où en ajouter une (« Heure et langue », « Voix »).
+- **Vitesse** (dans le bac, Windows Sandbox sans réseau, voix Hortense et Julie) : le premier son arrive de 47 à 127 ms après le clic ; la réponse d'essai dure 22 s à la vitesse 1 et 38 s à 0,5.
+- **Pas dedans** : la voix premium (essai.15), le clonage, la lecture automatique des réponses, la pause.
+
 ## Mise à jour des moteurs
 
 À chaque lancement, Atrium vérifie la dernière version stable des deux moteurs. La première installation attend un

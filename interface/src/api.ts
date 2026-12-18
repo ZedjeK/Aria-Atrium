@@ -745,6 +745,12 @@ export interface EtatVoix {
   dechargerApresMinutes: number;
   chargee: boolean;
   modele: string;
+  /** Montrer le bouton « Lire » sur les réponses du modèle. */
+  lectureActive: boolean;
+  /** La vitesse de lecture : 1 est la vitesse normale, de 0,5 à 2. */
+  vitesseLecture: number;
+  /** Le nom de la voix de Windows choisie ; vide : la première voix française du poste. */
+  voixLecture: string;
 }
 
 export const etatVoix = (): Promise<EtatVoix> => invoke<EtatVoix>('etat_voix');
@@ -756,6 +762,10 @@ export const retirerVoix = (): Promise<EtatVoix> => invoke<EtatVoix>('retirer_vo
 
 export const reglerVoix = (actif: boolean, dechargerApresMinutes: number): Promise<EtatVoix> =>
   invoke<EtatVoix>('regler_voix', { actif, dechargerApresMinutes });
+
+/** Règle la lecture à voix haute : le bouton, la vitesse et la voix de Windows. Rien n'est téléchargé. */
+export const reglerLecture = (active: boolean, vitesse: number, voix: string): Promise<EtatVoix> =>
+  invoke<EtatVoix>('regler_lecture', { active, vitesse, voix });
 
 /** Charge le modèle maintenant (3 à 5 s) ; rend le temps pris en millisecondes, 0 s'il l'était déjà. */
 export const preparerDictee = (): Promise<number> => invoke<number>('preparer_dictee');
