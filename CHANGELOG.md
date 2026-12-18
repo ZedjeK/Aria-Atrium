@@ -5,6 +5,10 @@ sont dans `docs/releases/`.
 
 ## Non publié
 
+### Sécurité
+
+- Le socle commun des applis Aria passe de la v2.13.0 à la v2.16.4. La 2.16.4 apporte quatre durcissements issus d'une revue de sécurité du socle. Dans les versions intermédiaires, le diagnostic exporté ne laisse plus sortir le nom du compte Windows, une désinstallation ne peut plus effacer des données dont on avait renoncé à la suppression, et la reprise des données d'une ancienne version ne se joue plus deux fois.
+
 ## 1.0.0-essai.13
 
 Treizième version d'essai : la dictée.
