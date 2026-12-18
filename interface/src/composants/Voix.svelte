@@ -1,10 +1,20 @@
 <!--
-  L'onglet « Voix » : la dictée. Ce qu'elle est, ce qu'elle installe, et deux réglages. Le modèle se télécharge sur clic.
+  L'onglet « Voix » : la lecture des réponses à voix haute (la voix de Windows, rien à télécharger) et la dictée (ce
+  qu'elle est, ce qu'elle installe, et deux réglages ; son modèle se télécharge sur clic).
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import { ASavoir, Bouton, Dialogue, Panneau, TacheEnCours, octetsLisibles, taches } from 'aria-interface';
   import { decharger, installer, lire, regler, retirer, voix } from '../lib/voix.svelte';
+  import {
+    EXEMPLE,
+    arreter,
+    lecture,
+    lireExemple,
+    preparerLecture,
+    regler as reglerLecture,
+  } from '../lib/lecture.svelte';
+  import { bornerVitesse } from '../lib/lecture';
 
   interface Props {
     signaler: (texte: string, erreur?: boolean) => void;
@@ -21,7 +31,26 @@
     if (etat) minutes = etat.dechargerApresMinutes;
   });
 
-  onMount(() => void lire());
+  onMount(() => {
+    void lire();
+    void preparerLecture();
+    return arreter;
+  });
+
+  /** Le réglage de la lecture change un champ à la fois : les deux autres gardent leur valeur. */
+  function changerLecture(champ: { active?: boolean; vitesse?: number; nomVoix?: string }) {
+    if (!etat) return;
+    void reglerLecture(
+      champ.active ?? etat.lectureActive,
+      champ.vitesse ?? etat.vitesseLecture,
+      champ.nomVoix ?? etat.voixLecture,
+    );
+  }
+
+  function changerVitesse(valeur: string) {
+    const n = Number.parseFloat(valeur.replace(',', '.'));
+    if (Number.isFinite(n)) changerLecture({ vitesse: bornerVitesse(n) });
+  }
 
   function changerMinutes(valeur: string) {
     const n = Number.parseInt(valeur, 10);
@@ -32,10 +61,66 @@
 </script>
 
 <ASavoir>
-  La dictée écrit ce que tu dis dans la saisie : tu la relis avant d'envoyer. Elle tourne sur ton processeur, sans
-  carte graphique et sans Internet. Le son passe du micro au modèle dans la mémoire, puis disparaît : il n'est ni
-  enregistré, ni envoyé, ni écrit au journal. Le micro ne s'ouvre que pendant que tu dictes.
+  La lecture dit une réponse à voix haute avec la voix française de Windows, installée sur ton PC : le texte ne part
+  nulle part et rien n'est téléchargé. La dictée écrit ce que tu dis dans la saisie : tu la relis avant d'envoyer. Elle
+  tourne sur ton processeur, sans carte graphique et sans Internet. Le son passe du micro au modèle dans la mémoire,
+  puis disparaît : il n'est ni enregistré, ni envoyé, ni écrit au journal. Le micro ne s'ouvre que pendant que tu
+  dictes.
 </ASavoir>
+
+<Panneau titre="Lecture à voix haute">
+  {#if lecture.voixLues && lecture.voix.length === 0}
+    <p class="discret">
+      Aucune voix française n'est installée sur ce PC. Ajoute-en une dans les paramètres de Windows (« Heure et
+      langue », « Voix »).
+    </p>
+  {:else if etat}
+    <label class="ligne">
+      <input
+        type="checkbox"
+        checked={etat.lectureActive}
+        onchange={(e) => changerLecture({ active: e.currentTarget.checked })}
+      />
+      Montrer le bouton « Lire » sur les réponses
+    </label>
+    <label class="ligne">
+      Voix
+      <select value={etat.voixLecture} onchange={(e) => changerLecture({ nomVoix: e.currentTarget.value })}>
+        <option value="">Automatique (la première voix française)</option>
+        {#each lecture.voix as nom (nom)}
+          <option value={nom}>{nom}</option>
+        {/each}
+      </select>
+    </label>
+    <label class="ligne">
+      Vitesse
+      <input
+        class="nombre"
+        type="number"
+        min="0.5"
+        max="2"
+        step="0.25"
+        value={etat.vitesseLecture}
+        aria-label="Vitesse de lecture, de 0,5 à 2 (1 est la vitesse normale)"
+        onchange={(e) => changerVitesse(e.currentTarget.value)}
+      />
+      (1 est la vitesse normale)
+    </label>
+    <div class="actions">
+      <Bouton genre="discret" onclick={() => void lireExemple()}>
+        {lecture.id === EXEMPLE ? 'Arrêter' : 'Écouter un exemple'}
+      </Bouton>
+    </div>
+    {#if lecture.demarrageMs !== null}
+      <p class="discret" role="status">Premier son {lecture.demarrageMs} ms après le clic.</p>
+    {/if}
+    {#if lecture.erreur && lecture.erreurId === EXEMPLE}
+      <p class="message erreur" role="alert">{lecture.erreur}</p>
+    {/if}
+  {:else}
+    <p class="discret">Lecture de l'état…</p>
+  {/if}
+</Panneau>
 
 <Panneau titre="Dictée" accentue={!installee}>
   {#if etat}

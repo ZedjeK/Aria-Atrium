@@ -24,14 +24,20 @@ use super::{FILS_PAR_DEFAUT, MODELE_NOM, TAUX};
 /// Une dictée dure au plus cinq minutes : au-delà, l'interface la coupe, et ceci le refuse.
 const ECHANTILLONS_DICTEE_MAX: usize = 5 * 60 * TAUX as usize;
 
-/// Les choix de l'utilisateur sur la dictée, dans `voix.json`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+/// Les choix de l'utilisateur sur la voix, dans `voix.json` : la dictée et la lecture des réponses.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Reglages {
     /// Montrer le bouton de dictée dans la saisie (une fois la dictée installée).
     pub actif: bool,
     /// Décharger le modèle (0,7 Go de mémoire) après ce temps sans dicter.
     pub decharger_apres_minutes: u32,
+    /// Montrer le bouton « Lire » sur les réponses du modèle.
+    pub lecture_active: bool,
+    /// La vitesse de lecture : 1 est la vitesse normale de la voix, de 0,5 à 2.
+    pub vitesse_lecture: f32,
+    /// Le nom de la voix de Windows choisie ; vide : la première voix française du poste.
+    pub voix_lecture: String,
 }
 
 impl Default for Reglages {
@@ -39,13 +45,36 @@ impl Default for Reglages {
         Self {
             actif: true,
             decharger_apres_minutes: 5,
+            lecture_active: true,
+            vitesse_lecture: 1.0,
+            voix_lecture: String::new(),
         }
+    }
+}
+
+/// Le plus long nom de voix gardé : celui d'une voix de Windows tient en une centaine de caractères.
+const VOIX_NOM_MAX: usize = 120;
+
+/// Un nom de voix venu de l'interface : sans blanc autour, sans caractère de commande, pas plus long que
+/// [`VOIX_NOM_MAX`] ; sinon il est ignoré, et la voix redevient celle d'office.
+fn nom_de_voix(nom: &str) -> String {
+    let nom = nom.trim();
+    if nom.chars().count() > VOIX_NOM_MAX || nom.chars().any(char::is_control) {
+        String::new()
+    } else {
+        nom.to_owned()
     }
 }
 
 impl Reglages {
     fn borne(mut self) -> Self {
         self.decharger_apres_minutes = self.decharger_apres_minutes.clamp(1, 60);
+        self.vitesse_lecture = if self.vitesse_lecture.is_finite() {
+            self.vitesse_lecture.clamp(0.5, 2.0)
+        } else {
+            1.0
+        };
+        self.voix_lecture = nom_de_voix(&self.voix_lecture);
         self
     }
 
@@ -151,6 +180,11 @@ pub struct EtatVoix {
     /// Le modèle est chargé en mémoire en ce moment.
     pub chargee: bool,
     pub modele: &'static str,
+    /// Montrer le bouton « Lire » sur les réponses.
+    pub lecture_active: bool,
+    pub vitesse_lecture: f32,
+    /// Le nom de la voix de Windows choisie ; vide : celle d'office.
+    pub voix_lecture: String,
 }
 
 fn etat_voix_de(dossier: &Dossier) -> Result<EtatVoix, String> {
@@ -168,6 +202,9 @@ fn etat_voix_de(dossier: &Dossier) -> Result<EtatVoix, String> {
         decharger_apres_minutes: reglages.decharger_apres_minutes,
         chargee,
         modele: MODELE_NOM,
+        lecture_active: reglages.lecture_active,
+        vitesse_lecture: reglages.vitesse_lecture,
+        voix_lecture: reglages.voix_lecture,
     })
 }
 
@@ -232,6 +269,7 @@ pub fn regler_voix(
         Reglages {
             actif,
             decharger_apres_minutes,
+            ..lire_reglages(&etat.dossier)
         },
     )?;
     *delai_d_inactivite()
@@ -243,6 +281,27 @@ pub fn regler_voix(
             .unwrap_or_else(PoisonError::into_inner)
             .travailleur = None;
     }
+    etat_voix_de(&etat.dossier)
+}
+
+/// Règle la lecture à voix haute : le bouton « Lire », la vitesse et la voix de Windows. Rien n'est téléchargé ni lancé :
+/// la voix est celle du poste, et c'est la page qui la fait parler. Les valeurs hors bornes sont ramenées dans les bornes.
+#[tauri::command(async)]
+pub fn regler_lecture(
+    etat: State<'_, Etat>,
+    active: bool,
+    vitesse: f32,
+    voix: String,
+) -> Result<EtatVoix, String> {
+    ecrire_reglages(
+        &etat.dossier,
+        Reglages {
+            lecture_active: active,
+            vitesse_lecture: vitesse,
+            voix_lecture: voix,
+            ..lire_reglages(&etat.dossier)
+        },
+    )?;
     etat_voix_de(&etat.dossier)
 }
 
@@ -364,6 +423,7 @@ mod tests {
             Reglages {
                 actif: false,
                 decharger_apres_minutes: 9999,
+                ..Reglages::default()
             },
         )
         .unwrap();
@@ -371,10 +431,134 @@ mod tests {
         assert_eq!(lire_reglages(&dossier), garde);
         assert_eq!(garde.delai(), Duration::from_secs(3600));
         let zero = Reglages {
-            actif: true,
             decharger_apres_minutes: 0,
+            ..Reglages::default()
         };
         assert_eq!(zero.borne().decharger_apres_minutes, 1);
+    }
+
+    #[test]
+    fn la_lecture_est_montree_d_office_a_vitesse_normale_avec_la_voix_d_office() {
+        let defaut = Reglages::default();
+        assert!(defaut.lecture_active);
+        assert_eq!(defaut.vitesse_lecture, 1.0);
+        assert_eq!(defaut.voix_lecture, "");
+    }
+
+    #[test]
+    fn la_vitesse_de_lecture_reste_entre_une_demi_fois_et_deux_fois() {
+        let vitesse = |v: f32| {
+            Reglages {
+                vitesse_lecture: v,
+                ..Reglages::default()
+            }
+            .borne()
+            .vitesse_lecture
+        };
+        assert_eq!(vitesse(1.25), 1.25);
+        assert_eq!(vitesse(0.0), 0.5);
+        assert_eq!(vitesse(-3.0), 0.5);
+        assert_eq!(vitesse(50.0), 2.0);
+        assert_eq!(vitesse(f32::NAN), 1.0);
+        assert_eq!(vitesse(f32::INFINITY), 1.0);
+    }
+
+    #[test]
+    fn un_nom_de_voix_trop_long_ou_avec_un_caractere_de_commande_est_ignore() {
+        assert_eq!(
+            nom_de_voix("  Microsoft Hortense - French (France) "),
+            "Microsoft Hortense - French (France)"
+        );
+        assert_eq!(
+            nom_de_voix(&"x".repeat(VOIX_NOM_MAX)).chars().count(),
+            VOIX_NOM_MAX
+        );
+        assert_eq!(nom_de_voix(&"x".repeat(VOIX_NOM_MAX + 1)), "");
+        assert_eq!(nom_de_voix("Voix\u{0}piégée"), "");
+        assert_eq!(nom_de_voix("Voix\nsur deux lignes"), "");
+        assert_eq!(nom_de_voix("Voix\u{1b}[31m"), "");
+        // Les accents et les caractères non latins d'un nom de voix sont permis.
+        assert_eq!(
+            nom_de_voix("Microsoft Hélène – 日本語"),
+            "Microsoft Hélène – 日本語"
+        );
+    }
+
+    #[test]
+    fn regler_la_lecture_garde_les_reglages_de_la_dictee_et_inversement() {
+        let temp = tempfile::tempdir().unwrap();
+        let dossier = Dossier::a(temp.path());
+        ecrire_reglages(
+            &dossier,
+            Reglages {
+                actif: false,
+                decharger_apres_minutes: 12,
+                ..Reglages::default()
+            },
+        )
+        .unwrap();
+        // Ce que fait `regler_lecture`.
+        let apres = ecrire_reglages(
+            &dossier,
+            Reglages {
+                lecture_active: false,
+                vitesse_lecture: 1.5,
+                voix_lecture: "Microsoft Paul".to_owned(),
+                ..lire_reglages(&dossier)
+            },
+        )
+        .unwrap();
+        assert!(!apres.actif);
+        assert_eq!(apres.decharger_apres_minutes, 12);
+        assert!(!apres.lecture_active);
+        assert_eq!(
+            (apres.vitesse_lecture, apres.voix_lecture.as_str()),
+            (1.5, "Microsoft Paul")
+        );
+        // Ce que fait `regler_voix` : la lecture reste.
+        let encore = ecrire_reglages(
+            &dossier,
+            Reglages {
+                actif: true,
+                decharger_apres_minutes: 3,
+                ..lire_reglages(&dossier)
+            },
+        )
+        .unwrap();
+        assert!(encore.actif && !encore.lecture_active);
+        assert_eq!(
+            (encore.vitesse_lecture, encore.voix_lecture.as_str()),
+            (1.5, "Microsoft Paul")
+        );
+    }
+
+    #[test]
+    fn un_voix_json_de_l_essai_13_sans_la_lecture_se_lit_avec_les_valeurs_d_office() {
+        let temp = tempfile::tempdir().unwrap();
+        let dossier = Dossier::a(temp.path());
+        std::fs::write(
+            chemin_reglages(&dossier),
+            r#"{ "actif": false, "dechargerApresMinutes": 7 }"#,
+        )
+        .unwrap();
+        let lu = lire_reglages(&dossier);
+        assert!(!lu.actif);
+        assert_eq!(lu.decharger_apres_minutes, 7);
+        assert!(lu.lecture_active);
+        assert_eq!((lu.vitesse_lecture, lu.voix_lecture.as_str()), (1.0, ""));
+    }
+
+    #[test]
+    fn un_champ_du_mauvais_type_redonne_les_valeurs_d_office() {
+        let temp = tempfile::tempdir().unwrap();
+        let dossier = Dossier::a(temp.path());
+        // Un champ du mauvais type fait lire tout le fichier par défaut, comme un fichier abîmé.
+        std::fs::write(
+            chemin_reglages(&dossier),
+            r#"{ "actif": false, "vitesseLecture": "vite" }"#,
+        )
+        .unwrap();
+        assert_eq!(lire_reglages(&dossier), Reglages::default());
     }
 
     #[test]

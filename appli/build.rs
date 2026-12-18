@@ -41,6 +41,7 @@ const COMMANDES_APPLI: &[&str] = &[
     "installer_voix",
     "retirer_voix",
     "regler_voix",
+    "regler_lecture",
     "preparer_dictee",
     "liberer_dictee",
     "transcrire_dictee",

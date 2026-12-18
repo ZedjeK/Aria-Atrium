@@ -45,6 +45,7 @@ Il se souvient d'une conversation à l'autre de ce que tu lui dis de durable : c
 la page « Réglages › Souvenirs » permet de tout corriger ou couper, avec une fiche « Toi » que tu remplis, et une
 conversation « Privée » ne lit ni n'écrit rien. La fiche et les souvenirs de la 0.27 sont repris.
 Un bouton « Dicter » écrit dans la saisie ce que tu dis, pour que tu le relises avant d'envoyer : il tourne sur ton processeur, le modèle (environ 650 Mo) se télécharge sur ton clic dans « Réglages › Voix », et le son n'est ni enregistré ni envoyé.
+À partir de la version qui suivra la 1.0.0-essai.13, un bouton « Lire » sur chaque réponse la dit à voix haute avec la voix française de Windows, installée sur ton PC : rien à télécharger, et le texte ne part nulle part.
 Avec « Livrer sur GitHub », l'agent livreur mène un changement jusqu'à la fusion sur le dépôt du
 dossier (il faut `git` et `gh` connecté).
 
@@ -123,6 +124,7 @@ Tout est dans `%USERPROFILE%\.Aria-Atrium` :
 - `reglages.json` : tes réglages ;
 - `journal.json` : les 500 dernières opérations ;
 - `souvenirs.json` et `toi.json` : ce que le modèle retient de toi et ta fiche, en clair ;
+- `voix.json` : tes choix pour la voix (dictée, lecture des réponses) ;
 - `sauvegardes\` : une copie datée avant chaque modification, et la version précédente de l'appli ; une copie
   se restaure depuis la page « Journal », après une copie de l'état actuel ;
 - `secrets\` : ce que l'appli garde de secret, chiffré pour ton compte Windows (supprime la ligne si elle n'en garde pas) ;
@@ -227,6 +229,8 @@ se retrouver dans ce qu'il écrit, cherche ou envoie à un outil : relis ce qui 
 doit rien savoir. La reprise de la 0.27 garde dans `sauvegardes\` une copie de ses fichiers tels quels, y compris les souvenirs non
 repris. Un souvenir supprimé reste dans les anciennes conversations où il a été dit, et dans les copies de
 sauvegarde.
+
+Lecture à voix haute : c'est la voix française de Windows qui parle, donc sa qualité est la sienne ; sans voix française installée, le bouton « Lire » n'apparaît pas (« Réglages › Voix » dit où en ajouter une). Un bloc de code est annoncé, pas lu ; les tableaux, les liens, les images et les émojis ne sont pas lus non plus.
 
 Dictée : le modèle se trompe parfois, surtout sur les noms propres, les chiffres et les mots techniques : relis ce qui arrive dans la saisie. Il occupe de 0,7 à 1,3 Go de mémoire pendant que tu dictes, puis jusqu'au délai réglé (5 minutes d'office), et il est rangé avec le moteur dans le dossier commun %USERPROFILE%\.Aria. Le micro s'ouvre par WebView2, avec l'autorisation de Windows (« Confidentialité et sécurité », « Microphone »). Les poids du modèle sont de NVIDIA, sous licence CC BY 4.0 ; le moteur (sherpa-onnx, ONNX Runtime) n'est pas signé, et les empreintes vérifiées au téléchargement ne protègent pas d'un programme lancé sous ton compte.
 

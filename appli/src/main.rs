@@ -123,6 +123,7 @@ fn main() {
             voix::commandes::installer_voix,
             voix::commandes::retirer_voix,
             voix::commandes::regler_voix,
+            voix::commandes::regler_lecture,
             voix::commandes::preparer_dictee,
             voix::commandes::liberer_dictee,
             voix::commandes::transcrire_dictee,
