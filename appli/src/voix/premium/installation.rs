@@ -130,9 +130,18 @@ fn nvidia_smi() -> Option<PathBuf> {
     None
 }
 
-/// La carte NVIDIA du poste, d'après `nvidia-smi` ; rien si le pilote n'est pas là.
-pub fn carte_nvidia() -> Option<Carte> {
-    let exe = nvidia_smi()?;
+/// Les variables que `nvidia-smi` reçoit. Sans `ProgramFiles` ou `ProgramW6432`, il échoue (« Failed to initialize
+/// NVML ») : il y cherche le pilote. Rien d'autre ne passe.
+const VARIABLES_NVIDIA_SMI: [&str; 5] = [
+    "SystemRoot",
+    "windir",
+    "SystemDrive",
+    "ProgramFiles",
+    "ProgramW6432",
+];
+
+/// La commande qui interroge la carte, avec son environnement réduit à [`VARIABLES_NVIDIA_SMI`].
+fn commande_nvidia_smi(exe: PathBuf) -> std::process::Command {
     let mut commande = std::process::Command::new(exe);
     commande
         .args([
@@ -142,6 +151,18 @@ pub fn carte_nvidia() -> Option<Carte> {
         .env_clear()
         .stdin(std::process::Stdio::null())
         .stderr(std::process::Stdio::null());
+    for nom in VARIABLES_NVIDIA_SMI {
+        if let Some(valeur) = std::env::var_os(nom) {
+            commande.env(nom, valeur);
+        }
+    }
+    commande
+}
+
+/// La carte NVIDIA du poste, d'après `nvidia-smi` ; rien si le pilote n'est pas là.
+pub fn carte_nvidia() -> Option<Carte> {
+    let exe = nvidia_smi()?;
+    let mut commande = commande_nvidia_smi(exe);
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -781,6 +802,37 @@ mod tests {
         assert!(lire_carte("n'importe quoi").is_none());
         assert!(lire_carte("Carte, beaucoup, 551.61").is_none());
         assert!(lire_carte("Carte\u{0}piégée, 8000, 551.61").is_none());
+    }
+
+    #[test]
+    fn nvidia_smi_recoit_ce_qu_il_lui_faut_et_rien_d_autre() {
+        let c = commande_nvidia_smi(PathBuf::from("nvidia-smi.exe"));
+        let noms: Vec<String> = c
+            .get_envs()
+            .filter(|(_, v)| v.is_some())
+            .map(|(k, _)| k.to_string_lossy().into_owned())
+            .collect();
+        assert!(
+            noms.iter().all(|n| VARIABLES_NVIDIA_SMI.contains(&n.as_str())),
+            "{noms:?}"
+        );
+        // Sans `ProgramFiles` ni `ProgramW6432`, nvidia-smi ne trouve pas le pilote : au moins l'un des deux passe.
+        if std::env::var_os("ProgramFiles").is_some() || std::env::var_os("ProgramW6432").is_some() {
+            assert!(
+                noms.iter().any(|n| n == "ProgramFiles" || n == "ProgramW6432"),
+                "{noms:?}"
+            );
+        }
+    }
+
+    /// Le défaut vu à l'essai : `nvidia-smi` présent, mais lancé sans `ProgramFiles`, il échouait et la carte restait
+    /// « introuvable ». Sur un poste qui l'a, la carte doit être lue.
+    #[cfg(windows)]
+    #[test]
+    fn une_carte_est_lue_quand_nvidia_smi_est_la() {
+        if nvidia_smi().is_some() {
+            assert!(carte_nvidia().is_some());
+        }
     }
 
     #[test]
