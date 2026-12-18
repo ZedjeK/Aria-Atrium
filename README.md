@@ -44,7 +44,7 @@ Avec la case « Plan d'abord », il lit et propose un plan sans rien toucher, et
 Il se souvient d'une conversation à l'autre de ce que tu lui dis de durable : chaque souvenir s'affiche avec « Annuler »,
 la page « Réglages › Souvenirs » permet de tout corriger ou couper, avec une fiche « Toi » que tu remplis, et une
 conversation « Privée » ne lit ni n'écrit rien. La fiche et les souvenirs de la 0.27 sont repris.
-À partir de la version qui suivra la 1.0.0-essai.12, un bouton « Dicter » écrit dans la saisie ce que tu dis, pour que tu le relises avant d'envoyer : il tourne sur ton processeur, le modèle (environ 650 Mo) se télécharge sur ton clic dans « Réglages › Voix », et le son n'est ni enregistré ni envoyé.
+Un bouton « Dicter » écrit dans la saisie ce que tu dis, pour que tu le relises avant d'envoyer : il tourne sur ton processeur, le modèle (environ 650 Mo) se télécharge sur ton clic dans « Réglages › Voix », et le son n'est ni enregistré ni envoyé.
 Avec « Livrer sur GitHub », l'agent livreur mène un changement jusqu'à la fusion sur le dépôt du
 dossier (il faut `git` et `gh` connecté).
 
