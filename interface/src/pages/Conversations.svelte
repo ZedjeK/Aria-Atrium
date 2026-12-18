@@ -16,8 +16,17 @@
   import { classer, conversations, nouvelle, relireListe } from '../lib/conversations.svelte';
   import { peutExporter } from '../lib/exporter';
   import { POIGNEE, VOLET, ajuster, borner, retenir } from '../lib/largeurs';
+  import { duree, inserer } from '../lib/dictee';
   import { charger, lireListe, modele, relire } from '../lib/modele.svelte';
   import { vue } from '../lib/vue.svelte';
+  import {
+    annuler as annulerDictee,
+    commencer as commencerDictee,
+    dictee,
+    lire as lireVoix,
+    terminer as terminerDictee,
+    voix,
+  } from '../lib/voix.svelte';
 
   interface Props {
     identite: Identite | null;
@@ -137,6 +146,33 @@
     void demander();
   }
 
+  /** Le bouton « Dicter » se montre quand la dictée est installée et que son réglage n'est pas coupé. */
+  const dictable = $derived(voix.etat?.installation.installee === true && voix.etat.actif);
+
+  /** Un clic commence à écouter, le suivant termine : le texte arrive dans la saisie, à relire avant d'envoyer. */
+  async function dicter() {
+    if (dictee.phase === 'ecoute') {
+      await finirDictee();
+      return;
+    }
+    try {
+      await commencerDictee(() => void finirDictee());
+    } catch (e) {
+      signaler(messageErreur(e), true);
+    }
+  }
+
+  async function finirDictee() {
+    try {
+      const texte = await terminerDictee();
+      if (texte.trim() === '') signaler("Je n'ai rien entendu.");
+      else chat.saisie = inserer(chat.saisie, texte);
+    } catch (e) {
+      signaler(messageErreur(e), true);
+    }
+    zone?.focus();
+  }
+
   function basculer() {
     if (etroit) vue.voletEtroit = !vue.voletEtroit;
     else vue.voletLarge = !vue.voletLarge;
@@ -146,8 +182,13 @@
     const depot = ecouterFichiers('fichiers-deposes', joindre);
     chargerCompetences().catch((e: unknown) => signaler(messageErreur(e), true));
     void relire();
+    void lireVoix();
     if (modele.liste.length === 0) void lireListe();
-    return () => void depot.then((arreter) => arreter());
+    return () => {
+      // Quitter la page pendant une dictée referme le micro : il ne reste jamais ouvert derrière.
+      annulerDictee();
+      void depot.then((arreter) => arreter());
+    };
   });
 
   /** Un réglage de la conversation affichée : l'erreur, s'il y en a une, va à la ligne d'état. */
@@ -213,6 +254,34 @@
           <button type="button" class="action" disabled={chat.enCours !== null} onclick={() => void choisirJoints()}>
             + Joindre
           </button>
+          {#if dictable}
+            <button
+              type="button"
+              class="action micro"
+              class:ecoute={dictee.phase === 'ecoute'}
+              aria-pressed={dictee.phase === 'ecoute'}
+              disabled={dictee.phase === 'demarrage' || dictee.phase === 'transcription'}
+              onclick={() => void dicter()}
+            >
+              {#if dictee.phase === 'ecoute'}
+                Terminer ({duree(dictee.ecoute)})
+              {:else if dictee.phase === 'demarrage'}
+                Ouverture du micro…
+              {:else if dictee.phase === 'transcription'}
+                Transcription…
+              {:else}
+                Dicter
+              {/if}
+            </button>
+            {#if dictee.phase === 'ecoute' || dictee.phase === 'demarrage'}
+              <button type="button" class="action" onclick={annulerDictee}>Annuler</button>
+            {/if}
+            {#if dictee.phase === 'ecoute'}
+              <span class="ecoute-etat" role="status">
+                Je t'écoute{dictee.chargement ? ' (le modèle se charge)' : ''}…
+              </span>
+            {/if}
+          {/if}
           {#each chat.joints as chemin (chemin)}
             <span class="joint" title={chemin}>
               {nomDossier(chemin)}
@@ -558,5 +627,15 @@
     z-index: 5;
     width: min(330px, 100%);
     box-shadow: -12px 0 24px color-mix(in srgb, var(--fond) 70%, transparent);
+  }
+
+  /* La dictée en cours : le bouton passe au rouge du thème, sans jamais compter sur la couleur seule (son texte change). */
+  .micro.ecoute {
+    border-color: var(--rouge);
+    color: var(--rouge);
+  }
+
+  .ecoute-etat {
+    color: var(--texte-2);
   }
 </style>

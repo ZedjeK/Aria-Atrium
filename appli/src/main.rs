@@ -36,6 +36,7 @@ mod reponses;
 mod reprise;
 mod souvenirs;
 mod terminal;
+mod voix;
 
 use std::path::PathBuf;
 
@@ -79,6 +80,11 @@ fn reprendre_les_souvenirs() {
 }
 
 fn main() {
+    // Aria-Atrium.exe --voix : le processus de dictée, sans fenêtre ni instance unique (voir oix).
+    #[cfg(windows)]
+    if std::env::args().nth(1).as_deref() == Some(voix::ARGUMENT_TRAVAILLEUR) {
+        std::process::exit(voix::travailleur::lancer());
+    }
     let mut appli = Appli::new(
         tauri::generate_context!(),
         tauri::generate_handler![
@@ -113,6 +119,13 @@ fn main() {
             commandes::enregistrer_souvenir,
             commandes::supprimer_souvenir,
             commandes::annuler_souvenir,
+            voix::commandes::etat_voix,
+            voix::commandes::installer_voix,
+            voix::commandes::retirer_voix,
+            voix::commandes::regler_voix,
+            voix::commandes::preparer_dictee,
+            voix::commandes::liberer_dictee,
+            voix::commandes::transcrire_dictee,
             commandes::arreter_reponse,
             commandes::lire_instructions,
             commandes::etat_navigateur,

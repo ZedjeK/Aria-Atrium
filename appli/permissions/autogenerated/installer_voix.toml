@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-installer-voix"
+description = "Enables the installer_voix command without any pre-configured scope."
+commands.allow = ["installer_voix"]
+
+[[permission]]
+identifier = "deny-installer-voix"
+description = "Denies the installer_voix command without any pre-configured scope."
+commands.deny = ["installer_voix"]
