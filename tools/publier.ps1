@@ -19,8 +19,12 @@ GitHub, version du dépôt égale à -Version, notes de version complètes, tag 
 les vérifier, c'est à toi. Le tag est posé sur ce commit, écrit en entier ; il n'est jamais déplacé ni supprimé.
 
 Avant la publication : brouillon trouvé, chaque fichier joint accompagné de son .sha256, empreinte recalculée sur le
-fichier téléchargé, attestation de provenance vérifiée (gh attestation verify). Dans un zip d'appli : un seul dossier,
+fichier téléchargé, attestation de provenance vérifiée (gh attestation verify). Dans une appli, les fichiers joints sont
+son zip et ceux que déclare tools\release-en-plus.txt, ni plus ni moins. Dans le zip de l'appli : un seul dossier,
 fichiers.txt qui dit exactement ce qu'il contient, et un exe dont Windows accepte le manifeste (rien n'est exécuté).
+Une appli qui livre exprès un fichier hors de cette liste, ou dans un sous-dossier, le déclare dans
+tools\zip-en-plus.txt (un chemin par ligne, écrit depuis le dossier du zip, « # » pour un commentaire) : le contrôle
+l'accepte, sans l'extraire, et reste strict pour tout le reste.
 Avec -Secrets, l'exe du zip est aussi lancé dans un profil jetable (tools\essai-profil.ps1) et doit rester ouvert.
 « -Publier -WhatIf » joue tous ces contrôles sans rien publier. Une version d'essai
 (1.4.0-essai.2, décision 0014) part toujours en préversion ; -Prerelease y envoie aussi une version normale, pour
@@ -220,17 +224,38 @@ function Poser-Tag {
 
 # Le zip d'une appli : un seul dossier, des fichiers à sa racine, et fichiers.txt qui les liste tous (l'installation et
 # les mises à jour copient exactement cette liste). Renvoie le chemin de l'exe extrait sous -dans.
-function Verifier-Zip([string]$zip, [string]$dans) {
+# Les chemins que l'appli livre exprès hors de fichiers.txt, déclarés dans tools\zip-en-plus.txt : un par ligne, depuis
+# le dossier du zip. Rien si le fichier n'existe pas. Ces chemins ne servent qu'à comparer, jamais à écrire un fichier.
+function Lire-ZipEnPlus([string]$fichier) {
+    if (-not (Test-Path -LiteralPath $fichier -PathType Leaf)) { return }
+    $chemins = New-Object Collections.Generic.List[string]
+    foreach ($ligne in [IO.File]::ReadAllLines($fichier, [Text.Encoding]::UTF8)) {
+        $texte = $ligne.Trim().TrimStart([char]0xFEFF)
+        if (-not $texte -or $texte.StartsWith('#')) { continue }
+        $chemin = $texte.Replace('\', '/')
+        if ($chemin -match '^/|:|[*?<>|"]|(^|/)\.{1,2}(/|$)|//|/$' -or $chemin -ieq 'fichiers.txt') {
+            throw "tools\zip-en-plus.txt : « $texte » n'est pas un chemin simple, écrit depuis le dossier du zip."
+        }
+        $chemins.Add($chemin)
+    }
+    return $chemins.ToArray()
+}
+
+function Verifier-Zip([string]$zip, [string]$dans, [string[]]$enPlus = @()) {
     Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
     $nomZip = Split-Path -Leaf $zip
     $archive = [IO.Compression.ZipFile]::OpenRead($zip)
     try {
         # Compress-Archive de Windows PowerShell 5.1 écrit des barres obliques inverses.
-        $entrees = @($archive.Entries | Where-Object { $_.Name })
-        $chemins = @($entrees | ForEach-Object { $_.FullName.Replace('\', '/') })
+        $tous = @($archive.Entries | Where-Object { $_.Name })
+        $chemins = @($tous | ForEach-Object { $_.FullName.Replace('\', '/') })
         $racines = @($chemins | ForEach-Object { ($_ -split '/')[0] } | Sort-Object -Unique)
-        $aPlat = @($chemins | Where-Object { ($_ -split '/').Count -ne 2 }).Count -eq 0
+        # Ce que l'appli déclare livrer en plus : écarté des contrôles qui suivent, et jamais extrait.
+        $declares = @($tous | Where-Object { $enPlus -contains (($_.FullName.Replace('\', '/') -split '/', 2) | Select-Object -Last 1) })
+        $entrees = @($tous | Where-Object { $declares -notcontains $_ })
+        $aPlat = @($entrees | Where-Object { ($_.FullName.Replace('\', '/') -split '/').Count -ne 2 }).Count -eq 0
         Verifier ($racines.Count -eq 1 -and $aPlat -and $racines[0] -notin '.', '..') "$nomZip : un seul dossier, sans sous-dossier"
+        if ($declares.Count -gt 0) { Verifier $true "$nomZip : $($declares.Count) fichier(s) livré(s) en plus, déclaré(s) dans tools\zip-en-plus.txt" }
         # Jamais « ForEach-Object Name » : sous -WhatIf, cette forme est sautée et la liste serait vide.
         $presents = @($entrees | ForEach-Object { $_.Name })
         $liste = @($entrees | Where-Object { $_.Name -eq 'fichiers.txt' })
@@ -309,6 +334,16 @@ function Essayer-Exe([string]$exe, [bool]$lancer) {
     Verifier $true "$nom démarre et reste ouvert dans un profil jetable"
 }
 
+# Le brouillon d'une appli porte son zip, ce que déclare tools\release-en-plus.txt, et rien d'autre (les .sha256
+# sont contrôlés avec leur fichier).
+function Verifier-ListeJointe([string[]]$livres, [string]$zipAppli, [string[]]$enPlus) {
+    Verifier ($livres -contains $zipAppli) "le zip de l'appli est joint : $zipAppli"
+    $absents = @($enPlus | Where-Object { $livres -notcontains $_ })
+    Verifier ($absents.Count -eq 0) ("rien ne manque de tools\release-en-plus.txt $($absents -join ', ')").TrimEnd()
+    $inconnus = @($livres | Where-Object { $_ -ne $zipAppli -and $enPlus -notcontains $_ })
+    Verifier ($inconnus.Count -eq 0) ("aucun fichier joint sans être déclaré $($inconnus -join ', ')").TrimEnd()
+}
+
 function Publier-Release {
     [CmdletBinding(SupportsShouldProcess)]
     param([string]$depot, [bool]$forcerPreversion, [bool]$lancerExe)
@@ -319,6 +354,16 @@ function Publier-Release {
     $noms = @($release.assets | ForEach-Object { $_.name })
     $livres = @($noms | Where-Object { $_ -notlike '*.sha256' })
     Verifier ($livres.Count -gt 0) "fichiers joints : $($noms -join ', ')"
+    # Le zip d'une appli porte le nom de son dépôt. Le modèle, lui, ne livre que le paquet de son socle.
+    $zipAppli = ''
+    if (-not (Test-Path -LiteralPath (Join-Path $racine 'socle\coeur\Cargo.toml'))) {
+        $zipAppli = "$(($depot -split '/')[-1])-$Version.zip"
+        $enPlus = @()
+        if (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'release-en-plus.txt')) {
+            $enPlus = @(& (Join-Path $PSScriptRoot 'release-en-plus.ps1') -Version $Version)
+        }
+        Verifier-ListeJointe $livres $zipAppli $enPlus
+    }
 
     $dossier = Join-Path $racine ".work\publier\$tag"
     if (Test-Path -LiteralPath $dossier) { Remove-Item -LiteralPath $dossier -Recurse -Force -WhatIf:$false }
@@ -331,8 +376,9 @@ function Publier-Release {
         Verifier ($calcule -eq $attendu) "empreinte de $nom recalculée : $($calcule.ToLowerInvariant())"
         $null = Lancer gh @('attestation', 'verify', (Join-Path $dossier $nom), '--repo', $depot)
         Verifier $true "attestation de provenance de $nom"
-        if ($nom -like '*.zip') {
-            $exe = Verifier-Zip (Join-Path $dossier $nom) (Join-Path $dossier 'contenu')
+        # Seul le zip de l'appli s'inspecte : un autre zip joint en plus a son empreinte et son attestation.
+        if ($nom -eq $zipAppli) {
+            $exe = Verifier-Zip (Join-Path $dossier $nom) (Join-Path $dossier 'contenu') @(Lire-ZipEnPlus (Join-Path $PSScriptRoot 'zip-en-plus.txt'))
             Essayer-Exe $exe $lancerExe
         }
     }
