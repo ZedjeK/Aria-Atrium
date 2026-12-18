@@ -751,6 +751,10 @@ export interface EtatVoix {
   vitesseLecture: number;
   /** Le nom de la voix de Windows choisie ; vide : la première voix française du poste. */
   voixLecture: string;
+  /** Qui lit les réponses : la voix de Windows, ou la voix premium (Ming) une fois installée. */
+  moteurLecture: 'windows' | 'ming';
+  /** La voix intégrée de Ming choisie. */
+  voixMing: string;
 }
 
 export const etatVoix = (): Promise<EtatVoix> => invoke<EtatVoix>('etat_voix');
@@ -763,9 +767,62 @@ export const retirerVoix = (): Promise<EtatVoix> => invoke<EtatVoix>('retirer_vo
 export const reglerVoix = (actif: boolean, dechargerApresMinutes: number): Promise<EtatVoix> =>
   invoke<EtatVoix>('regler_voix', { actif, dechargerApresMinutes });
 
-/** Règle la lecture à voix haute : le bouton, la vitesse et la voix de Windows. Rien n'est téléchargé. */
-export const reglerLecture = (active: boolean, vitesse: number, voix: string): Promise<EtatVoix> =>
-  invoke<EtatVoix>('regler_lecture', { active, vitesse, voix });
+/** Règle la lecture à voix haute : le bouton, la vitesse, la voix de Windows, qui lit et la voix de Ming. */
+export const reglerLecture = (
+  active: boolean,
+  vitesse: number,
+  voix: string,
+  moteur: 'windows' | 'ming',
+  voixMing: string,
+): Promise<EtatVoix> => invoke<EtatVoix>('regler_lecture', { active, vitesse, voix, moteur, voixMing });
+
+/** La carte graphique NVIDIA du poste, d'après son pilote. */
+export interface CarteVoix {
+  nom: string;
+  memoireMo: number;
+  pilote: string;
+}
+
+export interface InstallationVoixPremium {
+  installee: boolean;
+  moteurPresent: boolean;
+  modelePresent: boolean;
+  /** Ce qui reste à télécharger, en octets. */
+  aTelecharger: number;
+  /** Ce que l'installation occupe sur le disque, en octets. */
+  surLeDisque: number;
+  carte: CarteVoix | null;
+  /** Pourquoi cette carte ne convient pas (ou pourquoi on n'en voit pas) : dit avant tout téléchargement. */
+  carteRefus: string | null;
+  /** Les autres applis Aria qui occupent la mémoire vidéo en ce moment. */
+  autresApplis: string[];
+}
+
+export interface EtatVoixPremium {
+  installation: InstallationVoixPremium;
+  /** La voix est chargée sur la carte graphique en ce moment. */
+  chargee: boolean;
+  /** Les voix de Ming que l'appli propose, et celle d'office. */
+  voix: string[];
+  voixDOffice: string;
+}
+
+export const etatVoixPremium = (): Promise<EtatVoixPremium> => invoke<EtatVoixPremium>('etat_voix_premium');
+
+/** Télécharge et pose Python, ses bibliothèques et le modèle (environ 5,2 Go) ; la progression passe par les tâches. */
+export const installerVoixPremium = (): Promise<string> => invoke<string>('installer_voix_premium');
+
+export const retirerVoixPremium = (): Promise<EtatVoixPremium> => invoke<EtatVoixPremium>('retirer_voix_premium');
+
+/** Charge la voix sur la carte (de 3 à 10 s) ; rend le temps pris en millisecondes, 0 si elle l'était déjà. */
+export const preparerVoixPremium = (): Promise<number> => invoke<number>('preparer_voix_premium');
+
+/** Décharge la voix : la mémoire vidéo revient. */
+export const libererVoixPremium = (): Promise<void> => invoke<void>('liberer_voix_premium');
+
+/** Le son d'une phrase : la fréquence (4 octets, petit-boutiste) puis des échantillons 16 bits, un canal. */
+export const direPremium = (texte: string, voix: string): Promise<ArrayBuffer> =>
+  invoke<ArrayBuffer>('dire_premium', { texte, voix });
 
 /** Charge le modèle maintenant (3 à 5 s) ; rend le temps pris en millisecondes, 0 s'il l'était déjà. */
 export const preparerDictee = (): Promise<number> => invoke<number>('preparer_dictee');

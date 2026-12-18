@@ -221,6 +221,12 @@
             >
           {/if}
         </div>
+        {#if lecture.id === cle && lecture.chargement}
+          <p class="avert" role="status">La voix se charge sur la carte graphique…</p>
+        {/if}
+        {#if lecture.avertissement && lecture.erreurId !== cle && lecture.id === cle}
+          <p class="avert" role="status">{lecture.avertissement}</p>
+        {/if}
         {#if lecture.erreur && lecture.erreurId === cle}
           <p class="avert" role="status">{lecture.erreur}</p>
         {/if}

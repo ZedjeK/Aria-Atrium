@@ -11,19 +11,19 @@ Ce que cette appli a de propre. À relire avant toute modification, et à tenir 
 | Stack | Rust, Tauri 2, Svelte 5 (TypeScript) |
 | Socle | `v2.11.0` |
 | Modules en option | `moteur`, `telechargement`, `carte-graphique`, `fichiers`, `notifications`. Avec l'agent : `droits` ou son successeur (voir les écarts) |
-| Moteurs et modèles | llama.cpp officiel et fork de PrismML (formats PQ2_0 et PTQ1_0), mis à jour au lancement (voir « Mise à jour des moteurs »). Modèles GGUF. Pour la dictée : Parakeet TDT 0.6B v3 (int8) et sherpa-onnx 2.0.4, sur le processeur (voir « Dictée ») |
+| Moteurs et modèles | llama.cpp officiel et fork de PrismML (formats PQ2_0 et PTQ1_0), mis à jour au lancement (voir « Mise à jour des moteurs »). Modèles GGUF. Pour la dictée : Parakeet TDT 0.6B v3 (int8) et sherpa-onnx 2.0.4, sur le processeur (voir « Dictée »). Pour la voix premium de la lecture : Ming 3.0 (0,5B) sous PyTorch, sur la carte graphique NVIDIA (voir « Lecture à voix haute ») |
 | Droits administrateur | Non en 1.0. Ensuite, sur un plan validé (voir les écarts) |
 | Démarrage automatique | Non : l'appli ne sert pas en arrière-plan |
 | Installation | Dans `%USERPROFILE%\.Aria-Atrium\programme` (décision 0008) |
 | Linux isolé | Distribution WSL « Aria-Atrium » (voir « Linux isolé ») ; demande WSL déjà en place |
 | Port local | Aucun pour l'interface. llama-server sur `127.0.0.1:8701`, avec une clé tirée à chaque lancement |
 | Données de l'utilisateur | `%USERPROFILE%\.Aria-Atrium` : réglages, conversations, fiches des modèles, souvenirs et fiche « Toi » (`souvenirs.json`, `toi.json`, en clair), choix de voix (`voix.json`). Secrètes : les variables des extensions MCP, chiffrées par DPAPI |
-| Écritures hors du dossier de données | Raccourci du Bureau (case décochée d'office) ; inscription aux notifications de Windows, à la première notification montrée (`HKCU\Software\Classes\AppUserModelId\Aria.Atrium`, retirée à la désinstallation) ; dossier commun `%USERPROFILE%\.Aria` (dont, pour la dictée, `modeles\voix\` et `moteurs\sherpa-onnx\`) ; la distribution déclarée dans WSL, sur clic. Avec l'agent : le dossier attaché à une conversation et ce que font les commandes, avec accord |
+| Écritures hors du dossier de données | Raccourci du Bureau (case décochée d'office) ; inscription aux notifications de Windows, à la première notification montrée (`HKCU\Software\Classes\AppUserModelId\Aria.Atrium`, retirée à la désinstallation) ; dossier commun `%USERPROFILE%\.Aria` (dont, pour la dictée, `modeles\voix\` et `moteurs\sherpa-onnx\`, et, pour la voix premium, `modeles\voix\ming-3.0-tts-0.5b\` et `moteurs\ming-tts\`, plus la déclaration de la mémoire vidéo occupée) ; la distribution déclarée dans WSL, sur clic. Avec l'agent : le dossier attaché à une conversation et ce que font les commandes, avec accord |
 | Données reprises d'une ancienne version | Voir « Reprise de la 0.27 » |
 | Connexions sortantes | Voir « Connexions sortantes » |
-| Composants tiers embarqués | Dans l'exe : polices Space Grotesk et IBM Plex Mono (SIL OFL 1.1), crates Rust et paquets npm. Téléchargés à la demande : llama.cpp et le fork de PrismML (MIT), Parakeet TDT 0.6B v3 (poids de NVIDIA en CC BY 4.0, export int8 par sherpa-onnx), sherpa-onnx (Apache-2.0) et ONNX Runtime (MIT), runtime CUDA (licence NVIDIA), image Debian et ses paquets (licences libres de Debian), SearXNG (AGPL-3.0) et ses paquets Python |
+| Composants tiers embarqués | Dans l'exe : polices Space Grotesk et IBM Plex Mono (SIL OFL 1.1), crates Rust et paquets npm. Téléchargés à la demande : llama.cpp et le fork de PrismML (MIT), Parakeet TDT 0.6B v3 (poids de NVIDIA en CC BY 4.0, export int8 par sherpa-onnx), sherpa-onnx (Apache-2.0) et ONNX Runtime (MIT), Ming 3.0 (poids et code en MIT) avec le Python 3.10 embarqué de python.org (licence PSF) et 50 paquets Python dont PyTorch (BSD) et ses bibliothèques CUDA (licence NVIDIA), pour la voix premium ; le code de Ming (MIT) est dans l'exe, runtime CUDA (licence NVIDIA), image Debian et ses paquets (licences libres de Debian), SearXNG (AGPL-3.0) et ses paquets Python |
 | Réussite de la 1.0 | À partir du zip : installer, retrouver les conversations de la 0.27, charger un modèle déjà présent et obtenir une réponse en streaming, sans toucher à un fichier ni à une ligne de commande |
-| Prochaine version : objectif | 1.0.0-essai.14 : la lecture à voix haute, avec la voix de Windows ; puis la voix premium Ming (essai.15). La dictée est sortie en essai.13, les souvenirs et la fiche « Toi » en essai.12. Voir « Souvenirs et voix » |
+| Prochaine version : objectif | 1.0.0-essai.14 : la lecture à voix haute, avec la voix de Windows et la voix premium Ming. La dictée est sortie en essai.13, les souvenirs et la fiche « Toi » en essai.12. L'objectif d'après se décide avec l'auteur. Voir « Souvenirs et voix » |
 | Non-objectifs | Navigateur piloté, contrôle du PC, modèles dans le cloud. Le Linux isolé et SearXNG sont entrés au plan le 2026-12-07 (`docs/FEUILLE-DE-ROUTE.md`) |
 | Plateformes | Windows 11 et Windows 10 22H2, x64 |
 | Budget | Exe de 25 Mo au plus ; 300 Mo de mémoire au repos sans modèle, WebView2 compris ; ouverture en 2 s au plus. Mesuré le 2026-12-07 : exe 6 Mo, 102 Mo au repos, ouverture 0,6 s au plus. Avec la lecture des PDF (2026-12-15) : exe 11 Mo. Fond animé affiché : environ 25 % d'un cœur ; fenêtre réduite : 0 % |
@@ -50,8 +50,7 @@ Cadrage validé le 2026-12-17. Les fonctions s'écrivent ici à mesure qu'elles 
 | --- | --- | --- |
 | essai.12 | Fiche « Toi », souvenirs, conversation privée, reprise de la 0.27 | Un fait dit dans une conversation sert dans une nouvelle, et plus jamais une fois supprimé |
 | essai.13 | Dictée : un bouton, le texte arrive dans la saisie, relu avant l'envoi | 10 secondes de parole écrites en moins de 2 secondes (cible ; mesuré le 2026-12-18 sur le PC de l'auteur, avec son micro : 12,4 s de parole écrites en 0,33 s, une fois le modèle chargé en 1,6 s) |
-| essai.14 | Lecture des réponses avec la voix de Windows (Hortense, sans téléchargement) : un bouton « Lire » par réponse, lecture phrase par phrase, arrêt d'un clic | La lecture commence en moins d'une seconde (cible ; la synthèse de Windows prend moins de 0,1 s pour une phrase de 6 à 18 s, mesuré le 2026-12-18 sur le PC de l'auteur) |
-| essai.15 | Voix premium : Ming 3.0 (0,5B, licence MIT), voix UK_Charlotte, installée sur clic, pour les cartes NVIDIA ; la voix de Windows en repli | Une phrase est lue sans saturation ni coupure, avec la voix choisie à l'oreille ; la première phrase démarre en moins de 3 s (cible ; mesuré le 2026-12-18 : 0,91 s de calcul par seconde de parole, carte partagée) |
+| essai.14 | Lecture des réponses : un bouton « Lire » par réponse, lecture phrase par phrase, arrêt d'un clic, avec la voix de Windows (aucun téléchargement) ou la voix premium Ming 3.0, voix UK_Charlotte, installée sur clic pour les cartes NVIDIA | La lecture commence en moins d'une seconde avec la voix de Windows (mesuré le 2026-12-18 : de 47 à 127 ms) ; avec la voix premium, la première phrase démarre en moins de 3 s une fois la voix chargée, sans saturation ni coupure (cible ; mesuré le 2026-12-18 : 0,91 s de calcul par seconde de parole, carte partagée) |
 
 - **Souvenirs** : le modèle ne retient que ce que l'utilisateur dit, jamais ce qu'il lit dans un fichier ou une page.
   Après une page web ou un fichier, il demande avant de retenir. Jamais de mot de passe, de clé, de carte ni d'IBAN :
@@ -62,7 +61,7 @@ Cadrage validé le 2026-12-17. Les fonctions s'écrivent ici à mesure qu'elles 
 - **Voix de lecture, choisie à l'oreille le 2026-12-18** : Ming 3.0 (0,5B), voix intégrée UK_Charlotte, 4 pas de calcul
   sans guidage (le réglage à 5 pas avec guidage sature). Ming tourne sous PyTorch, sans version ONNX : composant Python
   à versions et empreintes figées, installé sur clic, relié à l'appli par ses tubes comme le travailleur de la dictée,
-  sans port réseau. La voix de Windows est la voix de base de l'essai.14 et le repli ensuite.
+  sans port réseau. La voix de Windows est la voix de base et le repli.
 - **Écartés pour la lecture** : Piper (moteur GPL, licences des voix françaises disparates), un modèle audio chargé à
   côté du modèle de discussion, Pocket TTS (voix à cloner depuis un enregistrement de référence, français non confirmé
   dans le paquet sherpa-onnx) et Supertonic 3 (non essayé : l'auteur a préféré Ming ; dépôt d'origine archivé le
@@ -91,18 +90,23 @@ Un bouton « Dicter » dans la saisie ; l'onglet « Voix » des Réglages instal
 - **Pas dedans** : mains libres, mot de réveil. Le modèle transcrit dans la langue parlée, sans la nommer.
 ## Lecture à voix haute
 
-Un bouton « Lire » sur chaque réponse du modèle, à côté de « Copier », la dit à voix haute avec la voix française de Windows ; un second clic l'arrête. L'onglet « Voix » des Réglages règle le bouton, la voix et la vitesse, et fait écouter un exemple.
+Un bouton « Lire » sur chaque réponse du modèle, à côté de « Copier », la dit à voix haute, avec la voix française de Windows ou avec la voix premium Ming si elle est installée ; un second clic l'arrête. L'onglet « Voix » des Réglages règle le bouton, qui lit, la voix et la vitesse, installe ou retire la voix premium, et fait écouter un exemple.
 
 | Pièce | Rôle |
 | --- | --- |
 | Interface (`lecture.ts`, `lecture.svelte.ts`) | Transforme le Markdown de la réponse en texte à dire (un bloc de code est annoncé, pas lu ; liens, images, émojis et tableaux retirés ou annoncés), le coupe en phrases de 220 caractères au plus, et les envoie une à une à la synthèse vocale de WebView2 (`speechSynthesis`) : la lecture démarre sur la première. Ne retient que les voix françaises installées sur le poste (`localService`) : une voix en ligne enverrait le texte ailleurs. Arrête la lecture à l'arrêt, au changement de conversation et à la fermeture de la page. |
-| Appli (`voix::commandes`) | Garde dans `voix.json` le bouton (montré d'office), la vitesse (de 0,5 à 2, 1 d'office) et le nom de la voix (au plus 120 caractères, sans caractère de commande). Une seule commande, `regler_lecture`, qui ramène chaque valeur dans ses bornes. Ne lit ni n'écrit rien d'autre. |
+| Appli (`voix::commandes`) | Garde dans `voix.json` le bouton (montré d'office), la vitesse (de 0,5 à 2, 1 d'office), le nom de la voix de Windows (au plus 120 caractères, sans caractère de commande), le moteur (`windows` ou `ming`) et la voix de Ming (une des trois permises). Une seule commande, `regler_lecture`, qui ramène chaque valeur dans ses bornes. |
+| Appli (`voix::premium`) | `installation.rs` : vérifie la carte, télécharge (`telechargement` du socle, reprise et SHA-256), extrait les paquets, pose le moteur et le modèle dans le dossier commun, les déclare (`moteurs`, `carte_graphique`). `client.rs` : lance le travailleur, valide chaque réponse (identifiant, taux de 8 à 48 kHz, base64, 60 s de son au plus). `commandes.rs` : `etat_voix_premium`, `installer_voix_premium`, `retirer_voix_premium`, `preparer_voix_premium`, `liberer_voix_premium`, `dire_premium` (texte de 1 000 caractères au plus, voix dans la liste permise). |
+| Interface (`voixPremium.ts`, `lecture.svelte.ts`) | Coupe le texte en morceaux (le premier de 90 caractères au plus, pour un premier son rapide), demande le son phrase par phrase, calcule la suivante pendant que la précédente se joue (WebAudio), et arrête en invalidant la lecture en cours. |
 
-- **Rien à installer** : la voix est celle de Windows. Aucun téléchargement, aucun droit particulier, aucun processus de plus, aucun port, aucun changement de CSP.
+- **Voix de Windows : rien à installer.** Aucun téléchargement, aucun droit particulier, aucun processus de plus, aucun port, aucun changement de CSP.
+- **Voix premium : installée sur clic**, pour les cartes NVIDIA (pilote 551.61 ou plus, 6 Go de mémoire vidéo au moins, vérifiés avant tout téléchargement). Le bouton « Installer » (environ 5,2 Go) télécharge, à des adresses et des empreintes figées dans l'exe : Python 3.10 embarqué (10 Mo, `python.org`), 50 paquets Python (2,5 Go, `files.pythonhosted.org` et `download.pytorch.org`) et le modèle Ming (2,9 Go, `huggingface.co`, révision figée). Rien ne passe par `pip` : Atrium extrait lui-même les paquets, en refusant tout chemin qui sort du dossier, les fichiers `.pth`, `sitecustomize` et `usercustomize`, les liens symboliques et plus de 8 Gio. Le code de Ming (MIT, 21 fichiers) est dans l'exe ; à chaque chargement, Atrium vérifie que le code posé sur le disque lui est identique.
+- **Voix premium : un processus de plus, sans port.** Un Python lancé sans fenêtre, avec un environnement minimal (Hugging Face en mode hors ligne, aucun jeton), qui refuse de tourner en administrateur, relié à l'appli par ses tubes (une ligne de JSON par demande ; le son revient en PCM). Il se charge à la première lecture (de 3 à 6 s, environ 3 Go de mémoire vidéo, déclarés aux autres applis Aria) et se décharge après le délai d'inactivité de l'onglet « Voix ». Un échec au premier morceau fait reprendre la lecture par la voix de Windows, avec un message.
+- **Réglage retenu à l'oreille** : voix intégrée UK_Charlotte (aussi UK_George et US_Emma), 4 pas de calcul sans guidage. Mesuré le 2026-12-18 sur la carte de l'auteur, partagée avec une autre appli : de 0,91 à 1,0 s de calcul par seconde de parole.
 - **Le texte ne sort pas du PC et n'est pas gardé** : ni fichier de son, ni ligne de journal.
 - **Sans voix française** : le bouton « Lire » n'est pas montré, et la page « Voix » dit où en ajouter une (« Heure et langue », « Voix »).
 - **Vitesse** (dans le bac, Windows Sandbox sans réseau, voix Hortense et Julie) : le premier son arrive de 47 à 127 ms après le clic ; la réponse d'essai dure 22 s à la vitesse 1 et 38 s à 0,5.
-- **Pas dedans** : la voix premium (essai.15), le clonage, la lecture automatique des réponses, la pause.
+- **Pas dedans** : le clonage de voix, la lecture automatique des réponses, la pause, la vitesse pour la voix premium.
 
 ## Mise à jour des moteurs
 
@@ -565,6 +569,9 @@ propre dossier, `%USERPROFILE%\.Aria-Atrium` : le nom de l'appli a changé avant
 | `huggingface.co` et ses serveurs de fichiers | Télécharger un modèle, taille et SHA-256 vérifiés | Sur « Télécharger » |
 | `huggingface.co` et ses serveurs de fichiers | Télécharger le modèle de dictée : quatre fichiers (640 Mo) d'une révision figée, taille et SHA-256 vérifiés | Sur « Installer », onglet « Voix » |
 | `github.com` et son serveur de fichiers | Télécharger sherpa-onnx 2.0.4 : une archive de 8 Mo dont on ne garde que trois DLL, taille et SHA-256 vérifiés | Sur « Installer », onglet « Voix » |
+| `www.python.org` | Télécharger Python 3.10 embarqué (10 Mo), taille et SHA-256 vérifiés | Sur « Installer » la voix premium, onglet « Voix » |
+| `files.pythonhosted.org` et `download.pytorch.org` | Télécharger 50 paquets Python (2,5 Go, dont PyTorch avec CUDA 12.4), taille et SHA-256 vérifiés | Sur « Installer » la voix premium, onglet « Voix » |
+| `huggingface.co` et ses serveurs de fichiers | Télécharger le modèle de la voix premium : 11 fichiers (2,9 Go) d'une révision figée, taille et SHA-256 vérifiés | Sur « Installer » la voix premium, onglet « Voix » |
 | `huggingface.co`, avec le jeton de l'utilisateur | Vérifier le jeton, puis l'accès à un dépôt à conditions | Sur « Enregistrer » et « Télécharger » |
 | `github.com` et `api.github.com` (par le `git` et le `gh` du PC) | Branches, commits, demandes de fusion, vérifications, fusion | Par l'agent livreur, « Livrer sur GitHub » coché |
 | `salsa.debian.org` et son serveur de fichiers | Télécharger l'image Debian du Linux isolé | Sur clic « Installer » |
@@ -600,6 +607,10 @@ Conditions :
 ### Moteurs mis à jour sans clic
 
 Le contrat veut une source épinglée, et la décision 0009 propose les mises à jour de moteur. Atrium les installe au lancement, avec un accord donné une fois par un réglage. La source (les deux dépôts) est fixée dans l'exe, mais l'empreinte est celle que GitHub annonce : elle prouve que le téléchargement est intact, pas que la release est saine. Le README le dit dans « Limites à connaître ».
+
+### La voix premium a besoin de Visual C++ et d'une carte NVIDIA
+
+PyTorch a besoin du même runtime Visual C++ que les moteurs de discussion. Il manque sur un Windows neuf : l'essai de chargement échoue alors, et l'onglet « Voix » le dit sans rien installer. Le bouton « Installer » reste désactivé quand la carte ou le pilote ne conviennent pas. Un PC sans carte NVIDIA garde la voix de Windows. Le chargement du moteur n'a été essayé que sur la carte de l'auteur : l'essai de l'installation sur une copie isolée est joué avant la version.
 
 ### Le moteur a besoin de Visual C++
 

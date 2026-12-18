@@ -38,6 +38,10 @@ pub struct Reglages {
     pub vitesse_lecture: f32,
     /// Le nom de la voix de Windows choisie ; vide : la première voix française du poste.
     pub voix_lecture: String,
+    /// Qui lit les réponses : `windows` (la voix du poste) ou `ming` (la voix premium, une fois installée).
+    pub moteur_lecture: String,
+    /// La voix intégrée de Ming choisie, parmi celles que la voix premium propose.
+    pub voix_ming: String,
 }
 
 impl Default for Reglages {
@@ -48,6 +52,8 @@ impl Default for Reglages {
             lecture_active: true,
             vitesse_lecture: 1.0,
             voix_lecture: String::new(),
+            moteur_lecture: "windows".to_owned(),
+            voix_ming: super::premium::VOIX_D_OFFICE.to_owned(),
         }
     }
 }
@@ -75,6 +81,10 @@ impl Reglages {
             1.0
         };
         self.voix_lecture = nom_de_voix(&self.voix_lecture);
+        if !matches!(self.moteur_lecture.as_str(), "windows" | "ming") {
+            self.moteur_lecture = "windows".to_owned();
+        }
+        self.voix_ming = super::premium::voix_permise(&self.voix_ming).to_owned();
         self
     }
 
@@ -121,7 +131,7 @@ fn gestionnaire() -> &'static Mutex<Gestionnaire> {
 }
 
 /// Le délai d'inactivité courant : mis à jour par `regler_voix`, lu par le fil de surveillance.
-fn delai_d_inactivite() -> &'static Mutex<Duration> {
+pub(in crate::voix) fn delai_d_inactivite() -> &'static Mutex<Duration> {
     static D: OnceLock<Mutex<Duration>> = OnceLock::new();
     D.get_or_init(|| Mutex::new(Reglages::default().delai()))
 }
@@ -185,6 +195,10 @@ pub struct EtatVoix {
     pub vitesse_lecture: f32,
     /// Le nom de la voix de Windows choisie ; vide : celle d'office.
     pub voix_lecture: String,
+    /// Qui lit les réponses : `windows` ou `ming`.
+    pub moteur_lecture: String,
+    /// La voix intégrée de Ming choisie.
+    pub voix_ming: String,
 }
 
 fn etat_voix_de(dossier: &Dossier) -> Result<EtatVoix, String> {
@@ -205,6 +219,8 @@ fn etat_voix_de(dossier: &Dossier) -> Result<EtatVoix, String> {
         lecture_active: reglages.lecture_active,
         vitesse_lecture: reglages.vitesse_lecture,
         voix_lecture: reglages.voix_lecture,
+        moteur_lecture: reglages.moteur_lecture,
+        voix_ming: reglages.voix_ming,
     })
 }
 
@@ -284,14 +300,17 @@ pub fn regler_voix(
     etat_voix_de(&etat.dossier)
 }
 
-/// Règle la lecture à voix haute : le bouton « Lire », la vitesse et la voix de Windows. Rien n'est téléchargé ni lancé :
-/// la voix est celle du poste, et c'est la page qui la fait parler. Les valeurs hors bornes sont ramenées dans les bornes.
+/// Règle la lecture à voix haute : le bouton « Lire », la vitesse, la voix de Windows, qui lit (`windows` ou `ming`) et
+/// la voix de Ming. Rien n'est téléchargé ni lancé. Les valeurs hors bornes sont ramenées dans les bornes ; un moteur
+/// inconnu redevient `windows`, une voix de Ming inconnue redevient celle d'office.
 #[tauri::command(async)]
 pub fn regler_lecture(
     etat: State<'_, Etat>,
     active: bool,
     vitesse: f32,
     voix: String,
+    moteur: String,
+    voix_ming: String,
 ) -> Result<EtatVoix, String> {
     ecrire_reglages(
         &etat.dossier,
@@ -299,10 +318,24 @@ pub fn regler_lecture(
             lecture_active: active,
             vitesse_lecture: vitesse,
             voix_lecture: voix,
+            moteur_lecture: moteur,
+            voix_ming,
             ..lire_reglages(&etat.dossier)
         },
     )?;
     etat_voix_de(&etat.dossier)
+}
+
+/// Change qui lit les réponses, sans toucher au reste (la voix premium retirée remet `windows`).
+pub(in crate::voix) fn regler_moteur_de_lecture(dossier: &Dossier, moteur: &str) -> Result<(), String> {
+    ecrire_reglages(
+        dossier,
+        Reglages {
+            moteur_lecture: moteur.to_owned(),
+            ..lire_reglages(dossier)
+        },
+    )
+    .map(|_| ())
 }
 
 /// Charge le modèle maintenant : l'interface l'appelle à l'appui sur le micro, pour que le chargement (3 à 5 s)
@@ -443,6 +476,26 @@ mod tests {
         assert!(defaut.lecture_active);
         assert_eq!(defaut.vitesse_lecture, 1.0);
         assert_eq!(defaut.voix_lecture, "");
+    }
+
+    #[test]
+    fn le_moteur_de_lecture_et_la_voix_de_ming_restent_parmi_ceux_qu_on_connait() {
+        let lu = |moteur: &str, voix: &str| {
+            Reglages {
+                moteur_lecture: moteur.to_owned(),
+                voix_ming: voix.to_owned(),
+                ..Reglages::default()
+            }
+            .borne()
+        };
+        assert_eq!(Reglages::default().moteur_lecture, "windows");
+        assert_eq!(Reglages::default().voix_ming, "UK_Charlotte");
+        assert_eq!(lu("ming", "US_Emma").moteur_lecture, "ming");
+        assert_eq!(lu("ming", "US_Emma").voix_ming, "US_Emma");
+        assert_eq!(lu("pirate", "x").moteur_lecture, "windows");
+        assert_eq!(lu("MING", "UK_Charlotte;calc").moteur_lecture, "windows");
+        assert_eq!(lu("ming", "UK_Charlotte;calc").voix_ming, "UK_Charlotte");
+        assert_eq!(lu("", "").voix_ming, "UK_Charlotte");
     }
 
     #[test]

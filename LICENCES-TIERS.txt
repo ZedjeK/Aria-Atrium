@@ -258,8 +258,8 @@ xterm.js : le terminal de l'interface (@xterm/xterm et @xterm/addon-fit)
 Téléchargés à la demande, jamais embarqués (onglet « Voix » des Réglages)
 -------------------------------------------------------------------------
 
-Les trois composants suivants ne sont ni dans l'exe ni dans le zip : l'appli les télécharge sur ton clic, dans le dossier
-commun %USERPROFILE%\.Aria, pour la dictée.
+Les composants suivants ne sont ni dans l'exe ni dans le zip : l'appli les télécharge sur ton clic, dans le dossier
+commun %USERPROFILE%\.Aria, pour la dictée (les trois premiers) et pour la voix premium de la lecture (la suite).
 
 Parakeet TDT 0.6B v3 : le modèle de reconnaissance de la voix
   Auteur       : NVIDIA, https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3
@@ -283,6 +283,108 @@ ONNX Runtime 1.28.2 : le calcul du modèle (onnxruntime.dll, livrée avec sherpa
   Licence      : MIT, © Microsoft Corporation. Les composants tiers qu'elle contient sont listés dans
                  https://github.com/microsoft/onnxruntime/blob/main/ThirdPartyNotices.txt
   Vérification : la même que pour sherpa-onnx (c'est la même archive)
+
+Ming 3.0 TTS (0,5B) : le modèle de la voix premium
+  Auteur       : inclusionAI, https://huggingface.co/inclusionAI/Ming-3.0-tts-0.5B
+  Version      : dépôt inclusionAI/Ming-3.0-tts-0.5B sur Hugging Face, révision ffd36ab5764c39c7e5565dfed66a3aeeced58ab9
+                 (onze fichiers, 2,9 Go, dont campplus.onnx)
+  Licence      : MIT, © 2025 inclusionAI (le fichier LICENSE du dépôt du modèle et sa fiche l'indiquent ; texte
+                 ci-dessous, après le code de Ming)
+  Vérification : taille et SHA-256 de chaque fichier, fixés dans appli\src\voix\premium\epingles.json, contrôlés au
+                 téléchargement ; le modèle est chargé hors ligne
+
+Ming 3.0 TTS : le code de la voix premium (vingt et un fichiers Python, embarqués dans l'exe)
+  Source       : https://github.com/inclusionAI/Ming-3.0-tts, commit c88c023e, fichiers dans appli\src\voix\premium\ming\
+  Licence      : MIT, © 2025 inclusionAI (copie : appli\src\voix\premium\ming\LICENSE-Ming)
+  Vérification : le code est compilé dans l'exe ; à chaque chargement, Atrium vérifie que les fichiers posés sur le disque
+                 lui sont identiques
+  Texte de la licence (modèle et code) :
+
+    MIT License
+
+    Copyright (c) 2025 inclusionAI
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in all
+    copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    SOFTWARE.
+
+Python 3.10.11 embarqué : l'interpréteur de la voix premium
+  Source       : https://www.python.org/downloads/release/python-31011/ (archive « embeddable », 64 bits, 10 Mo)
+  Licence      : Python Software Foundation License, https://docs.python.org/3.10/license.html
+  Vérification : taille et SHA-256 de l'archive, fixés dans epingles.json, contrôlés au téléchargement
+
+Paquets Python de la voix premium : 50 paquets, téléchargés sans pip et extraits par Atrium
+  Source       : https://pypi.org (adresses files.pythonhosted.org), et https://download.pytorch.org pour torch et torchaudio
+                 (versions « +cu124 »)
+  Licence      : une par paquet, dans la liste ci-dessous ; chaque paquet garde ses fichiers de licence dans son dossier
+                 .dist-info, au même endroit que sur un poste où pip l'aurait installé
+  Vérification : adresse, taille et SHA-256 de chacun, fixés dans appli\src\voix\premium\epingles.json, contrôlés au
+                 téléchargement ; recoupés avec les empreintes publiées par PyPI
+  Liste        :
+    accelerate 1.3.0 : Apache-2.0
+    certifi 2026.11.20 : MPL-2.0
+    cffi 2.1.1 : MIT-0
+    charset-normalizer 3.5.3 : MIT
+    colorama 0.4.6 : BSD-3-Clause
+    coloredlogs 15.0.1 : MIT
+    diffusers 0.33.0 : Apache-2.0
+    einops 0.8.2 : MIT
+    einx 0.4.3 : MIT
+    filelock 4.1.0 : MIT
+    flatbuffers 26.12.11 : Apache-2.0
+    frozendict 2.5.1 : LGPL-3.0-only (bibliothèque dynamique, remplaçable : non modifiée, téléchargée telle quelle)
+    fsspec 2026.9.0 : BSD-3-Clause
+    huggingface_hub 0.36.2 : Apache-2.0
+    humanfriendly 10.1 : MIT
+    idna 3.22 : BSD-3-Clause
+    importlib_metadata 9.0.1 : Apache-2.0
+    inflect 7.6.0 : MIT
+    jaraco.functools 4.6.0 : MIT
+    Jinja2 3.1.6 : BSD-3-Clause
+    loguru 0.8.0 : MIT
+    MarkupSafe 3.0.3 : BSD-3-Clause
+    more-itertools 11.1.0 : MIT
+    mpmath 1.3.0 : BSD-3-Clause
+    networkx 3.4.2 : BSD-3-Clause
+    numpy 2.2.6 : BSD-3-Clause
+    onnxruntime 1.23.2 : MIT
+    packaging 26.4 : Apache-2.0 OR BSD-2-Clause
+    pillow 12.3.0 : MIT-CMU
+    protobuf 7.37.0 : BSD-3-Clause
+    psutil 7.2.2 : BSD-3-Clause
+    pycparser 3.11 : BSD-3-Clause
+    pyreadline3 3.5.7 : BSD-3-Clause
+    PyYAML 6.0.5 : MIT
+    regex 2026.9.29 : Apache-2.0 AND CNRI-Python
+    requests 2.34.2 : Apache-2.0
+    safetensors 0.8.0 : Apache-2.0
+    soundfile 0.12.1 : BSD-3-Clause
+    sympy 1.13.1 : BSD-3-Clause
+    tokenizers 0.20.3 : Apache-2.0
+    torch 2.6.0+cu124 : BSD-3-Clause (livré avec les bibliothèques CUDA de NVIDIA, sous leur licence)
+    torchaudio 2.6.0+cu124 : BSD-3-Clause
+    tqdm 4.70.2 : MPL-2.0 AND MIT
+    transformers 4.46.3 : Apache-2.0
+    typeguard 4.7.0 : MIT
+    typing_extensions 4.16.0 : PSF-2.0
+    urllib3 2.8.1 : MIT
+    win32_setctime 1.2.1 : MIT
+    x-transformers 2.9.2 : MIT
+    zipp 4.1.2 : MIT
 Crates Rust compilées dans l'exe (dont Tauri : tauri, wry, tao…)
   Version      : celles de Cargo.lock, dans la liste ci-dessous
   Source       : crates.io, une adresse par crate dans la liste
@@ -291,7 +393,7 @@ Crates Rust compilées dans l'exe (dont Tauri : tauri, wry, tao…)
                  origine contrôlées par cargo deny (deny.toml) à chaque passage des tests
 
 [généré par tools\licences-rust.ps1 : ne pas modifier à la main]
-Cargo.lock (SHA-256, fins de ligne LF) : 0739057aad5e5ff5bfc5c91c98fbb1e2ec2fe1ee655086333057027f0100bdd0
+Cargo.lock (SHA-256, fins de ligne LF) : 0c0bcbb775d0c7ed3ae6a79e5340ff338cb5e626ad4892dff017a3f5a0f6e21d
 
 adler2 2.0.1
   Source  : https://github.com/oyvindln/adler2
@@ -5417,7 +5519,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-MIT License, pour : aria-coeur 2.16.4, aria-appli 1.0.0-essai.13, brotli-decompressor 6.3.2, chrono 0.4.45, dpi 0.1.2, taffy 0.14.0, tauri-plugin-single-instance 2.5.5, webview2-com-macros 0.8.1, webview2-com-sys 0.39.1, webview2-com 0.39.1, windows-collections 0.3.2, windows-core 0.62.2, windows-future 0.3.2, windows-implement 0.60.2, windows-interface 0.59.3, windows-link 0.2.1, windows-numerics 0.3.1, windows-result 0.4.1, windows-strings 0.5.1, windows-sys 0.61.2, windows-threading 0.2.1, windows-version 0.1.7, windows 0.62.2
+MIT License, pour : aria-coeur 2.16.4, brotli-decompressor 6.3.2, chrono 0.4.45, dpi 0.1.2, taffy 0.14.0, tauri-plugin-single-instance 2.5.5, webview2-com-macros 0.8.1, webview2-com-sys 0.39.1, webview2-com 0.39.1, windows-collections 0.3.2, windows-core 0.62.2, windows-future 0.3.2, windows-implement 0.60.2, windows-interface 0.59.3, windows-link 0.2.1, windows-numerics 0.3.1, windows-result 0.4.1, windows-strings 0.5.1, windows-sys 0.61.2, windows-threading 0.2.1, windows-version 0.1.7, windows 0.62.2
 
 MIT License
 
@@ -5644,6 +5746,30 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+
+MIT License, pour : aria-appli 1.0.0-essai.13
+
+MIT License
+
+Copyright (c) 2025 inclusionAI
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 
 MIT License, pour : rustc-hash 2.1.3
 
