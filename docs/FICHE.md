@@ -117,7 +117,7 @@ Les autres programmes du PC (Claude Code, les kits d'OpenAI et d'Anthropic, un �
 - **Boucle locale seulement** : `127.0.0.1`, jamais le réseau local ni Internet, même sur demande. Port d'office 8720, réglable de 1024 à 65535 (pas 8701, celui du moteur). Le port est inscrit au registre `docs/PORTS.md` d'Aria-Modele.
 - **Une passerelle devant le moteur**, pas le moteur exposé : `llama-server` (8701) a une clé qui change à chaque chargement et des routes d'administration (`/props`, `/slots`, `/metrics`). La passerelle présente un jeton stable, une liste de routes et des défenses de boucle locale, puis transmet au moteur avec sa clé à lui, que l'utilisateur ne voit jamais.
 - **Routes permises** : `GET /v1/models`, `POST /v1/chat/completions`, `POST /v1/completions`, `POST /v1/messages`, `POST /v1/messages/count_tokens`, `GET /health`. Tout le reste : 404 ; un mauvais verbe : 405.
-- **Le nom du modèle demandé est ignoré** : toute demande est servie par le modèle chargé, et `/v1/models` le nomme.
+- **Le nom du modèle demandé est ignoré** : toute demande est servie par le modèle chargé, et `/v1/models` le nomme par le nom de son fichier, sans dossier ni extension (le moteur reçoit `--alias`, pour que le chemin du fichier ne sorte pas d'Atrium).
 - **Rien n'est gardé** : les demandes de la passerelle n'entrent pas dans les conversations, et le journal ne note que la route (sans sa requête), le code et la durée (`serveur`), jamais le texte.
 
 | Pièce | Rôle |

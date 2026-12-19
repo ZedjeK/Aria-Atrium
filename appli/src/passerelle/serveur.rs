@@ -599,14 +599,24 @@ fn traiter(
     transmettre(client, &amont, requete, &corps, arret)
 }
 
+/// Ce qu'on vide au plus d'une connexion qu'on ferme, et pendant combien de temps : assez pour un corps de requête
+/// ordinaire (un long contexte de conversation), pas assez pour retenir un fil sur un client qui goutte.
+const VIDAGE_MAX: usize = 4 * 1024 * 1024;
+const VIDAGE_DELAI: Duration = Duration::from_millis(1500);
+
 /// Ferme la connexion sans la déchirer : fermer un socket qui a encore des octets à lire envoie un RST, et le client
-/// perdrait la fin de la réponse. On clôt l'écriture, puis on vide un instant ce qui arrive encore.
+/// perdrait la fin de la réponse. On clôt l'écriture, puis on vide ce qui arrive encore, dans la limite ci-dessus.
 fn fermer_poliment(flux: &mut TcpStream) {
     let _ = flux.shutdown(Shutdown::Write);
-    let _ = flux.set_read_timeout(Some(Duration::from_millis(200)));
-    let mut bloc = [0u8; 4096];
+    let fin = Instant::now() + VIDAGE_DELAI;
+    let mut bloc = [0u8; 16 * 1024];
     let mut vus = 0usize;
-    while vus < 256 * 1024 {
+    while vus < VIDAGE_MAX {
+        let reste = fin.saturating_duration_since(Instant::now());
+        if reste.is_zero() {
+            break;
+        }
+        let _ = flux.set_read_timeout(Some(reste.min(Duration::from_millis(200))));
         match flux.read(&mut bloc) {
             Ok(0) | Err(_) => break,
             Ok(n) => vus += n,
@@ -621,7 +631,7 @@ pub struct Passerelle {
     fil: Option<JoinHandle<()>>,
 }
 
-/// Compte une connexion en cours, et la décompte à la fin, quoi qu'il arrive.
+/// Compte une place prise (une connexion servie, ou un refus qu'on ferme), et la rend à la fin, quoi qu'il arrive.
 struct Place(Arc<AtomicUsize>);
 
 impl Drop for Place {
@@ -666,8 +676,12 @@ impl Drop for Passerelle {
     }
 }
 
+/// Les refus qu'on ferme poliment en même temps ; au-delà, la connexion est lâchée sans attendre.
+const REFUS_MAX: usize = 8;
+
 fn boucle(ecouteur: &TcpListener, port: u16, source: &Arc<dyn Source>, arret: &Arc<AtomicBool>) {
     let en_cours = Arc::new(AtomicUsize::new(0));
+    let refus = Arc::new(AtomicUsize::new(0));
     while !arret.load(Ordering::SeqCst) {
         match ecouteur.accept() {
             Ok((mut flux, adresse)) => {
@@ -682,6 +696,18 @@ fn boucle(ecouteur: &TcpListener, port: u16, source: &Arc<dyn Source>, arret: &A
                     let e = Erreur::new(429, "Trop de demandes en même temps : réessaie dans un moment.")
                         .apres(2);
                     ecrire_erreur(&mut flux, &e, false);
+                    // Le client envoie peut-être encore sa demande : on la vide à part, sans retenir la boucle.
+                    if refus.fetch_add(1, Ordering::SeqCst) < REFUS_MAX {
+                        let place = Place(Arc::clone(&refus));
+                        let _ = thread::Builder::new()
+                            .name("passerelle-refus".to_owned())
+                            .spawn(move || {
+                                let _place = place;
+                                fermer_poliment(&mut flux);
+                            });
+                    } else {
+                        refus.fetch_sub(1, Ordering::SeqCst);
+                    }
                     continue;
                 }
                 let place = Place(Arc::clone(&en_cours));
@@ -972,6 +998,24 @@ mod tests {
             "POST /v1/messages HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nAuthorization: Bearer {JETON}\r\n\r\n"
         );
         assert_eq!(echanger(port, brut.as_bytes()).0, 411);
+    }
+
+    #[test]
+    fn au_dela_des_places_la_reponse_est_un_429_lisible_et_non_une_connexion_dechiree() {
+        let (_p, _s, port) = demarrer(JETON, None);
+        // Les places sont prises par des connexions qui n'envoient rien.
+        let occupees: Vec<TcpStream> = (0..PARALLELE_MAX)
+            .map(|_| TcpStream::connect(("127.0.0.1", port)).unwrap())
+            .collect();
+        thread::sleep(Duration::from_millis(400));
+        // Un client qui envoie encore son corps (plus gros que ce qu'on vide d'ordinaire) quand la réponse part.
+        let gros = "x".repeat(600 * 1024);
+        let brut = demande("POST", "/v1/chat/completions", port, Some(JETON), "", &gros);
+        let (code, tete, corps) = echanger(port, &brut);
+        assert_eq!(code, 429, "tête : {tete} / corps : {corps}");
+        assert!(tete.to_ascii_lowercase().contains("retry-after: 2"));
+        assert!(corps.contains("rate_limit_exceeded"));
+        drop(occupees);
     }
 
     #[test]
