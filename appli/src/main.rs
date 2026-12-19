@@ -27,6 +27,7 @@ mod messages;
 mod modeles;
 mod moteurs;
 mod navigateur;
+mod passerelle;
 mod pdf;
 mod pieces;
 mod presets;
@@ -124,6 +125,10 @@ fn main() {
             voix::commandes::retirer_voix,
             voix::commandes::regler_voix,
             voix::commandes::regler_lecture,
+            passerelle::etat_passerelle,
+            passerelle::regler_passerelle,
+            passerelle::lire_jeton_passerelle,
+            passerelle::renouveler_jeton_passerelle,
             voix::premium::commandes::etat_voix_premium,
             voix::premium::commandes::installer_voix_premium,
             voix::premium::commandes::retirer_voix_premium,
@@ -203,6 +208,7 @@ fn main() {
     );
     appli = appli.preparer(|constructeur| {
         reprendre_les_souvenirs();
+        passerelle::demarrer_au_lancement();
         #[cfg(debug_assertions)]
         let constructeur = constructeur.plugin(navigateur::essai::greffon());
         constructeur

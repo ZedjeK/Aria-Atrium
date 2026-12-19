@@ -409,6 +409,25 @@ fn vider(place: &mut Option<Actif>) {
     }
 }
 
+/// Le moteur chargé et prêt, pour la passerelle du serveur local : son port et sa clé. Rien si aucun modèle n'est chargé,
+/// s'il charge encore, ou si le moteur s'est arrêté.
+pub fn moteur_pret() -> Option<crate::passerelle::serveur::Amont> {
+    let mut garde = actif();
+    let a = garde.1.as_mut()?;
+    if !a.modele.pret || !matches!(a.enfant.try_wait(), Ok(None)) {
+        return None;
+    }
+    Some(crate::passerelle::serveur::Amont {
+        port: chargement::PORT,
+        cle: a.cle.clone(),
+    })
+}
+
+/// Atrium répond en ce moment à l'utilisateur (une conversation au moins).
+pub fn atrium_repond() -> bool {
+    REPONSES.une_en_cours()
+}
+
 /// Ce qui tourne ; un moteur arrêté de lui-même est oublié.
 #[tauri::command(async)]
 pub fn etat_modele() -> Option<ModeleCharge> {
