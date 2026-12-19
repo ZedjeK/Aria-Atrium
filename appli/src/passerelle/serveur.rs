@@ -25,6 +25,10 @@ pub const CORPS_MAX: usize = 32 * 1024 * 1024;
 const DELAI_ENTREE: Duration = Duration::from_secs(30);
 /// Combien de temps on attend la connexion au moteur.
 const DELAI_CONNEXION_AMONT: Duration = Duration::from_secs(3);
+/// Le temps total pour recevoir l'en-tête d'une demande : un client qui l'envoie octet par octet ne garde pas sa place.
+const DELAI_TETE: Duration = Duration::from_secs(15);
+/// Le temps total pour recevoir le corps d'une demande (32 Mio au plus).
+const DELAI_CORPS: Duration = Duration::from_secs(120);
 /// Combien de temps le moteur peut se taire (le traitement d'un très long contexte avant le premier mot).
 const DELAI_SILENCE_AMONT: Duration = Duration::from_secs(900);
 /// Les demandes traitées en même temps ; au-delà : 429.
@@ -186,6 +190,31 @@ fn fin_d_en_tete(octets: &[u8]) -> Option<usize> {
     octets.windows(4).position(|f| f == b"\r\n\r\n").map(|p| p + 4)
 }
 
+/// Un flux qui s'arrête de lui-même à une échéance : chaque lecture est refusée une fois le temps total écoulé, quelle
+/// que soit la lenteur du client à chaque octet.
+struct AvecEcheance<R> {
+    source: R,
+    fin: Instant,
+}
+
+impl<R> AvecEcheance<R> {
+    fn new(source: R, delai: Duration) -> Self {
+        Self {
+            source,
+            fin: Instant::now() + delai,
+        }
+    }
+}
+
+impl<R: Read> Read for AvecEcheance<R> {
+    fn read(&mut self, tampon: &mut [u8]) -> std::io::Result<usize> {
+        if Instant::now() >= self.fin {
+            return Err(ErrorKind::TimedOut.into());
+        }
+        self.source.read(tampon)
+    }
+}
+
 /// Un en-tête lu, et ce qui l'a déjà suivi dans le flux.
 type TeteLue = (Vec<u8>, Vec<u8>);
 
@@ -258,7 +287,9 @@ fn lire_corps(flux: &mut TcpStream, requete: &Requete, reste: Vec<u8>) -> Result
         let _ = flux.write_all(b"HTTP/1.1 100 Continue\r\n\r\n");
     }
     if decoupe {
-        return lire_corps_decoupe(&mut std::io::Cursor::new(reste).chain(&mut *flux));
+        return lire_corps_decoupe(
+            &mut std::io::Cursor::new(reste).chain(AvecEcheance::new(&mut *flux, DELAI_CORPS)),
+        );
     }
     match longueur {
         Some(texte) => {
@@ -272,9 +303,10 @@ fn lire_corps(flux: &mut TcpStream, requete: &Requete, reste: Vec<u8>) -> Result
             corps.truncate(n);
             let mut manque = n.saturating_sub(corps.len());
             let mut bloc = [0u8; 16 * 1024];
+            let mut borne = AvecEcheance::new(&mut *flux, DELAI_CORPS);
             while manque > 0 {
                 let voulu = manque.min(bloc.len());
-                let lus = match flux.read(bloc.get_mut(..voulu).unwrap_or_default()) {
+                let lus = match borne.read(bloc.get_mut(..voulu).unwrap_or_default()) {
                     Ok(0) => return Err(Erreur::new(400, "Le corps de la demande est incomplet.")),
                     Ok(lus) => lus,
                     Err(e) if e.kind() == ErrorKind::Interrupted => continue,
@@ -475,7 +507,7 @@ fn servir(
     let _ = client.set_read_timeout(Some(DELAI_ENTREE));
     let _ = client.set_write_timeout(Some(DELAI_ENTREE));
     let _ = client.set_nodelay(true);
-    let (tete, reste) = match lire_tete(client) {
+    let (tete, reste) = match lire_tete(&mut AvecEcheance::new(&mut *client, DELAI_TETE)) {
         Ok(Some(t)) => t,
         Ok(None) => return None,
         Err(e) => {
@@ -490,7 +522,15 @@ fn servir(
             return Some(("?".to_owned(), e.code));
         }
     };
-    let etiquette = format!("{} {}", requete.methode, requete.chemin);
+    // Le journal ne prend que ce qu'on sert : une route inconnue, écrite par n'importe quel programme, n'y entre pas.
+    let etiquette = if ROUTES
+        .iter()
+        .any(|(m, c)| *m == requete.methode && *c == requete.chemin)
+    {
+        format!("{} {}", requete.methode, requete.chemin)
+    } else {
+        "(route inconnue)".to_owned()
+    };
     let anthropic = requete.anthropic();
     let resultat = traiter(client, source, port, arret, &requete, reste);
     match resultat {
@@ -1159,6 +1199,46 @@ mod tests {
             envoye.contains("Content-Length: 3") && envoye.ends_with("abc") && !envoye.contains("/props"),
             "{envoye}"
         );
+    }
+
+    /// Un lecteur qui rend un octet à la fois, avec une pause : un client malveillant ou très lent.
+    struct Goutte(usize);
+
+    impl Read for Goutte {
+        fn read(&mut self, tampon: &mut [u8]) -> std::io::Result<usize> {
+            thread::sleep(Duration::from_millis(20));
+            self.0 += 1;
+            if let Some(o) = tampon.first_mut() {
+                *o = b'a';
+            }
+            Ok(1)
+        }
+    }
+
+    #[test]
+    fn un_en_tete_qui_arrive_goutte_a_goutte_est_coupe_a_l_echeance() {
+        let debut = Instant::now();
+        let mut lent = AvecEcheance::new(Goutte(0), Duration::from_millis(150));
+        let e = lire_tete(&mut lent).unwrap_err();
+        assert_eq!(e.code, 408);
+        assert!(debut.elapsed() < Duration::from_secs(2));
+    }
+
+    #[test]
+    fn une_route_inconnue_n_entre_pas_au_journal() {
+        let (_p, source, port) = demarrer(JETON, None);
+        let (code, ..) = echanger(
+            port,
+            &demande("GET", "/un/chemin/tres/particulier", port, Some(JETON), "", ""),
+        );
+        assert_eq!(code, 404);
+        thread::sleep(Duration::from_millis(200));
+        let lignes = source.journal.lock().unwrap().clone();
+        assert!(
+            lignes.iter().any(|l| l.starts_with("(route inconnue) : 404")),
+            "{lignes:?}"
+        );
+        assert!(lignes.iter().all(|l| !l.contains("particulier")), "{lignes:?}");
     }
 
     #[test]
