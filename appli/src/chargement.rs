@@ -69,6 +69,12 @@ pub fn arguments(demande: &Demande) -> Vec<OsString> {
         "--no-slots".into(),
         "--offline".into(),
     ];
+    // Le nom que le moteur donne au modèle (`/v1/models`) : le nom du fichier, jamais son chemin, que le serveur local
+    // montrerait sinon aux programmes qui le lisent.
+    if let Some(nom) = demande.modele.file_stem() {
+        arguments.push("--alias".into());
+        arguments.push(nom.to_owned());
+    }
     arguments.extend(demande.reglages.iter().map(OsString::from));
     if let Some(vision) = &demande.vision {
         arguments.push("--mmproj".into());
@@ -316,6 +322,8 @@ mod tests {
         assert_eq!(apres("--host").as_deref(), Some("127.0.0.1"));
         assert_eq!(apres("--ctx-size").as_deref(), Some("8192"));
         assert!(a.contains(&"--no-webui".to_owned()));
+        // Le moteur nomme le modèle par son fichier, sans dossier ni extension.
+        assert_eq!(apres("--alias").as_deref(), Some("modele"));
         assert!(!a.iter().any(|x| x.contains("api-key") || x == "--mmproj"));
         assert!(textes(&demande(Some("v.gguf".into()))).contains(&"--mmproj".to_owned()));
     }
