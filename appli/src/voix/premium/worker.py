@@ -34,6 +34,16 @@ CFG = 1.0
 GRAINE = 11
 TEXTE_MAX = 1000
 
+# La voix intégrée de Ming ne garde pas son timbre d'un appel à l'autre : redemandée à chaque morceau, elle glisse d'une
+# voix à une autre (mesuré le 2026-12-19 : 0,59 de similarité au plus bas entre deux morceaux). La voie que Ming
+# documente pour garder une voix est un clip de référence : la voix intégrée dit une fois cette phrase, et tous les
+# morceaux suivants la prennent pour modèle (clonage, tâche MULTILINGUAL, français). Plus stable : 0,71 au plus bas, et
+# aucun son tronqué sur 16 morceaux.
+REFERENCE = "Bonjour, je suis la voix qui lit tes réponses, tranquillement."
+SIGNE_REFERENCE = "ref:"
+# Un morceau dont le son dure moins du tiers de ce qu'un texte de cette longueur demande est un échec : on le refait.
+CARACTERES_PAR_SECONDE = 15.0
+
 
 def repondre(objet):
     SORTIE.write((json.dumps(objet, ensure_ascii=False) + "\n").encode("utf-8"))
@@ -74,6 +84,8 @@ def sonde():
 class Voix:
     def __init__(self):
         self.tts = None
+        # Pour chaque voix : les latents et l'empreinte de locuteur de sa phrase de référence, gardés en mémoire.
+        self.references = {}
 
     def charger(self, dossier):
         import torch
@@ -92,6 +104,18 @@ class Voix:
         flux = self.tts.model.flowloss
         original = flux.sample
         flux.sample = lambda *a, **k: original(*a, **{**k, "steps": PAS})
+        # Le clip de référence n'existe qu'en mémoire : `prepare_prompt` rend ce qui a été gardé pour un chemin « ref:voix ».
+        prepare = self.tts.prepare_prompt
+
+        def prepare_prompt(chemin, use_spk_emb):
+            cle = chemin[0] if isinstance(chemin, list) else chemin
+            if isinstance(cle, str) and cle.startswith(SIGNE_REFERENCE):
+                latents, empreinte = self.references[cle[len(SIGNE_REFERENCE):]]
+                return latents, (empreinte if use_spk_emb else None)
+            return prepare(chemin, use_spk_emb)
+
+        self.tts.prepare_prompt = prepare_prompt
+        self.reference(VOIX[0])  # la voix d'office se prépare au chargement, pas sur la première phrase
         torch.cuda.synchronize()
         info = carte() or {}
         return {
@@ -100,6 +124,56 @@ class Voix:
             "vram_mo": int(torch.cuda.memory_allocated() // (1024 * 1024)),
             "carte": info.get("carte", ""),
         }
+
+    def reference(self, voix):
+        """La phrase de référence de `voix`, dite par la voix intégrée et gardée en mémoire (une seule fois par voix)."""
+        if voix not in self.references:
+            import torch
+
+            torch.manual_seed(GRAINE)
+            onde = self.tts.synthesize(
+                task="IP",
+                text=REFERENCE,
+                language_id="fr",
+                controls={"ip": voix},
+                use_zero_spk_emb=True,
+                cfg=CFG,
+            )
+            self.references[voix] = self.tts._prepare_generated_prompt(onde)
+        return self.references[voix]
+
+    def synthetiser(self, texte, voix):
+        """Le son d'un morceau : au timbre de la phrase de référence ; la voix intégrée seule si cela échoue."""
+        import torch
+
+        self.reference(voix)
+        torch.manual_seed(GRAINE)
+        onde = None
+        try:
+            onde = self.tts.synthesize(
+                task="MULTILINGUAL",
+                text=texte,
+                language_id="fr",
+                prompt_wav_path=SIGNE_REFERENCE + voix,
+                prompt_text=REFERENCE,
+                use_spk_emb=True,
+                cfg=CFG,
+            )
+        except torch.cuda.OutOfMemoryError:
+            raise
+        except Exception:  # noqa: BLE001 : la lecture continue avec la voix intégrée seule
+            onde = None
+        if onde is not None and onde.shape[-1] / self.tts.sample_rate >= len(texte) / CARACTERES_PAR_SECONDE / 3:
+            return onde
+        torch.manual_seed(GRAINE)
+        return self.tts.synthesize(
+            task="IP",
+            text=texte,
+            language_id="fr",
+            controls={"ip": voix},
+            use_zero_spk_emb=True,
+            cfg=CFG,
+        )
 
     def dire(self, demande):
         ident = demande.get("id")
@@ -117,16 +191,8 @@ class Voix:
         import torch
 
         debut = time.perf_counter()
-        torch.manual_seed(GRAINE)
         try:
-            onde = self.tts.synthesize(
-                task="IP",
-                text=texte,
-                language_id="fr",
-                controls={"ip": voix},
-                use_zero_spk_emb=True,
-                cfg=CFG,
-            )
+            onde = self.synthetiser(texte, voix)
         except torch.cuda.OutOfMemoryError:
             return {"id": ident, "erreur": "la mémoire vidéo ne suffit plus (une autre appli l'occupe ?)"}
         son = onde.squeeze(0).float().cpu().numpy()

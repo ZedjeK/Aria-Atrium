@@ -8,6 +8,7 @@ sont dans `docs/releases/`.
 ### Ajouté
 
 - La lecture à voix haute : un bouton « Lire » sur chaque réponse la dit avec la voix française de Windows, installée sur ton PC, et un second clic l'arrête. « Réglages › Voix » règle le bouton, la voix et la vitesse, et fait écouter un exemple. Rien à télécharger, et le texte ne part nulle part.
+- La voix premium garde le même timbre d'un morceau à l'autre : elle prend une phrase de référence, dite une fois au chargement, pour modèle de tout ce qu'elle lit, au lieu de changer de voix au fil d'un long texte. Le chargement dure environ 4 s de plus.
 - La voix premium de la lecture : Ming 3.0 (0,5B, licence MIT), voix UK_Charlotte, bien plus naturelle que la voix de Windows. Elle se télécharge sur ton clic dans « Réglages › Voix » (environ 5,2 Go : Python, PyTorch et le modèle, aux adresses et aux empreintes figées dans l'exe), demande une carte NVIDIA (6 Go de mémoire vidéo au moins) et se retire d'un clic. Si elle échoue, la voix de Windows reprend.
 
 ### Sécurité
