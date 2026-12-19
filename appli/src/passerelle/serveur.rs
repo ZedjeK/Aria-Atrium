@@ -559,6 +559,22 @@ fn traiter(
     transmettre(client, &amont, requete, &corps, arret)
 }
 
+/// Ferme la connexion sans la déchirer : fermer un socket qui a encore des octets à lire envoie un RST, et le client
+/// perdrait la fin de la réponse. On clôt l'écriture, puis on vide un instant ce qui arrive encore.
+fn fermer_poliment(flux: &mut TcpStream) {
+    let _ = flux.shutdown(Shutdown::Write);
+    let _ = flux.set_read_timeout(Some(Duration::from_millis(200)));
+    let mut bloc = [0u8; 4096];
+    let mut vus = 0usize;
+    while vus < 256 * 1024 {
+        match flux.read(&mut bloc) {
+            Ok(0) | Err(_) => break,
+            Ok(n) => vus += n,
+        }
+    }
+    let _ = flux.shutdown(Shutdown::Both);
+}
+
 /// La passerelle qui écoute. La lâcher la ferme.
 pub struct Passerelle {
     arret: Arc<AtomicBool>,
@@ -642,7 +658,7 @@ fn boucle(ecouteur: &TcpListener, port: u16, source: &Arc<dyn Source>, arret: &A
                                 debut.elapsed().as_millis()
                             ));
                         }
-                        let _ = flux.shutdown(Shutdown::Both);
+                        fermer_poliment(&mut flux);
                     });
             }
             Err(e) if e.kind() == ErrorKind::WouldBlock => thread::sleep(Duration::from_millis(25)),
@@ -1102,6 +1118,64 @@ mod tests {
             fini.recv_timeout(Duration::from_secs(10)).unwrap(),
             "le moteur aurait dû voir le départ du client"
         );
+    }
+
+    #[test]
+    fn les_demandes_tordues_sont_refusees_ou_ramenees_a_une_seule() {
+        let (moteur, recu) = faux_moteur(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok".to_vec());
+        let (_p, _s, port) = demarrer(
+            JETON,
+            Some(Amont {
+                port: moteur,
+                cle: "k".into(),
+            }),
+        );
+        // Adresse en forme absolue, ou qui sort du chemin : refusées avant tout.
+        let brut = format!(
+            "GET http://evil.test/v1/models HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nAuthorization: Bearer {JETON}\r\n\r\n"
+        );
+        assert_eq!(echanger(port, brut.as_bytes()).0, 400);
+        let (code, ..) = echanger(
+            port,
+            &demande("GET", "/v1/models/../props", port, Some(JETON), "", ""),
+        );
+        assert_eq!(code, 404);
+        let (code, ..) = echanger(port, &demande("HEAD", "/v1/models", port, Some(JETON), "", ""));
+        assert_eq!(code, 405);
+        // Un caractère de commande dans un en-tête : httparse le refuse.
+        let brut = format!(
+            "GET /v1/models HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nX-Mal: a\u{1}b\r\nAuthorization: Bearer {JETON}\r\n\r\n"
+        );
+        assert_eq!(echanger(port, brut.as_bytes()).0, 400);
+        // Content-Length et découpé ensemble (contrebande de requête) : le découpé l'emporte, et le moteur ne reçoit
+        // qu'une demande, avec la longueur qu'on a comptée nous-mêmes.
+        let brut = format!(
+            "POST /v1/messages HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nx-api-key: {JETON}\r\nContent-Length: 4\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nabc\r\n0\r\n\r\nGET /props HTTP/1.1\r\nHost: x\r\n\r\n"
+        );
+        let (code, ..) = echanger(port, brut.as_bytes());
+        assert_eq!(code, 200);
+        let envoye = String::from_utf8(recu.recv_timeout(Duration::from_secs(5)).unwrap()).unwrap();
+        assert!(
+            envoye.contains("Content-Length: 3") && envoye.ends_with("abc") && !envoye.contains("/props"),
+            "{envoye}"
+        );
+    }
+
+    #[test]
+    fn deux_demandes_sur_une_connexion_n_en_servent_qu_une() {
+        let (moteur, _recu) = faux_moteur(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok".to_vec());
+        let (_p, _s, port) = demarrer(
+            JETON,
+            Some(Amont {
+                port: moteur,
+                cle: "k".into(),
+            }),
+        );
+        let un = format!(
+            "GET /v1/models HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nAuthorization: Bearer {JETON}\r\n\r\n"
+        );
+        let (_, tete, corps) = echanger(port, format!("{un}{un}").as_bytes());
+        assert_eq!(format!("{tete}\r\n\r\n{corps}").matches("HTTP/1.1 ").count(), 1);
     }
 
     #[test]
