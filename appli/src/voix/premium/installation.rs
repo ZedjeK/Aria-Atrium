@@ -235,9 +235,33 @@ pub fn verifier_moteur(dossier: &Path) -> Result<(), String> {
     Ok(())
 }
 
+/// Remet le code de l'exe dans un moteur dont seul le code a changé (une version d'Atrium qui corrige le travailleur) :
+/// Python, PyTorch et le `._pth` sont ceux qu'on a posés, rien ne se retélécharge. Rend `vrai` si le code a été réécrit.
+fn reparer_code_du(dossier: &Path) -> bool {
+    let python = dossier.join("python");
+    let structure_ok = python.join("python.exe").is_file()
+        && python
+            .join("Lib")
+            .join("site-packages")
+            .join("torch")
+            .join("__init__.py")
+            .is_file()
+        && fs::read_to_string(python.join("python310._pth")).is_ok_and(|p| p == PTH);
+    structure_ok
+        && verifier_moteur(dossier).is_err()
+        && ecrire_code(dossier).is_ok()
+        && verifier_moteur(dossier).is_ok()
+}
+
 /// Ce qui est installé, sans lire les gros fichiers : une présence aux bonnes tailles, et le moteur tel qu'on l'a posé.
 pub fn etat(commun: &Commun) -> Result<Etat, String> {
     let e = epingles()?;
+    if let Some(dossier) = dossier_moteur(commun)
+        && verifier_moteur(&dossier).is_err()
+        && let Ok(_verrou) = commun.verrouiller(APPLI)
+    {
+        reparer_code_du(&dossier);
+    }
     let dossier = dossier_modele(commun);
     let modele_present = e
         .modele
@@ -767,6 +791,23 @@ mod tests {
         // Python retiré.
         fs::remove_file(temp.path().join("python").join("python.exe")).unwrap();
         assert!(verifier_moteur(temp.path()).is_err());
+    }
+
+    #[test]
+    fn un_code_change_se_remet_sans_rien_retelecharger_mais_un_python_change_non() {
+        let temp = tempfile::tempdir().unwrap();
+        moteur_factice(temp.path());
+        fs::write(temp.path().join("code").join("worker.py"), b"ancien travailleur").unwrap();
+        assert!(verifier_moteur(temp.path()).is_err());
+        assert!(reparer_code_du(temp.path()));
+        assert_eq!(verifier_moteur(temp.path()), Ok(()));
+        // Un `._pth` qui n'est pas le nôtre n'est pas réparé : le moteur n'est plus celui qu'on a posé.
+        fs::write(temp.path().join("python").join("python310._pth"), "C:\\autre\r\n").unwrap();
+        fs::write(temp.path().join("code").join("worker.py"), b"ancien").unwrap();
+        assert!(!reparer_code_du(temp.path()));
+        // Pas de PyTorch : rien à réparer.
+        let vide = tempfile::tempdir().unwrap();
+        assert!(!reparer_code_du(vide.path()));
     }
 
     #[test]
