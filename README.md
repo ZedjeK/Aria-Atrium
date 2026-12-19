@@ -45,7 +45,7 @@ Il se souvient d'une conversation à l'autre de ce que tu lui dis de durable : c
 la page « Réglages › Souvenirs » permet de tout corriger ou couper, avec une fiche « Toi » que tu remplis, et une
 conversation « Privée » ne lit ni n'écrit rien. La fiche et les souvenirs de la 0.27 sont repris.
 Un bouton « Dicter » écrit dans la saisie ce que tu dis, pour que tu le relises avant d'envoyer : il tourne sur ton processeur, le modèle (environ 650 Mo) se télécharge sur ton clic dans « Réglages › Voix », et le son n'est ni enregistré ni envoyé.
-À partir de la version qui suivra la 1.0.0-essai.13, un bouton « Lire » sur chaque réponse la dit à voix haute, et le texte ne part nulle part. Avec la voix française de Windows, installée sur ton PC, rien n'est à télécharger. Avec la voix premium (Ming 3.0, voix UK_Charlotte), bien plus naturelle, il faut une carte NVIDIA (6 Go de mémoire vidéo au moins) et environ 5,2 Go à télécharger sur ton clic dans « Réglages › Voix » : Python, PyTorch et le modèle, rangés dans le dossier commun des applis Aria, sans toucher à ton Python.
+Un bouton « Lire » sur chaque réponse la dit à voix haute, et le texte ne part nulle part. Avec la voix française de Windows, installée sur ton PC, rien n'est à télécharger. Avec la voix premium (Ming 3.0, voix UK_Charlotte), bien plus naturelle, il faut une carte NVIDIA (6 Go de mémoire vidéo au moins) et environ 5,2 Go à télécharger sur ton clic dans « Réglages › Voix » : Python, PyTorch et le modèle, rangés dans le dossier commun des applis Aria, sans toucher à ton Python.
 Avec « Livrer sur GitHub », l'agent livreur mène un changement jusqu'à la fusion sur le dépôt du
 dossier (il faut `git` et `gh` connecté).
 
