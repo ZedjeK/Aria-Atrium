@@ -16,14 +16,14 @@ Ce que cette appli a de propre. À relire avant toute modification, et à tenir 
 | Démarrage automatique | Non : l'appli ne sert pas en arrière-plan |
 | Installation | Dans `%USERPROFILE%\.Aria-Atrium\programme` (décision 0008) |
 | Linux isolé | Distribution WSL « Aria-Atrium » (voir « Linux isolé ») ; demande WSL déjà en place |
-| Port local | Aucun pour l'interface. llama-server sur `127.0.0.1:8701`, avec une clé tirée à chaque lancement |
-| Données de l'utilisateur | `%USERPROFILE%\.Aria-Atrium` : réglages, conversations, fiches des modèles, souvenirs et fiche « Toi » (`souvenirs.json`, `toi.json`, en clair), choix de voix (`voix.json`). Secrètes : les variables des extensions MCP, chiffrées par DPAPI |
+| Port local | Aucun pour l'interface. llama-server sur `127.0.0.1:8701`, avec une clé tirée à chaque lancement. Le serveur local, coupé d'office, sur `127.0.0.1:8720` (réglable) quand l'utilisateur le coche : voir « Serveur local » |
+| Données de l'utilisateur | `%USERPROFILE%\.Aria-Atrium` : réglages, conversations, fiches des modèles, souvenirs et fiche « Toi » (`souvenirs.json`, `toi.json`, en clair), choix de voix (`voix.json`), choix du serveur local (`passerelle.json`). Secrètes : les variables des extensions MCP, chiffrées par DPAPI |
 | Écritures hors du dossier de données | Raccourci du Bureau (case décochée d'office) ; inscription aux notifications de Windows, à la première notification montrée (`HKCU\Software\Classes\AppUserModelId\Aria.Atrium`, retirée à la désinstallation) ; dossier commun `%USERPROFILE%\.Aria` (dont, pour la dictée, `modeles\voix\` et `moteurs\sherpa-onnx\`, et, pour la voix premium, `modeles\voix\ming-3.0-tts-0.5b\` et `moteurs\ming-tts\`, plus la déclaration de la mémoire vidéo occupée) ; la distribution déclarée dans WSL, sur clic. Avec l'agent : le dossier attaché à une conversation et ce que font les commandes, avec accord |
 | Données reprises d'une ancienne version | Voir « Reprise de la 0.27 » |
 | Connexions sortantes | Voir « Connexions sortantes » |
 | Composants tiers embarqués | Dans l'exe : polices Space Grotesk et IBM Plex Mono (SIL OFL 1.1), crates Rust et paquets npm. Téléchargés à la demande : llama.cpp et le fork de PrismML (MIT), Parakeet TDT 0.6B v3 (poids de NVIDIA en CC BY 4.0, export int8 par sherpa-onnx), sherpa-onnx (Apache-2.0) et ONNX Runtime (MIT), Ming 3.0 (poids et code en MIT) avec le Python 3.10 embarqué de python.org (licence PSF) et 50 paquets Python dont PyTorch (BSD) et ses bibliothèques CUDA (licence NVIDIA), pour la voix premium ; le code de Ming (MIT) est dans l'exe, runtime CUDA (licence NVIDIA), image Debian et ses paquets (licences libres de Debian), SearXNG (AGPL-3.0) et ses paquets Python |
 | Réussite de la 1.0 | À partir du zip : installer, retrouver les conversations de la 0.27, charger un modèle déjà présent et obtenir une réponse en streaming, sans toucher à un fichier ni à une ligne de commande |
-| Prochaine version : objectif | 1.0.0-essai.16 : le serveur local compatible OpenAI et Claude (cadrage à valider), puis la stabilisation vers la 1.0.0. La lecture à voix haute est sortie en essai.14 et corrigée en essai.15, la dictée en essai.13, les souvenirs et la fiche « Toi » en essai.12. Voir « Souvenirs et voix » |
+| Prochaine version : objectif | 1.0.0-essai.16 : le serveur local compatible OpenAI et Claude (cadré le 2026-12-19, voir « Serveur local »), puis la stabilisation vers la 1.0.0. La lecture à voix haute est sortie en essai.14 et corrigée en essai.15, la dictée en essai.13, les souvenirs et la fiche « Toi » en essai.12. Voir « Souvenirs et voix » |
 | Non-objectifs | Navigateur piloté, contrôle du PC, modèles dans le cloud. Le Linux isolé et SearXNG sont entrés au plan le 2026-12-07 (`docs/FEUILLE-DE-ROUTE.md`) |
 | Plateformes | Windows 11 et Windows 10 22H2, x64 |
 | Budget | Exe de 25 Mo au plus ; 300 Mo de mémoire au repos sans modèle, WebView2 compris ; ouverture en 2 s au plus. Mesuré le 2026-12-07 : exe 6 Mo, 102 Mo au repos, ouverture 0,6 s au plus. Avec la lecture des PDF (2026-12-15) : exe 11 Mo. Fond animé affiché : environ 25 % d'un cœur ; fenêtre réduite : 0 % |
@@ -108,6 +108,41 @@ Un bouton « Lire » sur chaque réponse du modèle, à côté de « Copier », 
 - **Sans voix française** : le bouton « Lire » n'est pas montré, et la page « Voix » dit où en ajouter une (« Heure et langue », « Voix »).
 - **Vitesse** (dans le bac, Windows Sandbox sans réseau, voix Hortense et Julie) : le premier son arrive de 47 à 127 ms après le clic ; la réponse d'essai dure 22 s à la vitesse 1 et 38 s à 0,5.
 - **Pas dedans** : le clonage de voix, la lecture automatique des réponses, la pause, la vitesse pour la voix premium.
+
+## Serveur local
+
+Les autres programmes du PC (Claude Code, les kits d'OpenAI et d'Anthropic, un éditeur, un script) peuvent parler au modèle chargé dans Atrium, par l'API d'OpenAI ou par celle d'Anthropic (« compatible Claude »). Cadrage : issue #206, décidé le 2026-12-19.
+
+- **Coupé d'office.** Une case « Ouvrir le serveur local » dans « Réglages », « Serveur local ». Tant qu'elle n'est pas cochée, rien n'écoute.
+- **Boucle locale seulement** : `127.0.0.1`, jamais le réseau local ni Internet, même sur demande. Port d'office 8720, réglable de 1024 à 65535 (pas 8701, celui du moteur). Le port est inscrit au registre `docs/PORTS.md` d'Aria-Modele.
+- **Une passerelle devant le moteur**, pas le moteur exposé : `llama-server` (8701) a une clé qui change à chaque chargement et des routes d'administration (`/props`, `/slots`, `/metrics`). La passerelle présente un jeton stable, une liste de routes et des défenses de boucle locale, puis transmet au moteur avec sa clé à lui, que l'utilisateur ne voit jamais.
+- **Routes permises** : `GET /v1/models`, `POST /v1/chat/completions`, `POST /v1/completions`, `POST /v1/messages`, `POST /v1/messages/count_tokens`, `GET /health`. Tout le reste : 404 ; un mauvais verbe : 405.
+- **Le nom du modèle demandé est ignoré** : toute demande est servie par le modèle chargé, et `/v1/models` le nomme.
+- **Rien n'est gardé** : les demandes de la passerelle n'entrent pas dans les conversations, et le journal ne note que la route (sans sa requête), le code et la durée (`serveur`), jamais le texte.
+
+| Pièce | Rôle |
+| --- | --- |
+| `passerelle::serveur` | HTTP/1.1 minimal (`std::net` et `httparse`, une demande par connexion, `Connection: close`). Lit l'en-tête (32 Ko au plus) et le corps (32 Mio au plus, `Content-Length` ou découpé), puis transmet au moteur et rend sa réponse octet par octet, sans tampon : un flux SSE arrive mot à mot, et le départ du client ferme la connexion au moteur, qui arrête son calcul. Pas de bibliothèque de serveur HTTP : `tiny_http` regroupe les petits morceaux d'un flux. |
+| `passerelle` (module) | Les réglages (`passerelle.json` : case et port), le jeton, et les quatre commandes de l'interface (`etat_passerelle`, `regler_passerelle`, `lire_jeton_passerelle`, `renouveler_jeton_passerelle`). Ouvre la passerelle au lancement si la case était cochée. |
+| `commandes::moteur_pret` | Donne à la passerelle le port et la clé du moteur chargé et prêt ; rien si aucun modèle n'est chargé ou si le moteur s'est arrêté. |
+| Interface (`ServeurLocal.svelte`) | La case, le port, l'état, le jeton (affiché sur clic, copiable, renouvelable ; rangé de la page quand on la quitte) et les exemples de configuration. |
+
+Défenses, dans l'ordre où une demande les rencontre :
+
+1. Seule la boucle locale est servie, et `Host` doit être `127.0.0.1:port` ou `localhost:port` (anti rebond DNS).
+2. Toute demande qui porte un `Origin` est refusée (403) : une page web ne peut pas appeler le PC.
+3. Le jeton, `Authorization: Bearer` (OpenAI, Claude Code) ou `x-api-key` (kits d'Anthropic), est comparé en temps constant ; absent ou faux : 401. Tiré par Atrium (`atrium-` et 32 octets), chiffré par DPAPI dans `secrets\`, jamais écrit en clair, montré sur demande, renouvelable : l'ancien est refusé tout de suite.
+4. Route hors liste : 404 ; mauvais verbe : 405 ; corps trop gros : 413 ; `Content-Length` absent sur un `POST` : 411.
+5. Au plus 4 demandes en même temps (429 au-delà), délais de lecture de 30 s pour ce qui entre.
+6. Aucun modèle chargé : 503 avec `Retry-After`. Atrium répond à l'utilisateur : 429 avec `Retry-After` pour les demandes qui créent du travail, la discussion d'Atrium gardant la priorité.
+7. Les en-têtes du client (`Cookie`, `Origin`…) ne vont pas au moteur : seuls `Content-Type`, `Accept` et `anthropic-version` passent, avec la clé du moteur. Les en-têtes `Access-Control-*` et `Server` de la réponse du moteur sont retirés.
+8. Les erreurs sont au format de l'API visée : celui d'Anthropic sur `/v1/messages…`, celui d'OpenAI ailleurs.
+9. Un moteur qui ne connaît pas `/v1/messages` (version trop ancienne) : 501 avec un message qui le dit.
+
+- **Écritures** : `passerelle.json` dans le dossier de données ; le jeton chiffré dans `secrets\`. Aucune autre.
+- **Connexions** : aucune sortante. Une entrante, sur `127.0.0.1`, quand la case est cochée.
+- **Pas dedans** : l'accès depuis le réseau local ou Internet, plusieurs jetons, des fournisseurs en ligne derrière la passerelle, `/v1/embeddings`, `/v1/files`, l'API Responses d'OpenAI, l'API par lots d'Anthropic, le chargement ou le changement de modèle par l'API, la trace du contenu, des quotas.
+- **Limite connue** : un programme lancé sous le même compte peut lire le jeton (DPAPI protège de l'extérieur du compte, pas de l'intérieur) et parler au moteur. Un petit modèle local déçoit souvent avec Claude Code : il lui faut les outils et un long contexte.
 
 ## Mise à jour des moteurs
 
