@@ -46,6 +46,7 @@ la page « Réglages › Souvenirs » permet de tout corriger ou couper, avec un
 conversation « Privée » ne lit ni n'écrit rien. La fiche et les souvenirs de la 0.27 sont repris.
 Un bouton « Dicter » écrit dans la saisie ce que tu dis, pour que tu le relises avant d'envoyer : il tourne sur ton processeur, le modèle (environ 650 Mo) se télécharge sur ton clic dans « Réglages › Voix », et le son n'est ni enregistré ni envoyé.
 Un bouton « Lire » sur chaque réponse la dit à voix haute, et le texte ne part nulle part. Avec la voix française de Windows, installée sur ton PC, rien n'est à télécharger. Avec la voix premium (Ming 3.0, voix UK_Charlotte), bien plus naturelle, il faut une carte NVIDIA (6 Go de mémoire vidéo au moins) et environ 5,2 Go à télécharger sur ton clic dans « Réglages › Voix » : Python, PyTorch et le modèle, rangés dans le dossier commun des applis Aria, sans toucher à ton Python.
+Le « Serveur local » des Réglages (coupé d'office) laisse un autre programme de ton PC, comme Claude Code, un éditeur ou un script, parler au modèle chargé dans Atrium, avec l'API d'OpenAI ou celle d'Anthropic : il n'écoute que sur `127.0.0.1`, demande un jeton que tu copies, et ne garde rien de ce qui passe.
 Avec « Livrer sur GitHub », l'agent livreur mène un changement jusqu'à la fusion sur le dépôt du
 dossier (il faut `git` et `gh` connecté).
 
@@ -125,6 +126,7 @@ Tout est dans `%USERPROFILE%\.Aria-Atrium` :
 - `journal.json` : les 500 dernières opérations ;
 - `souvenirs.json` et `toi.json` : ce que le modèle retient de toi et ta fiche, en clair ;
 - `voix.json` : tes choix pour la voix (dictée, lecture des réponses) ;
+- `passerelle.json` : tes choix pour le serveur local (la case, le port) ;
 - `sauvegardes\` : une copie datée avant chaque modification, et la version précédente de l'appli ; une copie
   se restaure depuis la page « Journal », après une copie de l'état actuel ;
 - `secrets\` : ce que l'appli garde de secret, chiffré pour ton compte Windows (supprime la ligne si elle n'en garde pas) ;
@@ -231,6 +233,8 @@ repris. Un souvenir supprimé reste dans les anciennes conversations où il a é
 sauvegarde.
 
 Lecture à voix haute : par défaut, c'est la voix française de Windows qui parle, donc sa qualité est la sienne ; sans voix française installée et sans voix premium, le bouton « Lire » n'apparaît pas (« Réglages › Voix » dit où en ajouter une). La voix premium ne tourne que sur une carte NVIDIA, prend environ 3 Go de mémoire vidéo pendant qu'elle lit, a besoin du runtime Visual C++ de Microsoft, ne se règle pas en vitesse et parle français avec des voix intégrées anglaises (UK_Charlotte, UK_George, US_Emma), donc avec un léger accent. Un bloc de code est annoncé, pas lu ; les tableaux, les liens, les images et les émojis ne sont pas lus non plus.
+
+Serveur local : c'est le modèle chargé dans Atrium qui répond, quel que soit le nom de modèle que le programme demande ; sans modèle chargé, le programme reçoit « 503 ». Pendant que tu discutes dans Atrium, les demandes des autres programmes attendent (« 429 ») et leurs kits réessaient d'eux-mêmes. Un petit modèle local déçoit souvent avec Claude Code : il lui faut les outils et un long contexte. Le jeton est chiffré pour ton compte Windows, mais un programme lancé sous ton compte peut le lire ; le serveur ne sort jamais de `127.0.0.1`. L'API d'Anthropic demande un moteur récent : sur un moteur trop ancien, « Réglages », « Moteurs » le met à jour.
 
 Dictée : le modèle se trompe parfois, surtout sur les noms propres, les chiffres et les mots techniques : relis ce qui arrive dans la saisie. Il occupe de 0,7 à 1,3 Go de mémoire pendant que tu dictes, puis jusqu'au délai réglé (5 minutes d'office), et il est rangé avec le moteur dans le dossier commun %USERPROFILE%\.Aria. Le micro s'ouvre par WebView2, avec l'autorisation de Windows (« Confidentialité et sécurité », « Microphone »). Les poids du modèle sont de NVIDIA, sous licence CC BY 4.0 ; le moteur (sherpa-onnx, ONNX Runtime) n'est pas signé, et les empreintes vérifiées au téléchargement ne protègent pas d'un programme lancé sous ton compte.
 
