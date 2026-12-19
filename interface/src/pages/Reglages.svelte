@@ -11,6 +11,7 @@
   import MesModeles from '../composants/MesModeles.svelte';
   import Moteurs from '../composants/Moteurs.svelte';
   import ReglagesAgent from '../composants/ReglagesAgent.svelte';
+  import ServeurLocal from '../composants/ServeurLocal.svelte';
   import Souvenirs from '../composants/Souvenirs.svelte';
   import Voix from '../composants/Voix.svelte';
 
@@ -30,6 +31,7 @@
     { id: 'instructions', titre: 'Instructions' },
     { id: 'souvenirs', titre: 'Souvenirs' },
     { id: 'voix', titre: 'Voix' },
+    { id: 'serveur', titre: 'Serveur local' },
   ];
   let onglet = $state('modeles');
 </script>
@@ -54,6 +56,8 @@
   <Instructions {signaler} />
 {:else if onglet === 'voix'}
   <Voix {signaler} />
+{:else if onglet === 'serveur'}
+  <ServeurLocal {signaler} />
 {:else}
   <Souvenirs {signaler} />
 {/if}

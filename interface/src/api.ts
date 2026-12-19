@@ -832,3 +832,30 @@ export const libererDictee = (): Promise<void> => invoke<void>('liberer_dictee')
 
 /** Le texte d'un enregistrement : 16 kHz, un canal, des `f32` petit-boutistes, envoyés bruts (pas de JSON). */
 export const transcrireDictee = (son: Uint8Array): Promise<string> => invoke<string>('transcrire_dictee', son);
+
+/** Le serveur local : ce que la page « Serveur local » montre. */
+export interface EtatPasserelle {
+  /** La case est cochée. */
+  actif: boolean;
+  port: number;
+  /** Le port écoute vraiment. */
+  ecoute: boolean;
+  /** L'adresse à donner aux programmes. */
+  adresse: string;
+  /** Pourquoi elle n'écoute pas alors que la case est cochée. */
+  erreur: string | null;
+  /** Un modèle est chargé et prêt : sans lui, la passerelle répond 503. */
+  modeleCharge: boolean;
+}
+
+export const etatPasserelle = (): Promise<EtatPasserelle> => invoke<EtatPasserelle>('etat_passerelle');
+
+/** Coche ou décoche le serveur local, et règle son port. */
+export const reglerPasserelle = (active: boolean, port: number): Promise<EtatPasserelle> =>
+  invoke<EtatPasserelle>('regler_passerelle', { active, port });
+
+/** Le jeton du serveur local : montré sur demande seulement. */
+export const lireJetonPasserelle = (): Promise<string> => invoke<string>('lire_jeton_passerelle');
+
+/** Remplace le jeton : les programmes qui avaient l'ancien sont refusés tout de suite. */
+export const renouvelerJetonPasserelle = (): Promise<string> => invoke<string>('renouveler_jeton_passerelle');
