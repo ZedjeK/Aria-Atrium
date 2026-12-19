@@ -8,7 +8,7 @@ import { messageErreur } from 'aria-interface';
 import { direPremium, preparerVoixPremium, reglerLecture } from '../api';
 import { bornerVitesse, choisirVoix, fragmenter, texteALire, voixLocalesFrancaises } from './lecture';
 import { lirePremium, premium, premiumInstallee } from './premium.svelte';
-import { decoderSon, morceauxPourMing } from './voixPremium';
+import { PlanDeLecture, RHO_DEFAUT, decoderSon, rhoMesure, taillePermise } from './voixPremium';
 import { lire as lireEtatVoix, voix } from './voix.svelte';
 
 /** L'identifiant sous lequel l'exemple de la page « Voix » se lit. */
@@ -110,7 +110,7 @@ export function arreter(): void {
 
 /** Lit avec la voix premium. Rend `faux` si elle n'a rien pu dire du tout : l'appelant passe alors à Windows. */
 async function parlerPremium(id: string, texte: string, mien: number, debut: number): Promise<boolean> {
-  const morceaux = morceauxPourMing(texte);
+  const plan = new PlanDeLecture(texte);
   lecture.id = id;
   lecture.chargement = true;
   try {
@@ -129,9 +129,14 @@ async function parlerPremium(id: string, texte: string, mien: number, debut: num
   const nomVoix = voix.etat?.voixMing ?? 'UK_Charlotte';
   let fin = sortie.currentTime;
   let derniere: AudioBufferSourceNode | null = null;
-  // La phrase suivante se calcule pendant que celle-ci se joue.
-  let attendue = direPremium(morceaux[0] ?? '', nomVoix);
-  for (let n = 0; n < morceaux.length; n++) {
+  // Le morceau suivant se calcule pendant que celui-ci se joue ; sa taille se règle sur l'avance du son et sur la
+  // vitesse mesurée de la carte : trop long, il ferait taire la lecture au milieu du texte.
+  let courant = plan.suivant();
+  if (courant === undefined) return true;
+  let attendue = direPremium(courant, nomVoix);
+  let demandeLe = performance.now();
+  let rho = RHO_DEFAUT;
+  for (let n = 0; courant !== undefined; n++) {
     let corps: ArrayBuffer;
     try {
       corps = await attendue;
@@ -149,8 +154,7 @@ async function parlerPremium(id: string, texte: string, mien: number, debut: num
       return true;
     }
     if (mien !== jeton) return true;
-    const suivante = morceaux[n + 1];
-    if (suivante !== undefined) attendue = direPremium(suivante, nomVoix);
+    const calculS = (performance.now() - demandeLe) / 1000;
     try {
       const son = decoderSon(corps);
       const tampon = sortie.createBuffer(1, son.echantillons.length, son.taux);
@@ -163,12 +167,19 @@ async function parlerPremium(id: string, texte: string, mien: number, debut: num
       fin = quand + tampon.duration;
       sources.push(source);
       derniere = source;
+      rho = rhoMesure(calculS, tampon.duration);
     } catch (e) {
       arreter();
       echec(id, messageErreur(e));
       return true;
     }
     if (n === 0) lecture.demarrageMs = Math.round(performance.now() - debut);
+    const suivant = plan.suivant(taillePermise(fin - sortie.currentTime, rho));
+    if (suivant !== undefined) {
+      attendue = direPremium(suivant, nomVoix);
+      demandeLe = performance.now();
+    }
+    courant = suivant;
   }
   if (derniere) {
     derniere.onended = () => {
