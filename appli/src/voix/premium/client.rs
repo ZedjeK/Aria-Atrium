@@ -99,10 +99,29 @@ pub fn commande(dossier: &Path, arguments: &[&str]) -> Command {
     c
 }
 
+/// Les lignes d'un tube, sans jamais s'arrêter sur un octet qui n'est pas de l'UTF-8 : une bibliothèque peut écrire sur
+/// l'erreur standard dans la page de code de Windows (un « é » en un octet). `BufRead::lines` s'arrêterait là, le tube
+/// se fermerait, et le travailleur échouerait à son écriture suivante (« OSError : [Errno 22] »). Une ligne illisible
+/// est reprise avec des caractères de remplacement ; seule une vraie fin ou une vraie erreur du tube arrête la lecture.
+fn lignes_tolerantes(tube: impl Read) -> impl Iterator<Item = String> {
+    let mut lecteur = BufReader::new(tube);
+    std::iter::from_fn(move || {
+        let mut octets = Vec::new();
+        match lecteur.read_until(b'\n', &mut octets) {
+            Ok(0) | Err(_) => None,
+            Ok(_) => {
+                while matches!(octets.last(), Some(b'\n' | b'\r')) {
+                    octets.pop();
+                }
+                Some(String::from_utf8_lossy(&octets).into_owned())
+            }
+        }
+    })
+}
+
 fn lire_sortie(sortie: impl Read + Send + 'static, canal: std::sync::mpsc::Sender<Recu>) {
     thread::spawn(move || {
-        for ligne in BufReader::new(sortie).lines() {
-            let Ok(ligne) = ligne else { break };
+        for ligne in lignes_tolerantes(sortie) {
             // Une ligne qui n'est pas du JSON n'est pas de lui : on l'ignore.
             if let Ok(valeur) = serde_json::from_str::<Value>(&ligne)
                 && canal.send(Recu::Ligne(valeur)).is_err()
@@ -116,8 +135,7 @@ fn lire_sortie(sortie: impl Read + Send + 'static, canal: std::sync::mpsc::Sende
 
 fn garder_la_fin(erreur: impl Read + Send + 'static, tampon: Arc<Mutex<String>>) {
     thread::spawn(move || {
-        for ligne in BufReader::new(erreur).lines() {
-            let Ok(ligne) = ligne else { break };
+        for ligne in lignes_tolerantes(erreur) {
             let mut t = tampon.lock().unwrap_or_else(PoisonError::into_inner);
             t.push_str(&ligne);
             t.push('\n');
@@ -394,6 +412,22 @@ mod tests {
         // Juste ce qu'on permet.
         let juste = STANDARD.encode(vec![0u8; SON_MAX_OCTETS]);
         assert!(lire_reponse(&json!({ "id": 7, "taux": 44100, "pcm": juste }), 7).is_ok());
+    }
+
+    #[test]
+    fn une_ligne_qui_n_est_pas_de_l_utf8_ne_coupe_pas_la_lecture_du_tube() {
+        // Un « é » de la page de code de Windows (0xE9) au milieu d'une ligne, comme le travailleur en écrivait.
+        let flux: &[u8] = b"avant\nr\xe9ponses d'Atrium\r\n\ndernier sans fin de ligne";
+        let lignes: Vec<String> = lignes_tolerantes(flux).collect();
+        assert_eq!(
+            lignes,
+            [
+                "avant",
+                "r\u{fffd}ponses d'Atrium",
+                "",
+                "dernier sans fin de ligne"
+            ]
+        );
     }
 
     #[test]

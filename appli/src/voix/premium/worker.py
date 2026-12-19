@@ -22,6 +22,8 @@ import time
 
 # La vraie sortie standard est gardée pour les réponses ; le reste de ce que le programme imprime part sur l'erreur.
 SORTIE = sys.stdout.buffer
+# L'erreur standard est en UTF-8, jamais dans la page de code de Windows : l'appli la lit ligne à ligne.
+sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 sys.stdout = sys.stderr
 
 # Les trois voix intégrées de Ming que l'appli propose, et les réglages choisis à l'oreille le 2026-12-18 : 4 pas de
