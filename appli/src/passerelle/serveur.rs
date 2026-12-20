@@ -1022,22 +1022,55 @@ mod tests {
         assert_eq!(echanger(port, brut.as_bytes()).0, 411);
     }
 
+    /// Une boucle d'accueil témoin : elle attend une connexion sans sonder et répond tout de suite. Elle donne le temps
+    /// qu'un échange de ce genre prend à la machine, à cet instant (les tests tournent en parallèle, et la CI est lente).
+    fn temoin(echanges: usize) -> u16 {
+        let ecouteur = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let port = ecouteur.local_addr().unwrap().port();
+        thread::spawn(move || {
+            for _ in 0..echanges {
+                let Ok((mut flux, _)) = ecouteur.accept() else {
+                    return;
+                };
+                let _ = lire_tete(&mut flux);
+                let _ = flux.write_all(
+                    b"HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+                );
+                let _ = flux.shutdown(Shutdown::Write);
+            }
+        });
+        port
+    }
+
     #[test]
     fn une_demande_n_attend_pas_la_boucle_d_accueil() {
+        const N: usize = 21;
         let (_p, _s, port) = demarrer(JETON, None);
+        let port_temoin = temoin(N);
         let brut = demande("GET", "/v1/models", port, None, "", "");
-        let mut durees: Vec<Duration> = (0..21)
-            .map(|_| {
-                let debut = Instant::now();
-                assert_eq!(echanger(port, &brut).0, 401);
-                debut.elapsed()
-            })
-            .collect();
-        durees.sort();
-        // Une boucle qui sonde toutes les 25 ms fait attendre chaque demande ; la passerelle doit ajouter bien
-        // moins de 20 ms (critère de l'issue de cadrage).
-        let mediane = durees.get(10).copied().unwrap_or_default();
-        assert!(mediane < Duration::from_millis(12), "médiane : {mediane:?}");
+        let brut_temoin = demande("GET", "/v1/models", port_temoin, None, "", "");
+        let (mut passerelle, mut temoins) = (Vec::new(), Vec::new());
+        // Un échange chez le témoin, puis un chez la passerelle, tour à tour : la charge de la machine pèse sur les deux.
+        for _ in 0..N {
+            let debut = Instant::now();
+            assert_eq!(echanger(port_temoin, &brut_temoin).0, 401);
+            temoins.push(debut.elapsed());
+            let debut = Instant::now();
+            assert_eq!(echanger(port, &brut).0, 401);
+            passerelle.push(debut.elapsed());
+        }
+        passerelle.sort();
+        temoins.sort();
+        let (m_passerelle, m_temoin) = (
+            passerelle.get(N / 2).copied().unwrap_or_default(),
+            temoins.get(N / 2).copied().unwrap_or_default(),
+        );
+        // Une boucle qui sonde toutes les 25 ms fait attendre chaque demande de 25 ms de plus que le témoin ; la
+        // passerelle doit ajouter bien moins de 20 ms (critère de l'issue de cadrage).
+        assert!(
+            m_passerelle < m_temoin + Duration::from_millis(15),
+            "médiane : {m_passerelle:?}, témoin : {m_temoin:?}"
+        );
     }
 
     #[test]
