@@ -24,7 +24,7 @@ on en est ; il se met à jour à chaque lot.
 | 4. Recherche web | SearXNG installé à la demande dans la distribution (non embarqué : licence AGPL), lecture d'une page, accord par requête avec « Toujours ici » | fait, à essayer | des essais |
 | 5. Compétences et artefacts | `SKILL.md` (créer, importer, appliquer avec « / »), mémoire de projet, artefacts isolés du réseau et des fichiers | fait, à essayer | des essais |
 | 6. Extensions MCP | Serveurs locaux, accord par outil, jetons chiffrés par DPAPI : fait. Restent les serveurs distants (HTTP) | en partie | tes serveurs à brancher, et dire s'il t'en faut de distants |
-| 7. Réglages complets | Fiche par modèle, instructions, question, vérification, résumé, pièces jointes, outils GitHub, recherche Hugging Face : fait. Reste le serveur local compatible OpenAI | en partie | des essais ; dire si tu veux le serveur local |
+| 7. Réglages complets | Fiche par modèle, instructions, question, vérification, résumé, pièces jointes, outils GitHub, recherche Hugging Face : fait. Serveur local compatible OpenAI et Claude : fait (essai.16) | fait, à essayer | des essais |
 | 8. Voix, essai.13 à essai.15 | Dictée par Parakeet TDT 0.6B v3 (sherpa-onnx), texte relu avant l'envoi ; lecture des réponses avec la voix de Windows et la voix premium Ming 3.0, Charlotte, installée sur clic (essai.14) ; voix premium corrigée : un seul timbre, un premier son plus rapide (essai.15) | fait, à essayer | des essais |
 | 9. Sous-agents et tâches longues | Quatre agents appelés par le modèle, en parallèle en lecture : fait. Restent les notifications | en partie | des essais |
 | 10. PowerShell administrateur | Sur plan validé : une décision dans Aria-Modele d'abord (fiche, « Écarts au contrat ») | à faire | ta décision |
@@ -35,7 +35,7 @@ on en est ; il se met à jour à chaque lot.
 | 14. Parité, essai.11 | Plusieurs réponses en même temps (#163), agents et skills créés par l'utilisateur (#164) | fait, à essayer | des essais |
 | 15. Souvenirs, essai.12 | Fiche « Toi », souvenirs retenus par le modèle avec « Annuler », page pour les corriger, conversation privée, reprise de la 0.27 | fait, à essayer | des essais |
 
-Ordre arrêté le 2026-12-17, découpé le 2026-12-18 : le lot 15 (essai.12, sorti), puis le lot 8 (dictée en essai.13, sortie ; lecture avec la voix de Windows et la voix premium en essai.14, sortie ; correctifs de la voix premium en essai.15). Ensuite, le serveur local compatible OpenAI et Claude (reste du lot 7), cadré le 2026-12-19.
+Ordre arrêté le 2026-12-17, découpé le 2026-12-18 : le lot 15 (essai.12, sorti), puis le lot 8 (dictée en essai.13, sortie ; lecture avec la voix de Windows et la voix premium en essai.14, sortie ; correctifs de la voix premium en essai.15). Puis le serveur local compatible OpenAI et Claude (reste du lot 7, cadré le 2026-12-19) en essai.16, sorti.
 
 ## Restent hors du plan tant qu'ils ne sont pas demandés
 
