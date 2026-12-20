@@ -628,10 +628,11 @@ fn fermer_poliment(flux: &mut TcpStream) {
 /// La passerelle qui écoute. La lâcher la ferme.
 pub struct Passerelle {
     arret: Arc<AtomicBool>,
+    port: u16,
     fil: Option<JoinHandle<()>>,
 }
 
-/// Compte une place prise (une connexion servie, ou un refus qu'on ferme), et la rend à la fin, quoi qu'il arrive.
+/// Compte une place prise (une demande servie, ou une fermeture en cours), et la rend à la fin, quoi qu'il arrive.
 struct Place(Arc<AtomicUsize>);
 
 impl Drop for Place {
@@ -648,7 +649,6 @@ impl Passerelle {
     pub fn demarrer(port: u16, source: Arc<dyn Source>) -> Result<Self, String> {
         let ecouteur = TcpListener::bind(("127.0.0.1", port))
             .map_err(|e| format!("le port {port} n'est pas libre : {e}"))?;
-        ecouteur.set_nonblocking(true).map_err(|e| e.to_string())?;
         let arret = Arc::new(AtomicBool::new(false));
         let drapeau = Arc::clone(&arret);
         let fil = thread::Builder::new()
@@ -657,6 +657,7 @@ impl Passerelle {
             .map_err(|e| e.to_string())?;
         Ok(Self {
             arret,
+            port,
             fil: Some(fil),
         })
     }
@@ -665,6 +666,10 @@ impl Passerelle {
     pub fn arreter(&mut self) {
         self.arret.store(true, Ordering::SeqCst);
         if let Some(fil) = self.fil.take() {
+            // La boucle attend une connexion sans jamais sonder (aucune attente ajoutée aux demandes, aucun
+            // réveil à vide) : on lui en offre une, la sienne, pour qu'elle voie le drapeau.
+            let adresse = SocketAddr::from(([127, 0, 0, 1], self.port));
+            let _ = TcpStream::connect_timeout(&adresse, Duration::from_secs(1));
             let _ = fil.join();
         }
     }
@@ -676,20 +681,24 @@ impl Drop for Passerelle {
     }
 }
 
-/// Les refus qu'on ferme poliment en même temps ; au-delà, la connexion est lâchée sans attendre.
-const REFUS_MAX: usize = 8;
+/// Les connexions qu'on ferme poliment en même temps (refus compris) ; au-delà, la connexion est lâchée sans attendre.
+/// Une connexion qui se ferme n'occupe plus de place du moteur : ces fermetures ne comptent pas dans `PARALLELE_MAX`.
+const FERMETURES_MAX: usize = 32;
 
 fn boucle(ecouteur: &TcpListener, port: u16, source: &Arc<dyn Source>, arret: &Arc<AtomicBool>) {
     let en_cours = Arc::new(AtomicUsize::new(0));
-    let refus = Arc::new(AtomicUsize::new(0));
+    let fermetures = Arc::new(AtomicUsize::new(0));
     while !arret.load(Ordering::SeqCst) {
         match ecouteur.accept() {
             Ok((mut flux, adresse)) => {
+                // La connexion de réveil de `arreter` : la boucle s'arrête sans la servir.
+                if arret.load(Ordering::SeqCst) {
+                    break;
+                }
                 // Seule la boucle locale est servie, même si quelque chose redirigeait ici.
                 if !adresse.ip().is_loopback() {
                     continue;
                 }
-                let _ = flux.set_nonblocking(false);
                 if en_cours.fetch_add(1, Ordering::SeqCst) >= PARALLELE_MAX {
                     en_cours.fetch_sub(1, Ordering::SeqCst);
                     let _ = flux.set_write_timeout(Some(Duration::from_secs(2)));
@@ -697,37 +706,45 @@ fn boucle(ecouteur: &TcpListener, port: u16, source: &Arc<dyn Source>, arret: &A
                         .apres(2);
                     ecrire_erreur(&mut flux, &e, false);
                     // Le client envoie peut-être encore sa demande : on la vide à part, sans retenir la boucle.
-                    if refus.fetch_add(1, Ordering::SeqCst) < REFUS_MAX {
-                        let place = Place(Arc::clone(&refus));
+                    if fermetures.fetch_add(1, Ordering::SeqCst) < FERMETURES_MAX {
+                        let fermeture = Place(Arc::clone(&fermetures));
                         let _ = thread::Builder::new()
                             .name("passerelle-refus".to_owned())
                             .spawn(move || {
-                                let _place = place;
+                                let _fermeture = fermeture;
                                 fermer_poliment(&mut flux);
                             });
                     } else {
-                        refus.fetch_sub(1, Ordering::SeqCst);
+                        fermetures.fetch_sub(1, Ordering::SeqCst);
                     }
                     continue;
                 }
                 let place = Place(Arc::clone(&en_cours));
                 let source = Arc::clone(source);
                 let arret = Arc::clone(arret);
+                let fermetures = Arc::clone(&fermetures);
                 let _ = thread::Builder::new()
                     .name("passerelle-demande".to_owned())
                     .spawn(move || {
-                        let _place = place;
                         let debut = Instant::now();
-                        if let Some((route, code)) = servir(&mut flux, source.as_ref(), port, &arret) {
-                            source.consigner(&format!(
-                                "{route} : {code} en {} ms",
-                                debut.elapsed().as_millis()
-                            ));
+                        let servie = servir(&mut flux, source.as_ref(), port, &arret);
+                        let duree = debut.elapsed().as_millis();
+                        // La réponse est partie : la place est rendue avant la fermeture et la ligne de journal,
+                        // qui peuvent traîner (le client ne ferme pas son côté, le journal s'écrit sur le disque).
+                        drop(place);
+                        if fermetures.fetch_add(1, Ordering::SeqCst) < FERMETURES_MAX {
+                            let _fermeture = Place(Arc::clone(&fermetures));
+                            fermer_poliment(&mut flux);
+                            if let Some((route, code)) = servie {
+                                source.consigner(&format!("{route} : {code} en {duree} ms"));
+                            }
+                        } else {
+                            // Un afflux de connexions qui traînent : on les lâche, sans journal pour celles-là.
+                            fermetures.fetch_sub(1, Ordering::SeqCst);
                         }
-                        fermer_poliment(&mut flux);
                     });
             }
-            Err(e) if e.kind() == ErrorKind::WouldBlock => thread::sleep(Duration::from_millis(25)),
+            Err(e) if e.kind() == ErrorKind::Interrupted => {}
             Err(_) => thread::sleep(Duration::from_millis(100)),
         }
     }
@@ -745,6 +762,8 @@ mod tests {
         amont: Mutex<Option<Amont>>,
         repond: AtomicBool,
         journal: Mutex<Vec<String>>,
+        /// Le temps que prend une ligne de journal (celui de l'appli n'est pas instantané).
+        pause_journal: Mutex<Duration>,
     }
 
     impl Faux {
@@ -754,6 +773,7 @@ mod tests {
                 amont: Mutex::new(amont),
                 repond: AtomicBool::new(false),
                 journal: Mutex::new(Vec::new()),
+                pause_journal: Mutex::new(Duration::ZERO),
             })
         }
     }
@@ -769,6 +789,8 @@ mod tests {
             self.repond.load(Ordering::SeqCst)
         }
         fn consigner(&self, ligne: &str) {
+            let pause = *self.pause_journal.lock().unwrap();
+            thread::sleep(pause);
             self.journal.lock().unwrap().push(ligne.to_owned());
         }
     }
@@ -998,6 +1020,67 @@ mod tests {
             "POST /v1/messages HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nAuthorization: Bearer {JETON}\r\n\r\n"
         );
         assert_eq!(echanger(port, brut.as_bytes()).0, 411);
+    }
+
+    #[test]
+    fn une_demande_n_attend_pas_la_boucle_d_accueil() {
+        let (_p, _s, port) = demarrer(JETON, None);
+        let brut = demande("GET", "/v1/models", port, None, "", "");
+        let mut durees: Vec<Duration> = (0..21)
+            .map(|_| {
+                let debut = Instant::now();
+                assert_eq!(echanger(port, &brut).0, 401);
+                debut.elapsed()
+            })
+            .collect();
+        durees.sort();
+        // Une boucle qui sonde toutes les 25 ms fait attendre chaque demande ; la passerelle doit ajouter bien
+        // moins de 20 ms (critère de l'issue de cadrage).
+        let mediane = durees.get(10).copied().unwrap_or_default();
+        assert!(mediane < Duration::from_millis(12), "médiane : {mediane:?}");
+    }
+
+    #[test]
+    fn un_journal_lent_ne_garde_pas_la_place_du_moteur() {
+        let (_p, source, port) = demarrer(JETON, None);
+        *source.pause_journal.lock().unwrap() = Duration::from_millis(150);
+        let brut = demande("GET", "/v1/models", port, None, "", "");
+        // Des demandes qui se suivent sans attendre : la ligne de journal de l'une ne retient pas la place de la
+        // suivante.
+        for i in 0..(PARALLELE_MAX * 3) {
+            // Le client s'en va dès qu'il a l'en-tête, sans attendre la fermeture du serveur.
+            let mut flux = TcpStream::connect(("127.0.0.1", port)).unwrap();
+            flux.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+            flux.write_all(&brut).unwrap();
+            let mut recu = Vec::new();
+            let mut bloc = [0u8; 1024];
+            while !recu.windows(4).any(|f| f == b"\r\n\r\n") {
+                let n = flux.read(&mut bloc).unwrap();
+                assert!(n > 0, "demande {i} : fermée sans réponse");
+                recu.extend_from_slice(&bloc[..n]);
+            }
+            let texte = String::from_utf8_lossy(&recu);
+            assert!(texte.starts_with("HTTP/1.1 401"), "demande {i} : {texte}");
+        }
+    }
+
+    #[test]
+    fn une_connexion_qui_traine_apres_sa_reponse_ne_garde_pas_sa_place() {
+        let (_p, _s, port) = demarrer(JETON, None);
+        let brut = demande("GET", "/v1/models", port, None, "", "");
+        // Des clients qui ont lu leur réponse mais ne ferment pas leur côté : la place du moteur doit déjà être rendue.
+        let mut trainent = Vec::new();
+        for i in 0..(PARALLELE_MAX * 2) {
+            let mut flux = TcpStream::connect(("127.0.0.1", port)).unwrap();
+            flux.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+            flux.write_all(&brut).unwrap();
+            let mut tout = Vec::new();
+            let _ = flux.read_to_end(&mut tout);
+            let texte = String::from_utf8_lossy(&tout);
+            assert!(texte.starts_with("HTTP/1.1 401"), "demande {i} : {texte}");
+            trainent.push(flux);
+        }
+        drop(trainent);
     }
 
     #[test]
