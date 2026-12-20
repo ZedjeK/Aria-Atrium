@@ -36,7 +36,7 @@
     donner: (sansDemander: boolean, livrer: boolean) => void;
     /** La commande de vérification de la conversation, et comment la changer. */
     verification: string | null;
-    verifierAvec: (commande: string | null) => void;
+    verifierAvec: (commande: string | null) => Promise<void>;
     /** « Plan d'abord » pour la conversation, et les deux réponses à donner au plan. */
     planDAbord: boolean;
     validerPlan: () => void;
@@ -223,7 +223,12 @@
               value={verification ?? ''}
               placeholder="python -m unittest"
               spellcheck="false"
-              onchange={(e) => verifierAvec(e.currentTarget.value.trim() || null)}
+              onchange={async (e) => {
+                const champ = e.currentTarget;
+                await verifierAvec(champ.value.trim() || null);
+                // Refusée, la commande ne doit pas rester affichée comme si elle était retenue : le champ reprend ce qui l'est.
+                champ.value = verification ?? '';
+              }}
             />
           </label>
         {:else}
