@@ -393,7 +393,7 @@ Crates Rust compilées dans l'exe (dont Tauri : tauri, wry, tao…)
                  origine contrôlées par cargo deny (deny.toml) à chaque passage des tests
 
 [généré par tools\licences-rust.ps1 : ne pas modifier à la main]
-Cargo.lock (SHA-256, fins de ligne LF) : b18224b91a16d56af9a1540becb37b0e9147584d69239d36bb511da4dc74ea93
+Cargo.lock (SHA-256, fins de ligne LF) : 249548a0084f23738b8654c2f5f1250a83163fbe5ecc4b14c8d477bb47c156c2
 
 adler2 2.0.1
   Source  : https://github.com/oyvindln/adler2
@@ -428,7 +428,7 @@ anstyle-wincon 3.0.12
 anyhow 1.0.104
   Source  : https://github.com/dtolnay/anyhow
   Licence : MIT OR Apache-2.0
-aria-appli 1.0.0-essai.15
+aria-appli 1.0.0-essai.16
   Source  : https://crates.io/crates/aria-appli
   Licence : MIT
 aria-coeur 2.16.4
@@ -5747,7 +5747,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-MIT License, pour : aria-appli 1.0.0-essai.15
+MIT License, pour : aria-appli 1.0.0-essai.16
 
 MIT License
 
