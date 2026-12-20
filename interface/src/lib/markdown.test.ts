@@ -26,6 +26,14 @@ describe('decouper', () => {
     expect(blocs[4]).toEqual({ genre: 'code', langue: 'ps1', texte: 'Get-Date\n# pas un titre' });
   });
 
+  it('garde le numéro d\'une liste qui reprend après un bloc de code', () => {
+    const blocs = decouper('1. un\n```ps1\nGet-Date\n```\n2. deux\n3. trois');
+    expect(blocs.map((b) => b.genre)).toEqual(['liste', 'code', 'liste']);
+    expect(blocs[0]).toMatchObject({ ordonnee: true, debut: 1 });
+    expect(blocs[2]).toMatchObject({ ordonnee: true, debut: 2 });
+    expect(decouper('- a')[0]).toMatchObject({ ordonnee: false, debut: 1 });
+  });
+
   it('lit un tableau, barres dans le code comprises', () => {
     const [tableau, suite] = decouper('| Élément | Rôle |\n|---|:---:|\n| `a | b` | **c** |\nfin');
     expect(tableau).toMatchObject({ genre: 'tableau' });

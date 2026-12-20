@@ -9,7 +9,7 @@ export interface Passage {
 export type Bloc =
   | { genre: 'code'; langue: string; texte: string }
   | { genre: 'titre'; passages: Passage[] }
-  | { genre: 'liste'; ordonnee: boolean; elements: Passage[][] }
+  | { genre: 'liste'; ordonnee: boolean; debut: number; elements: Passage[][] }
   | { genre: 'citation'; blocs: Bloc[] }
   | { genre: 'tableau'; entete: Passage[][]; lignes: Passage[][][] }
   | { genre: 'paragraphe'; passages: Passage[] };
@@ -86,7 +86,8 @@ export function decouper(source: string): Bloc[] {
       const dernier = blocs.at(-1);
       const element = passages(puce[2] ?? '');
       if (dernier?.genre === 'liste' && dernier.ordonnee === ordonnee) dernier.elements.push(element);
-      else blocs.push({ genre: 'liste', ordonnee, elements: [element] });
+      // Une liste qui reprend après un bloc de code garde le numéro écrit par le modèle, sinon elle repart à 1.
+      else blocs.push({ genre: 'liste', ordonnee, debut: ordonnee ? Number.parseInt(puce[1] ?? '1', 10) : 1, elements: [element] });
     } else if (ligne.startsWith('>')) {
       finir();
       // Les lignes citées se suivent : leur contenu se découpe comme le reste, code compris.
