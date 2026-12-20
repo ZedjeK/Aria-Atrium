@@ -5,11 +5,33 @@ sont dans `docs/releases/`.
 
 ## Non publié
 
+## 1.0.0-essai.16
+
+Seizième version d'essai : le serveur local.
+
 ### Ajouté
 
 - Le serveur local : « Réglages », « Serveur local ». Coupé d'office, il laisse un autre programme de ton PC (Claude Code, un éditeur, un script) parler au modèle chargé dans Atrium, avec l'API d'OpenAI (`/v1/chat/completions`, `/v1/models`) ou celle d'Anthropic (`/v1/messages`). Il n'écoute que sur `127.0.0.1` (port 8720, réglable), derrière un jeton chiffré que tu copies et renouvelles, et ne garde rien de ce qui passe.
-- La lecture à voix haute : un bouton « Lire » sur chaque réponse la dit avec la voix française de Windows, installée sur ton PC, et un second clic l'arrête. « Réglages › Voix » règle le bouton, la voix et la vitesse, et fait écouter un exemple. Rien à télécharger, et le texte ne part nulle part.
+
+## 1.0.0-essai.15
+
+Quinzième version d'essai : la voix premium corrigée.
+
+### Modifié
+
+- La voix premium commence à lire plus tôt : le premier son arrive vers 3 s au lieu de 5, une fois la voix chargée.
+
+### Corrigé
+
 - La voix premium garde le même timbre d'un morceau à l'autre : elle prend une phrase de référence, dite une fois au chargement, pour modèle de tout ce qu'elle lit, au lieu de changer de voix au fil d'un long texte. Le chargement dure environ 4 s de plus.
+
+## 1.0.0-essai.14
+
+Quatorzième version d'essai : la lecture à voix haute.
+
+### Ajouté
+
+- La lecture à voix haute : un bouton « Lire » sur chaque réponse la dit avec la voix française de Windows, installée sur ton PC, et un second clic l'arrête. « Réglages › Voix » règle le bouton, la voix et la vitesse, et fait écouter un exemple. Rien à télécharger, et le texte ne part nulle part.
 - La voix premium de la lecture : Ming 3.0 (0,5B, licence MIT), voix UK_Charlotte, bien plus naturelle que la voix de Windows. Elle se télécharge sur ton clic dans « Réglages › Voix » (environ 5,2 Go : Python, PyTorch et le modèle, aux adresses et aux empreintes figées dans l'exe), demande une carte NVIDIA (6 Go de mémoire vidéo au moins) et se retire d'un clic. Si elle échoue, la voix de Windows reprend.
 
 ### Sécurité

@@ -24,7 +24,7 @@ Ce que cette appli a de propre. À relire avant toute modification, et à tenir 
 | Composants tiers embarqués | Dans l'exe : polices Space Grotesk et IBM Plex Mono (SIL OFL 1.1), crates Rust et paquets npm. Téléchargés à la demande : llama.cpp et le fork de PrismML (MIT), Parakeet TDT 0.6B v3 (poids de NVIDIA en CC BY 4.0, export int8 par sherpa-onnx), sherpa-onnx (Apache-2.0) et ONNX Runtime (MIT), Ming 3.0 (poids et code en MIT) avec le Python 3.10 embarqué de python.org (licence PSF) et 50 paquets Python dont PyTorch (BSD) et ses bibliothèques CUDA (licence NVIDIA), pour la voix premium ; le code de Ming (MIT) est dans l'exe, runtime CUDA (licence NVIDIA), image Debian et ses paquets (licences libres de Debian), SearXNG (AGPL-3.0) et ses paquets Python |
 | Réussite de la 1.0 | À partir du zip : installer, retrouver les conversations de la 0.27, charger un modèle déjà présent et obtenir une réponse en streaming, sans toucher à un fichier ni à une ligne de commande |
 | Prochaine version : objectif | La stabilisation vers la 1.0.0 (l'essai des fonctions pas encore jouées en vrai usage, puis la version). Le serveur local compatible OpenAI et Claude est sorti en essai.16 (voir « Serveur local »), la lecture à voix haute en essai.14 (corrigée en essai.15), la dictée en essai.13, les souvenirs et la fiche « Toi » en essai.12. Voir « Souvenirs et voix » |
-| Non-objectifs | Navigateur piloté, contrôle du PC, modèles dans le cloud. Le Linux isolé et SearXNG sont entrés au plan le 2026-12-07 (`docs/FEUILLE-DE-ROUTE.md`) |
+| Non-objectifs | Contrôle du PC, modèles dans le cloud. Le Linux isolé et SearXNG sont entrés au plan le 2026-12-07, le navigateur piloté le 2026-12-08 (`docs/FEUILLE-DE-ROUTE.md`) |
 | Plateformes | Windows 11 et Windows 10 22H2, x64 |
 | Budget | Exe de 25 Mo au plus ; 300 Mo de mémoire au repos sans modèle, WebView2 compris ; ouverture en 2 s au plus. Mesuré le 2026-12-07 : exe 6 Mo, 102 Mo au repos, ouverture 0,6 s au plus. Avec la lecture des PDF (2026-12-15) : exe 11 Mo. Fond animé affiché : environ 25 % d'un cœur ; fenêtre réduite : 0 % |
 
@@ -34,13 +34,14 @@ Publication : des versions d'essai `1.0.0-essai.N` tant que l'agent n'est pas li
 
 | 1.0 | 1.x | Plus tard | Pas cette fois |
 | --- | --- | --- | --- |
-| Socle (installation, mises à jour, journal, paramètres, fond animé) | Agent dans un dossier : diff, sauvegarde, annulation, commandes avec accord | MCP, GitHub avec `gh` | Navigateur piloté |
-| Modèles partagés, llama.cpp et fork de PrismML, mis à jour au lancement | Terminal intégré, onglet Arrière-plan | Persona | Contrôle du PC |
+| Socle (installation, mises à jour, journal, paramètres, fond animé) | Agent dans un dossier : diff, sauvegarde, annulation, commandes avec accord | Serveurs MCP distants | Contrôle du PC |
+| Modèles partagés, llama.cpp et fork de PrismML, mis à jour au lancement | Terminal intégré, onglet Arrière-plan | Persona | |
 | Chat en streaming, réglage par modèle, réflexion repliable, Markdown | PowerShell administrateur sur plan validé | Aperçu d'un serveur local | |
 | Panneau gauche : conversations classées (épinglées, sections, groupes, recherche, archives) | Compétences au format `SKILL.md` : créer, importer, appliquer | | |
 | Panneau droit : onglets Environnement et Plan | Artefacts, isolés du réseau et des fichiers | | |
 | Ajouter un modèle GGUF déjà sur le disque | Découvrir (Hugging Face), pièces jointes et vision, optimiser les modèles | | |
 | Reprise de la 0.27 | Linux isolé ; recherche web par SearXNG, dans ce Linux | | |
+| | Extensions MCP locales, outils GitHub avec `gh`, navigateur piloté | | |
 
 ## Souvenirs et voix
 
