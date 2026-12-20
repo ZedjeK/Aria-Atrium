@@ -387,8 +387,8 @@
         planDAbord={courante?.planDAbord ?? false}
         validerPlan={() => void validerPlan()}
         {refuserPlan}
-        verifierAvec={(commande) => {
-          if (courante) reclasser(courante.id, { action: 'verification', commande });
+        verifierAvec={async (commande) => {
+          if (courante) await classer(signaler, courante.id, { action: 'verification', commande });
         }}
       />
     </div>

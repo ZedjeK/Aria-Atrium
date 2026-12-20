@@ -21,7 +21,7 @@
   {:else if bloc.genre === 'titre'}
     <h4><Passages passages={bloc.passages} /></h4>
   {:else if bloc.genre === 'liste'}
-    <svelte:element this={bloc.ordonnee ? 'ol' : 'ul'}>
+    <svelte:element this={bloc.ordonnee ? 'ol' : 'ul'} start={bloc.ordonnee && bloc.debut !== 1 ? bloc.debut : undefined}>
       {#each bloc.elements as element, j (j)}
         <li><Passages passages={element} /></li>
       {/each}

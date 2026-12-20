@@ -79,10 +79,11 @@ impl Erreur {
     /// Le corps JSON, au format de l'API que le client croit parler.
     pub fn corps(&self, anthropic: bool) -> String {
         let genre = match self.code {
-            400 | 411 | 413 | 431 => "invalid_request_error",
             401 => "authentication_error",
             403 => "permission_error",
-            404 | 405 => "not_found_error",
+            // Un verbe refusé est une demande mal formée : le type « not found » est réservé à une route absente.
+            400 | 405 | 411 | 413 | 431 => "invalid_request_error",
+            404 => "not_found_error",
             429 => "rate_limit_error",
             _ => "api_error",
         };
@@ -93,6 +94,7 @@ impl Erreur {
             let code = match self.code {
                 401 => "invalid_api_key",
                 404 => "not_found",
+                405 => "method_not_allowed",
                 429 => "rate_limit_exceeded",
                 _ => genre,
             };
@@ -976,6 +978,21 @@ mod tests {
             &demande("GET", "/v1/chat/completions", port, Some(JETON), "", ""),
         );
         assert_eq!(code, 405);
+    }
+
+    #[test]
+    fn un_mauvais_verbe_se_nomme_method_not_allowed_et_pas_not_found() {
+        let (_p, _s, port) = demarrer(JETON, None);
+        let (code, _, corps) = echanger(port, &demande("POST", "/v1/models", port, Some(JETON), "", "{}"));
+        assert_eq!(code, 405);
+        let json: serde_json::Value = serde_json::from_str(&corps).expect("corps JSON");
+        assert_eq!(json["error"]["code"], "method_not_allowed");
+        assert_eq!(json["error"]["type"], "invalid_request_error");
+        // Une route absente reste un 404 « not found ».
+        let (code, _, corps) = echanger(port, &demande("GET", "/props", port, Some(JETON), "", ""));
+        assert_eq!(code, 404);
+        let json: serde_json::Value = serde_json::from_str(&corps).expect("corps JSON");
+        assert_eq!(json["error"]["code"], "not_found");
     }
 
     #[test]

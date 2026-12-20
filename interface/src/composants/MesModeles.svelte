@@ -38,14 +38,18 @@
 
   let inventaire = $state.raw<Inventaire | null>(null);
   let occupe = $state(false);
+  /** Pourquoi la liste n'a pas pu se lire (un `modeles.json` illisible, par exemple) : sans lui, la page attendrait sans fin. */
+  let echecListe = $state('');
 
   async function faire(action: () => Promise<Inventaire>) {
     occupe = true;
     try {
       inventaire = await action();
+      echecListe = '';
       retenirListe(inventaire.modeles);
     } catch (e) {
-      signaler(messageErreur(e), true);
+      echecListe = messageErreur(e);
+      signaler(echecListe, true);
     } finally {
       occupe = false;
     }
@@ -122,7 +126,10 @@
 <ASavoir>Tes modèles sont lus là où ils sont : rien n'est déplacé ni supprimé sans ton accord.</ASavoir>
 
 <Panneau titre={inventaire ? `Mes modèles (${inventaire.modeles.length})` : 'Mes modèles'} accentue>
-  {#if !inventaire}
+  {#if !inventaire && echecListe}
+    <p class="erreur" role="alert">{echecListe}</p>
+    <Bouton petit desactive={occupe} onclick={() => void faire(listerModeles)}>Réessayer</Bouton>
+  {:else if !inventaire}
     <p class="discret">Recherche des modèles…</p>
   {:else if inventaire.modeles.length === 0}
     <p class="discret">Aucun modèle trouvé. Ajoute le dossier qui contient tes fichiers GGUF.</p>

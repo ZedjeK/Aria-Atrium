@@ -76,6 +76,8 @@
     evenement.preventDefault();
     evenement.stopPropagation();
     const cible = (evenement.currentTarget as HTMLElement).getBoundingClientRect();
+    // Un seul menu à la fois : le clic est arrêté ici, donc celui d'une section ne se fermerait pas tout seul.
+    menuSection = null;
     // Au clavier, le clic n'a pas de position : le menu s'ouvre sous le bouton.
     menu = { conversation, x: evenement.clientX || cible.left, y: evenement.clientY || cible.bottom };
   }

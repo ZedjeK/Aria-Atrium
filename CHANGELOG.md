@@ -5,6 +5,14 @@ sont dans `docs/releases/`.
 
 ## Non publié
 
+### Corrigé
+
+- Une liste numérotée qui reprend après un bloc de code garde son numéro, au lieu de repartir à 1.
+- « Mes modèles » : quand le fichier de réglages des modèles est illisible, la page le dit et propose de réessayer, au lieu de rester sur « Recherche des modèles… ».
+- Dans la liste des conversations, un seul menu reste ouvert à la fois.
+- Panneau de droite : une commande de vérification refusée ne reste plus affichée dans le champ.
+- Serveur local : un mauvais verbe HTTP répond « method_not_allowed » et non plus « not_found ».
+
 ## 1.0.0-essai.16
 
 Seizième version d'essai : le serveur local.
