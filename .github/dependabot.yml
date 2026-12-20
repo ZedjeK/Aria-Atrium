@@ -23,8 +23,13 @@ updates:
     open-pull-requests-limit: 5
     # Le socle (aria-coeur, par le tag du dépôt modèle) se monte avec le paquet de l'interface, par le workflow
     # « Monter le socle » : jamais seul.
+    # La crate windows suit la version que tire webview2-com (par Tauri) : montée seule, elle fait coexister deux
+    # HSTRING incompatibles et l'appli ne compile plus. Elle se monte à la main, en même temps que webview2-com ;
+    # les correctifs restent proposés.
     ignore:
       - dependency-name: "aria-coeur"
+      - dependency-name: "windows"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
     groups:
       cargo-mineures:
         update-types: ["minor", "patch"]
