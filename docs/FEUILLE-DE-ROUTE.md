@@ -43,5 +43,9 @@ Contrôle du PC, personas, conversation mains libres, mot de réveil.
 
 ## Reste à vérifier de la 1.0
 
-Installation par le bouton « Installer », désinstallation, mise à jour intégrée (demande une version publiée),
-annulation d'un téléchargement et d'un chargement, restauration d'une copie.
+Jouées au bac : l'installation par le bouton « Installer » et la désinstallation, l'annulation d'un téléchargement de
+moteur (le journal garde « téléchargement annulé ; il reprendra où il en était »).
+
+Reste : la mise à jour intégrée (elle demande une version publiée plus récente que celle installée), l'annulation du
+chargement d'un modèle et la restauration d'une copie depuis le Journal. Ces deux derniers demandent un vrai modèle et
+un fichier modifié par l'agent, que le bac n'a pas : ils se jouent pendant l'essai réel de la 1.0.

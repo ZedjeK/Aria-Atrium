@@ -475,6 +475,12 @@ occuper de la mémoire jusqu'au délai de 30 secondes, sans arrêter l'appli ; u
 fichier abîmé est rattrapé et ne passe pas pour un plantage de l'appli. Chaque pièce est copiée dans `conversations\<id>\pieces\` sous un nom choisi par l'appli ; son contenu
 est donné au modèle comme une donnée.
 
+Un modèle est chargé : si le texte des pièces (un jeton pour quatre caractères au moins, images non comptées) dépasse les trois
+quarts de son contexte, le seuil où l'agent résume tout seul, la jonction est refusée avant toute copie. Le message donne les deux
+chiffres et dit quoi faire (fichiers plus courts, ou « Taille du contexte » dans « Mes modèles »). Aucun modèle chargé : pas de
+comparaison. Un moteur qui refuse malgré tout une demande trop longue (`exceed_context_size_error`) est dit en français, avec
+la même consigne.
+
 ## Le modèle choisit seul ses outils
 
 `appli/src/agent/banc.rs` joue des demandes ordinaires, qui ne nomment aucun outil, dans la vraie boucle avec un vrai
