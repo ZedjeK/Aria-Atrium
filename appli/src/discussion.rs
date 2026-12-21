@@ -251,6 +251,22 @@ pub fn lire_ligne(ligne: &str) -> Result<Option<Vec<Morceau>>, String> {
     Ok(Some(morceaux))
 }
 
+/// Ce que veut dire, ici, le refus du moteur quand la demande ne tient plus dans son contexte.
+const CONTEXTE_DEPASSE: &str = "la conversation ne tient plus dans le contexte du modèle. Retire les fichiers joints \
+     trop gros, ouvre une nouvelle conversation, ou augmente la « Taille du contexte » du modèle dans « Mes modèles ».";
+
+/// Le moteur refuse en anglais une demande plus longue que son contexte : son type d'erreur (`exceed_context_size_error`)
+/// ou son message (« exceeds the available context size ») le disent.
+fn dit_le_contexte_depasse(type_erreur: Option<&str>, message: Option<&str>) -> bool {
+    let contient = |texte: Option<&str>| {
+        texte.is_some_and(|t| {
+            let t = t.to_lowercase();
+            t.contains("exceed_context_size") || t.contains("context size")
+        })
+    };
+    contient(type_erreur) || contient(message)
+}
+
 /// Envoie le fil au serveur et passe chaque morceau à `recevoir`, qui rend faux pour arrêter : la connexion se ferme
 /// et le serveur cesse de produire.
 pub fn repondre(
@@ -281,11 +297,19 @@ pub fn repondre(
             .as_reader()
             .take(4096)
             .read_to_string(&mut texte);
-        let detail = serde_json::from_str::<Value>(&texte).ok().and_then(|v| {
-            v.pointer("/error/message")
+        let erreur = serde_json::from_str::<Value>(&texte).ok();
+        let champ = |chemin: &str| {
+            erreur
+                .as_ref()
+                .and_then(|v| v.pointer(chemin))
                 .and_then(Value::as_str)
                 .map(str::to_owned)
-        });
+        };
+        let detail = champ("/error/message");
+        let type_erreur = champ("/error/type");
+        if dit_le_contexte_depasse(type_erreur.as_deref(), detail.as_deref()) {
+            return Err(CONTEXTE_DEPASSE.to_owned());
+        }
         return Err(detail.unwrap_or_else(|| format!("le moteur refuse la demande ({statut})")));
     }
     for ligne in BufReader::new(reponse.body_mut().as_reader()).lines() {
@@ -322,6 +346,24 @@ mod tests {
             pieces: Vec::new(),
             coupee: false,
         }
+    }
+
+    #[test]
+    fn un_fil_trop_long_pour_le_moteur_est_dit_en_francais() {
+        assert!(dit_le_contexte_depasse(
+            Some("exceed_context_size_error"),
+            Some("the request exceeds the available context size, try increasing it")
+        ));
+        assert!(dit_le_contexte_depasse(
+            None,
+            Some("Prompt exceeds the context size (8192)")
+        ));
+        assert!(!dit_le_contexte_depasse(
+            Some("invalid_request_error"),
+            Some("model not loaded")
+        ));
+        assert!(!dit_le_contexte_depasse(None, None));
+        assert!(CONTEXTE_DEPASSE.contains("Taille du contexte"));
     }
 
     #[test]

@@ -5,6 +5,11 @@ sont dans `docs/releases/`.
 
 ## Non publié
 
+### Corrigé
+
+- Des fichiers texte joints dont le contenu dépasse déjà les trois quarts du contexte du modèle sont refusés tout de suite, avec les deux chiffres et ce qu'il faut faire (fichiers plus courts, ou « Taille du contexte » dans « Mes modèles »). Avant, la pièce restait dans la conversation et le moteur refusait ensuite chaque demande.
+- Quand le moteur refuse une demande plus longue que son contexte, le message est en français et dit quoi faire.
+
 ## 1.0.0-essai.18
 
 Même contenu que la 1.0.0-essai.17, qui n'a jamais été publiée : un défaut de la chaîne de release, corrigé depuis, a empêché sa création.

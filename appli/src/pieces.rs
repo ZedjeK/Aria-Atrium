@@ -10,6 +10,7 @@ use aria_coeur::Dossier;
 use aria_coeur::donnees::ecrire_entier;
 use serde::{Deserialize, Serialize};
 
+use crate::agent::SEUIL_RESUME;
 use crate::agent::powershell::base64;
 use crate::messages::Message;
 use crate::pdf;
@@ -166,12 +167,57 @@ fn examiner(source: &Path) -> Result<(String, Genre, Vec<u8>), String> {
     Ok((nom, Genre::Texte, octets))
 }
 
+/// Le moins de jetons que peut peser un texte : un pour quatre caractères, comme le français courant. Un code ou un
+/// journal en pèse davantage : ce compte ne refuse que ce qui ne tiendrait de toute façon pas.
+fn jetons_au_moins(texte: &[u8]) -> u64 {
+    String::from_utf8_lossy(texte).chars().count() as u64 / 4
+}
+
+/// Un nombre en groupes de trois chiffres, séparés par une espace insécable.
+fn avec_espaces(n: u64) -> String {
+    let chiffres = n.to_string();
+    let mut groupes = Vec::new();
+    let mut fin = chiffres.len();
+    while fin > 3 {
+        groupes.push(&chiffres[fin - 3..fin]);
+        fin -= 3;
+    }
+    groupes.push(&chiffres[..fin]);
+    groupes.reverse();
+    groupes.join("\u{a0}")
+}
+
+/// Refuse des fichiers dont le texte occupe déjà plus du seuil de résumé de l'agent dans le contexte du modèle : au-delà,
+/// la conversation est résumée à chaque réponse, puis le moteur finit par refuser la demande, et la pièce, gardée dans
+/// le fil, la bloque pour de bon. `contexte` à 0 : aucun modèle chargé, rien à comparer.
+fn verifier_contexte(lues: &[(String, Genre, Vec<u8>)], contexte: u64) -> Result<(), String> {
+    if contexte == 0 {
+        return Ok(());
+    }
+    let jetons: u64 = lues
+        .iter()
+        .filter(|(_, genre, _)| *genre == Genre::Texte)
+        .map(|(_, _, octets)| jetons_au_moins(octets))
+        .sum();
+    let (haut, bas) = SEUIL_RESUME;
+    if jetons.saturating_mul(bas) <= contexte.saturating_mul(haut) {
+        return Ok(());
+    }
+    Err(format!(
+        "ces fichiers pèsent au moins {} jetons et le contexte du modèle n'en compte que {} : il ne resterait pas de place \
+         pour la conversation. Joins des fichiers plus courts, ou augmente la « Taille du contexte » du modèle dans « Mes \
+         modèles ».",
+        avec_espaces(jetons),
+        avec_espaces(contexte)
+    ))
+}
+
 /// Copie les fichiers choisis dans la conversation. Rien n'est copié si l'un d'eux est refusé.
 pub fn ajouter(
     dossier: &Dossier,
     conversation: u64,
     sources: &[PathBuf],
-    voit: bool,
+    (voit, contexte): (bool, u64),
     date: u64,
 ) -> Result<Vec<Piece>, String> {
     if sources.len() > NOMBRE_MAX {
@@ -184,6 +230,7 @@ pub fn ajouter(
     if !voit && lues.iter().any(|(_, genre, _)| *genre == Genre::Image) {
         return Err("ce modèle ne voit pas les images : charge un modèle avec vision".to_owned());
     }
+    verifier_contexte(&lues, contexte)?;
     let cible = dossier_des_pieces(dossier, conversation);
     lues.into_iter()
         .enumerate()
@@ -347,7 +394,7 @@ mod tests {
         fs::write(&texte, "bonjour").unwrap();
         let image = temp.path().join("capture.bin");
         fs::write(&image, [0x89, b'P', b'N', b'G', 1, 2]).unwrap();
-        let pieces = ajouter(&dossier, 3, &[texte.clone(), image], true, 7).unwrap();
+        let pieces = ajouter(&dossier, 3, &[texte.clone(), image], (true, 0), 7).unwrap();
         assert_eq!((pieces[0].genre, pieces[1].genre), (Genre::Texte, Genre::Image));
         fs::remove_file(texte).unwrap();
         let mut f = fil(pieces);
@@ -370,11 +417,11 @@ mod tests {
         let dossier = Dossier::a(temp.path());
         let binaire = temp.path().join("a.txt");
         fs::write(&binaire, [1, 0, 2]).unwrap();
-        assert!(ajouter(&dossier, 1, &[binaire], true, 1).is_err());
+        assert!(ajouter(&dossier, 1, &[binaire], (true, 0), 1).is_err());
         let image = temp.path().join("i.png");
         fs::write(&image, [0xFF, 0xD8, 0xFF, 0]).unwrap();
         assert!(
-            ajouter(&dossier, 1, &[image], false, 1)
+            ajouter(&dossier, 1, &[image], (false, 0), 1)
                 .unwrap_err()
                 .contains("ne voit pas")
         );
@@ -400,7 +447,7 @@ mod tests {
         let dossier = Dossier::a(temp.path().join("donnees"));
         let source = temp.path().join("rapport.pdf");
         fs::write(&source, crate::pdf::essai::pdf_de(&["Budget : 800 euros"])).unwrap();
-        let pieces = ajouter(&dossier, 4, &[source], false, 9).unwrap();
+        let pieces = ajouter(&dossier, 4, &[source], (false, 0), 9).unwrap();
         let piece = pieces.first().unwrap();
         assert_eq!((piece.nom.as_str(), piece.genre), ("rapport.pdf", Genre::Texte));
         let gardee = fs::read_to_string(dossier_des_pieces(&dossier, 4).join(&piece.fichier)).unwrap();
@@ -420,7 +467,7 @@ mod tests {
         let dossier = Dossier::a(temp.path().join("donnees"));
         let scan = temp.path().join("scan.pdf");
         fs::write(&scan, crate::pdf::essai::pdf_de(&[""])).unwrap();
-        let erreur = ajouter(&dossier, 4, &[scan], false, 9).unwrap_err();
+        let erreur = ajouter(&dossier, 4, &[scan], (false, 0), 9).unwrap_err();
         assert!(
             erreur.starts_with("scan.pdf : ") && erreur.contains("pas de texte"),
             "{erreur}"
@@ -434,7 +481,47 @@ mod tests {
         let dossier = Dossier::a(temp.path().join("donnees"));
         let source = temp.path().join("notes.md");
         fs::write(&source, "Un PDF commence par %PDF-1.7, dit la norme.").unwrap();
-        let pieces = ajouter(&dossier, 4, &[source], false, 9).unwrap();
+        let pieces = ajouter(&dossier, 4, &[source], (false, 0), 9).unwrap();
         assert_eq!(pieces.first().map(|p| p.genre), Some(Genre::Texte));
+    }
+
+    #[test]
+    fn des_fichiers_trop_gros_pour_le_contexte_sont_refuses_avant_toute_copie() {
+        let temp = tempfile::tempdir().unwrap();
+        let dossier = Dossier::a(temp.path().join("donnees"));
+        // 40 000 caractères : au moins 10 000 jetons.
+        let gros = temp.path().join("journal.log");
+        fs::write(&gros, "a".repeat(40_000)).unwrap();
+        let petit = temp.path().join("notes.md");
+        fs::write(&petit, "bonjour").unwrap();
+
+        // 10 001 jetons (le petit fichier compte un) dans un contexte de 8 192 : refusé, avec les deux chiffres, rien n'est copié.
+        let erreur = ajouter(&dossier, 5, &[petit.clone(), gros.clone()], (false, 8_192), 9).unwrap_err();
+        assert!(
+            erreur.contains("10\u{a0}001") && erreur.contains("8\u{a0}192"),
+            "{erreur}"
+        );
+        assert!(erreur.contains("Taille du contexte"), "{erreur}");
+        assert!(!dossier_des_pieces(&dossier, 5).exists());
+
+        // Dans un contexte de 16 384, 10 000 jetons font moins des trois quarts (12 288) : accepté.
+        assert!(ajouter(&dossier, 5, std::slice::from_ref(&gros), (false, 16_384), 9).is_ok());
+        // Pile au seuil : 9 000 jetons sur 12 000 de contexte, accepté ; un de plus, refusé.
+        fs::write(&gros, "a".repeat(36_000)).unwrap();
+        assert!(ajouter(&dossier, 6, std::slice::from_ref(&gros), (false, 12_000), 9).is_ok());
+        fs::write(&gros, "a".repeat(36_004)).unwrap();
+        assert!(ajouter(&dossier, 6, std::slice::from_ref(&gros), (false, 12_000), 9).is_err());
+        // Aucun modèle chargé : rien à comparer.
+        assert!(ajouter(&dossier, 7, &[gros], (false, 0), 9).is_ok());
+    }
+
+    #[test]
+    fn les_accents_comptent_pour_un_caractere_pas_pour_deux_octets() {
+        let temp = tempfile::tempdir().unwrap();
+        let dossier = Dossier::a(temp.path().join("donnees"));
+        // 6 000 « é » : 12 000 octets mais 6 000 caractères, donc 1 500 jetons au moins, sous les trois quarts de 2 048.
+        let source = temp.path().join("accents.txt");
+        fs::write(&source, "é".repeat(6_000)).unwrap();
+        assert!(ajouter(&dossier, 8, &[source], (false, 2_048), 9).is_ok());
     }
 }

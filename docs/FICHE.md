@@ -9,7 +9,7 @@ Ce que cette appli a de propre. À relire avant toute modification, et à tenir 
 | Symbole de la cartouche | Un carrefour : un centre relié à quatre points (`docs/symbole.svg`) |
 | Fond animé | Des caps : une aiguille et son arc de cercle apparaissent, pivotent vers un cap, puis s'effacent. Au hasard : place, rayon, cap, couleur (cyan, bleu, orange). De 3 à 6 par défaut, vitesse normale. |
 | Stack | Rust, Tauri 2, Svelte 5 (TypeScript) |
-| Socle | `v2.11.0` |
+| Socle | `v2.18.0` |
 | Modules en option | `moteur`, `telechargement`, `carte-graphique`, `fichiers`, `notifications`. Avec l'agent : `droits` ou son successeur (voir les écarts) |
 | Moteurs et modèles | llama.cpp officiel et fork de PrismML (formats PQ2_0 et PTQ1_0), mis à jour au lancement (voir « Mise à jour des moteurs »). Modèles GGUF. Pour la dictée : Parakeet TDT 0.6B v3 (int8) et sherpa-onnx 2.0.4, sur le processeur (voir « Dictée »). Pour la voix premium de la lecture : Ming 3.0 (0,5B) sous PyTorch, sur la carte graphique NVIDIA (voir « Lecture à voix haute ») |
 | Droits administrateur | Non en 1.0. Ensuite, sur un plan validé (voir les écarts) |
@@ -474,6 +474,12 @@ un message qui dit pourquoi ; ses images ne sont pas lues. La lecture tourne sur
 occuper de la mémoire jusqu'au délai de 30 secondes, sans arrêter l'appli ; un plantage de la bibliothèque sur un
 fichier abîmé est rattrapé et ne passe pas pour un plantage de l'appli. Chaque pièce est copiée dans `conversations\<id>\pieces\` sous un nom choisi par l'appli ; son contenu
 est donné au modèle comme une donnée.
+
+Un modèle est chargé : si le texte des pièces (un jeton pour quatre caractères au moins, images non comptées) dépasse les trois
+quarts de son contexte, le seuil où l'agent résume tout seul, la jonction est refusée avant toute copie. Le message donne les deux
+chiffres et dit quoi faire (fichiers plus courts, ou « Taille du contexte » dans « Mes modèles »). Aucun modèle chargé : pas de
+comparaison. Un moteur qui refuse malgré tout une demande trop longue (`exceed_context_size_error`) est dit en français, avec
+la même consigne.
 
 ## Le modèle choisit seul ses outils
 

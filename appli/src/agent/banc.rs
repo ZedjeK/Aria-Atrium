@@ -671,7 +671,7 @@ fn le_modele_choisit_seul_ses_outils() {
     if voit && filtre.is_empty() {
         let image = essai.path().join("carre.bmp");
         fs::write(&image, carre_rouge()).unwrap();
-        let joints = pieces::ajouter(&donnees, 1, &[image], true, 1).unwrap();
+        let joints = pieces::ajouter(&donnees, 1, &[image], (true, 0), 1).unwrap();
         let mut fil = demander("De quelle couleur est ce carré ? Un mot.", joints);
         pieces::charger(&donnees, 1, &mut fil, true);
         let fil = derouler(&mut monde, fil, &preset, None, &[]).unwrap();
