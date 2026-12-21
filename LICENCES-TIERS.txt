@@ -393,7 +393,7 @@ Crates Rust compilées dans l'exe (dont Tauri : tauri, wry, tao…)
                  origine contrôlées par cargo deny (deny.toml) à chaque passage des tests
 
 [généré par tools\licences-rust.ps1 : ne pas modifier à la main]
-Cargo.lock (SHA-256, fins de ligne LF) : 249548a0084f23738b8654c2f5f1250a83163fbe5ecc4b14c8d477bb47c156c2
+Cargo.lock (SHA-256, fins de ligne LF) : 6d696b8cd63ee8cbc7b07d61b7a6aa2702e57d07dad4efce450d1413e7479df6
 
 adler2 2.0.1
   Source  : https://github.com/oyvindln/adler2
@@ -428,10 +428,10 @@ anstyle-wincon 3.0.12
 anyhow 1.0.104
   Source  : https://github.com/dtolnay/anyhow
   Licence : MIT OR Apache-2.0
-aria-appli 1.0.0-essai.16
+aria-appli 1.0.0-essai.17
   Source  : https://crates.io/crates/aria-appli
   Licence : MIT
-aria-coeur 2.16.4
+aria-coeur 2.18.0
   Source  : https://crates.io/crates/aria-coeur
   Licence : MIT
 arrayvec 0.7.9
@@ -446,10 +446,10 @@ base64 0.23.1
 base64ct 1.8.3
   Source  : https://github.com/RustCrypto/formats
   Licence : Apache-2.0 OR MIT
-bit-set 0.8.0
-  Source  : https://github.com/contain-rs/bit-set
+bit-set 0.11.1
+  Source  : https://github.com/contain-rs/bit-vec
   Licence : Apache-2.0 OR MIT
-bit-vec 0.8.0
+bit-vec 0.10.2
   Source  : https://github.com/contain-rs/bit-vec
   Licence : Apache-2.0 OR MIT
 bitflags 2.13.2
@@ -494,10 +494,10 @@ bzip2-sys 0.1.13+1.0.8
 camino 1.2.6
   Source  : https://github.com/camino-rs/camino
   Licence : MIT OR Apache-2.0
-cargo-platform 0.1.9
+cargo-platform 0.3.3
   Source  : https://github.com/rust-lang/cargo
   Licence : MIT OR Apache-2.0
-cargo_metadata 0.19.2
+cargo_metadata 0.23.1
   Source  : https://github.com/oli-obk/cargo_metadata
   Licence : MIT
 cbc 0.2.1
@@ -554,7 +554,7 @@ crossbeam-utils 0.8.23
 crypto-common 0.2.2
   Source  : https://github.com/RustCrypto/traits
   Licence : MIT OR Apache-2.0
-cssparser 0.37.0
+cssparser 0.38.0
   Source  : https://github.com/servo/rust-cssparser
   Licence : MPL-2.0
 cssparser-macros 0.7.1
@@ -599,7 +599,7 @@ dirs-sys 0.5.0
 displaydoc 0.2.7
   Source  : https://github.com/yaahc/displaydoc
   Licence : MIT OR Apache-2.0
-dom_query 0.28.0
+dom_query 0.30.1
   Source  : https://github.com/niklak/dom_query
   Licence : MIT
 dpi 0.1.2
@@ -686,7 +686,7 @@ hashbrown 0.17.1
 heck 0.5.0
   Source  : https://github.com/withoutboats/heck
   Licence : MIT OR Apache-2.0
-html5ever 0.39.0
+html5ever 0.40.1
   Source  : https://github.com/servo/html5ever
   Licence : MIT OR Apache-2.0
 http 1.5.0
@@ -761,10 +761,10 @@ jiff-core 1.0.1
 jpeg-decoder 0.3.2
   Source  : https://github.com/image-rs/jpeg-decoder
   Licence : MIT OR Apache-2.0
-json-patch 4.2.0
+json-patch 5.0.0
   Source  : https://github.com/idubrov/json-patch
   Licence : MIT OR Apache-2.0
-jsonptr 0.7.1
+jsonptr 0.8.2
   Source  : https://github.com/chanced/jsonptr
   Licence : MIT OR Apache-2.0
 keyboard-types 0.8.3
@@ -785,7 +785,7 @@ lock_api 0.4.14
 log 0.4.35
   Source  : https://github.com/rust-lang/log
   Licence : MIT OR Apache-2.0
-markup5ever 0.39.0
+markup5ever 0.40.0
   Source  : https://github.com/servo/html5ever
   Licence : MIT OR Apache-2.0
 memchr 2.8.3
@@ -806,7 +806,7 @@ mio 1.2.5
 moxcms 0.8.2
   Source  : https://github.com/awxkee/moxcms.git
   Licence : BSD-3-Clause OR Apache-2.0
-muda 0.20.0
+muda 0.22.3
   Source  : https://github.com/tauri-apps/muda
   Licence : Apache-2.0 OR MIT
 multiversion_no_op 1.0.0
@@ -854,25 +854,13 @@ pem-rfc7468 1.0.0
 percent-encoding 2.3.2
   Source  : https://github.com/servo/rust-url/
   Licence : MIT OR Apache-2.0
-phf 0.13.1
-  Source  : https://github.com/rust-phf/rust-phf
-  Licence : MIT
 phf 0.14.0
-  Source  : https://github.com/rust-phf/rust-phf
-  Licence : MIT
-phf_generator 0.13.1
   Source  : https://github.com/rust-phf/rust-phf
   Licence : MIT
 phf_generator 0.14.0
   Source  : https://github.com/rust-phf/rust-phf
   Licence : MIT
-phf_macros 0.13.1
-  Source  : https://github.com/rust-phf/rust-phf
-  Licence : MIT
 phf_macros 0.14.0
-  Source  : https://github.com/rust-phf/rust-phf
-  Licence : MIT
-phf_shared 0.13.1
   Source  : https://github.com/rust-phf/rust-phf
   Licence : MIT
 phf_shared 0.14.0
@@ -959,22 +947,22 @@ schemars_derive 0.8.22
 scopeguard 1.2.0
   Source  : https://github.com/bluss/scopeguard
   Licence : MIT OR Apache-2.0
-selectors 0.38.0
+selectors 0.41.0
   Source  : https://github.com/servo/stylo
   Licence : MPL-2.0
 semver 1.0.28
   Source  : https://github.com/dtolnay/semver
   Licence : MIT OR Apache-2.0
-serde 1.0.229
+serde 1.0.230
   Source  : https://github.com/serde-rs/serde
   Licence : MIT OR Apache-2.0
 serde-untagged 0.1.9
   Source  : https://github.com/dtolnay/serde-untagged
   Licence : MIT OR Apache-2.0
-serde_core 1.0.229
+serde_core 1.0.230
   Source  : https://github.com/serde-rs/serde
   Licence : MIT OR Apache-2.0
-serde_derive 1.0.229
+serde_derive 1.0.230
   Source  : https://github.com/serde-rs/serde
   Licence : MIT OR Apache-2.0
 serde_derive_internals 0.29.1
@@ -1001,7 +989,7 @@ serialize-to-javascript 0.1.2
 serialize-to-javascript-impl 0.1.2
   Source  : https://github.com/chippers/serialize-to-javascript
   Licence : MIT OR Apache-2.0
-servo_arc 0.4.3
+servo_arc 0.5.0
   Source  : https://github.com/servo/stylo
   Licence : MIT OR Apache-2.0
 sha1 0.11.0
@@ -1016,7 +1004,7 @@ simd-adler32 0.3.10
 simdutf8 0.1.5
   Source  : https://github.com/rusticstuff/simdutf8
   Licence : MIT OR Apache-2.0
-similar 3.2.1
+similar 3.3.0
   Source  : https://github.com/mitsuhiko/similar
   Licence : Apache-2.0
 siphasher 1.0.4
@@ -1034,13 +1022,10 @@ smallvec 1.16.6
 socket2 0.6.5
   Source  : https://github.com/rust-lang/socket2
   Licence : MIT OR Apache-2.0
-softbuffer 0.4.8
-  Source  : https://github.com/rust-windowing/softbuffer
-  Licence : MIT OR Apache-2.0
 stable_deref_trait 1.2.1
   Source  : https://github.com/storyyeller/stable_deref_trait
   Licence : MIT OR Apache-2.0
-string_cache 0.9.0
+string_cache 0.11.0
   Source  : https://github.com/servo/string-cache
   Licence : MIT OR Apache-2.0
 stringprep 0.1.5
@@ -1064,31 +1049,31 @@ synstructure 0.14.0
 taffy 0.14.0
   Source  : https://github.com/DioxusLabs/taffy
   Licence : MIT
-tao 0.37.3
+tao 0.38.0
   Source  : https://github.com/tauri-apps/tao
   Licence : Apache-2.0
 tar 0.4.47
   Source  : https://github.com/composefs/tar-rs
   Licence : MIT OR Apache-2.0
-tauri 2.12.7
+tauri 2.13.1
   Source  : https://github.com/tauri-apps/tauri
   Licence : Apache-2.0 OR MIT
-tauri-codegen 2.7.6
+tauri-codegen 2.8.1
   Source  : https://github.com/tauri-apps/tauri
   Licence : Apache-2.0 OR MIT
-tauri-macros 2.7.6
+tauri-macros 2.8.1
   Source  : https://github.com/tauri-apps/tauri
   Licence : Apache-2.0 OR MIT
 tauri-plugin-single-instance 2.5.5
   Source  : https://github.com/tauri-apps/plugins-workspace
   Licence : Apache-2.0 OR MIT
-tauri-runtime 2.12.4
+tauri-runtime 2.13.1
   Source  : https://github.com/tauri-apps/tauri
   Licence : Apache-2.0 OR MIT
-tauri-runtime-wry 2.12.5
+tauri-runtime-wry 2.14.0
   Source  : https://github.com/tauri-apps/tauri
   Licence : Apache-2.0 OR MIT
-tauri-utils 2.10.4
+tauri-utils 2.11.1
   Source  : https://github.com/tauri-apps/tauri
   Licence : Apache-2.0 OR MIT
 tendril 0.5.1
@@ -1142,7 +1127,7 @@ tracing-attributes 0.1.31
 tracing-core 0.1.36
   Source  : https://github.com/tokio-rs/tracing
   Licence : MIT
-tray-icon 0.25.1
+tray-icon 0.27.0
   Source  : https://github.com/tauri-apps/tray-icon
   Licence : MIT OR Apache-2.0
 ttf-parser 0.25.1
@@ -1208,7 +1193,7 @@ walkdir 2.5.1
 web-time 1.1.0
   Source  : https://github.com/daxpedda/web-time
   Licence : MIT OR Apache-2.0
-web_atoms 0.2.6
+web_atoms 0.3.0
   Source  : https://github.com/servo/html5ever
   Licence : MIT OR Apache-2.0
 webpki-root-certs 1.0.12
@@ -1286,7 +1271,7 @@ write-fonts 0.48.1
 writeable 0.6.4
   Source  : https://github.com/unicode-org/icu4x
   Licence : Unicode-3.0
-wry 0.57.3
+wry 0.58.2
   Source  : https://github.com/tauri-apps/wry
   Licence : Apache-2.0 OR MIT
 yoke 0.8.4
@@ -1322,7 +1307,7 @@ zerovec 0.11.9
 zerovec-derive 0.11.7
   Source  : https://github.com/unicode-org/icu4x
   Licence : Unicode-3.0
-zip 9.8.1
+zip 9.9.0
   Source  : https://github.com/zip-rs/zip2
   Licence : MIT
 zlib-rs 0.6.8
@@ -1959,7 +1944,7 @@ Apache License 2.0, pour : unicode-linebreak 0.1.5
    limitations under the License.
 
 
-Apache License 2.0, pour : similar 3.2.1
+Apache License 2.0, pour : similar 3.3.0
 
                               Apache License
                         Version 2.0, January 2004
@@ -2164,7 +2149,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 
 
-Apache License 2.0, pour : dpi 0.1.2, tao 0.37.3
+Apache License 2.0, pour : dpi 0.1.2, tao 0.38.0
 
 Apache License
                            Version 2.0, January 2004
@@ -2738,7 +2723,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-MIT License, pour : string_cache 0.9.0
+MIT License, pour : string_cache 0.11.0
 
 Copyright (c) 2012-2013 Mozilla Foundation
 
@@ -2990,7 +2975,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-MIT License, pour : html5ever 0.39.0, markup5ever 0.39.0, web_atoms 0.2.6
+MIT License, pour : html5ever 0.40.1, markup5ever 0.40.0, web_atoms 0.3.0
 
 Copyright (c) 2014 The html5ever Project Developers
 
@@ -4482,7 +4467,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-MIT License, pour : bit-set 0.8.0, bit-vec 0.8.0
+MIT License, pour : bit-set 0.11.1, bit-vec 0.10.2
 
 Copyright (c) 2023 The Rust Project Developers
 
@@ -4846,30 +4831,6 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-MIT License, pour : softbuffer 0.4.8
-
-Copyright 2022 Kirill Chibisov
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights to
-use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
-of the Software, and to permit persons to whom the Software is furnished to do
-so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
-THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-
-
 MIT License, pour : ureq-proto 0.7.1
 
 Copyright 2022 Martin Algesten
@@ -5001,7 +4962,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-MIT License, pour : tauri-codegen 2.7.6, tauri-macros 2.7.6, tauri-runtime-wry 2.12.5, tauri-runtime 2.12.4, tauri-utils 2.10.4, tauri 2.12.7
+MIT License, pour : tauri-codegen 2.8.1, tauri-macros 2.8.1, tauri-runtime-wry 2.14.0, tauri-runtime 2.13.1, tauri-utils 2.11.1, tauri 2.13.1
 
 MIT License
 
@@ -5051,7 +5012,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-MIT License, pour : json-patch 4.2.0
+MIT License, pour : json-patch 5.0.0
 
 MIT License
 
@@ -5339,7 +5300,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-MIT License, pour : wry 0.57.3
+MIT License, pour : wry 0.58.2
 
 MIT License
 
@@ -5414,7 +5375,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-MIT License, pour : jsonptr 0.7.1
+MIT License, pour : jsonptr 0.8.2
 
 MIT License
 
@@ -5439,7 +5400,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-MIT License, pour : muda 0.20.0, tray-icon 0.25.1
+MIT License, pour : muda 0.22.3, tray-icon 0.27.0
 
 MIT License
 
@@ -5464,7 +5425,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-MIT License, pour : dom_query 0.28.0
+MIT License, pour : dom_query 0.30.1
 
 MIT License
 
@@ -5519,7 +5480,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-MIT License, pour : aria-coeur 2.16.4, brotli-decompressor 6.3.2, chrono 0.4.45, dpi 0.1.2, taffy 0.14.0, tauri-plugin-single-instance 2.5.5, webview2-com-macros 0.8.1, webview2-com-sys 0.39.1, webview2-com 0.39.1, windows-collections 0.3.2, windows-core 0.62.2, windows-future 0.3.2, windows-implement 0.60.2, windows-interface 0.59.3, windows-link 0.2.1, windows-numerics 0.3.1, windows-result 0.4.1, windows-strings 0.5.1, windows-sys 0.61.2, windows-threading 0.2.1, windows-version 0.1.7, windows 0.62.2
+MIT License, pour : aria-coeur 2.18.0, brotli-decompressor 6.3.2, chrono 0.4.45, dpi 0.1.2, taffy 0.14.0, tauri-plugin-single-instance 2.5.5, webview2-com-macros 0.8.1, webview2-com-sys 0.39.1, webview2-com 0.39.1, windows-collections 0.3.2, windows-core 0.62.2, windows-future 0.3.2, windows-implement 0.60.2, windows-interface 0.59.3, windows-link 0.2.1, windows-numerics 0.3.1, windows-result 0.4.1, windows-strings 0.5.1, windows-sys 0.61.2, windows-threading 0.2.1, windows-version 0.1.7, windows 0.62.2
 
 MIT License
 
@@ -5747,7 +5708,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-MIT License, pour : aria-appli 1.0.0-essai.16
+MIT License, pour : aria-appli 1.0.0-essai.17
 
 MIT License
 
@@ -5797,7 +5758,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
-MIT License, pour : adler2 2.0.1, anyhow 1.0.104, camino 1.2.6, cargo-platform 0.1.9, cargo_metadata 0.19.2, displaydoc 0.2.7, dtoa 1.0.11, dyn-clone 1.0.20, erased-serde 0.4.11, fast-float2 0.2.4, fastrand 2.5.0, itoa 1.0.19, once_cell 1.21.4, pin-project-lite 0.2.19, proc-macro2 1.0.107, quote 1.0.47, rustversion 1.0.23, semver 1.0.28, serde-untagged 0.1.9, serde 1.0.229, serde_core 1.0.229, serde_derive 1.0.229, serde_derive_internals 0.29.1, serde_json 1.0.157, serde_repr 0.1.21, servo_arc 0.4.3, syn 2.0.119, syn 3.0.10, thiserror-impl 2.0.21, thiserror 2.0.21, typed-path 0.13.0, typeid 1.0.3, unicode-ident 1.0.27, utf8-zero 0.8.1, zmij 1.0.23
+MIT License, pour : adler2 2.0.1, anyhow 1.0.104, camino 1.2.6, cargo-platform 0.3.3, cargo_metadata 0.23.1, displaydoc 0.2.7, dtoa 1.0.11, dyn-clone 1.0.20, erased-serde 0.4.11, fast-float2 0.2.4, fastrand 2.5.0, itoa 1.0.19, once_cell 1.21.4, pin-project-lite 0.2.19, proc-macro2 1.0.107, quote 1.0.47, rustversion 1.0.23, semver 1.0.28, serde-untagged 0.1.9, serde 1.0.230, serde_core 1.0.230, serde_derive 1.0.230, serde_derive_internals 0.29.1, serde_json 1.0.157, serde_repr 0.1.21, servo_arc 0.5.0, syn 2.0.119, syn 3.0.10, thiserror-impl 2.0.21, thiserror 2.0.21, typed-path 0.13.0, typeid 1.0.3, unicode-ident 1.0.27, utf8-zero 0.8.1, zmij 1.0.23
 
 Permission is hereby granted, free of charge, to any
 person obtaining a copy of this software and associated
@@ -5884,7 +5845,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-MIT License, pour : tracing-core 0.1.36, zip 9.8.1
+MIT License, pour : tracing-core 0.1.36, zip 9.9.0
 
 The MIT License (MIT)
 
@@ -5934,7 +5895,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-MIT License, pour : phf 0.13.1, phf 0.14.0, phf_generator 0.13.1, phf_generator 0.14.0, phf_macros 0.13.1, phf_macros 0.14.0, phf_shared 0.13.1, phf_shared 0.14.0
+MIT License, pour : phf 0.14.0, phf_generator 0.14.0, phf_macros 0.14.0, phf_shared 0.14.0
 
 The MIT License (MIT)
 
@@ -6546,7 +6507,7 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
   defined by the Mozilla Public License, v. 2.0.
 
 
-Mozilla Public License 2.0, pour : cssparser-macros 0.7.1, cssparser 0.37.0
+Mozilla Public License 2.0, pour : cssparser-macros 0.7.1, cssparser 0.38.0
 
 Mozilla Public License Version 2.0
 ==================================
@@ -6923,7 +6884,7 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
   defined by the Mozilla Public License, v. 2.0.
 
 
-Mozilla Public License 2.0, pour : option-ext 0.2.0, selectors 0.38.0
+Mozilla Public License 2.0, pour : option-ext 0.2.0, selectors 0.41.0
 
 Mozilla Public License Version 2.0
 ==================================
