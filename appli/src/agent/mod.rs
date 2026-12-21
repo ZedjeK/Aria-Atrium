@@ -77,7 +77,7 @@ pub struct Verification {
 }
 
 /// Au-delà de cette part du contexte, la conversation est résumée.
-const SEUIL_RESUME: (u64, u64) = (3, 4);
+pub(crate) const SEUIL_RESUME: (u64, u64) = (3, 4);
 /// Le moteur sert jusqu'à quatre demandes à la fois : trois agents au plus travaillent ensemble.
 const DE_FRONT: usize = 3;
 /// Ce qui est gardé de chaque résultat d'un agent, pour relire ce qu'il a fait.

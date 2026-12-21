@@ -1986,7 +1986,8 @@ fn repondre_et_garder(
     let nouvelles = if envoi == Envoi::Regenerer {
         Vec::new()
     } else {
-        pieces::ajouter(dossier, id, &joints, voit, maintenant())?
+        let contexte = etat_modele().map_or(0, |m| u64::from(m.contexte));
+        pieces::ajouter(dossier, id, &joints, (voit, contexte), maintenant())?
     };
     let mut fil = preparer(dossier, id, texte, (envoi, index), nouvelles)?;
     pieces::charger(dossier, id, &mut fil, voit);
