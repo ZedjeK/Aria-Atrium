@@ -5,6 +5,15 @@ sont dans `docs/releases/`.
 
 ## Non publié
 
+## 1.0.0-essai.17
+
+Dix-septième version d'essai : cinq défauts corrigés, le socle en 2.18.0.
+
+### Modifié
+
+- Le socle d'Aria passe à la 2.18.0 (fond animé immobile quand Windows demande moins d'animations, entre autres).
+- Dépendances mises à jour : Tauri 2.13, wry 0.58 et leurs bibliothèques.
+
 ### Corrigé
 
 - Une liste numérotée qui reprend après un bloc de code garde son numéro, au lieu de repartir à 1.
