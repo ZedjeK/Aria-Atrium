@@ -5,6 +5,10 @@ sont dans `docs/releases/`.
 
 ## Non publié
 
+## 1.0.0-essai.18
+
+Même contenu que la 1.0.0-essai.17, qui n'a jamais été publiée : un défaut de la chaîne de release, corrigé depuis, a empêché sa création.
+
 ## 1.0.0-essai.17
 
 Dix-septième version d'essai : cinq défauts corrigés, le socle en 2.18.0.
