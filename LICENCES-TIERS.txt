@@ -393,7 +393,7 @@ Crates Rust compilées dans l'exe (dont Tauri : tauri, wry, tao…)
                  origine contrôlées par cargo deny (deny.toml) à chaque passage des tests
 
 [généré par tools\licences-rust.ps1 : ne pas modifier à la main]
-Cargo.lock (SHA-256, fins de ligne LF) : e13746b60263064a61a74c615b7026355c0e4e8831577a1e600dc074faa299e8
+Cargo.lock (SHA-256, fins de ligne LF) : af149cd8e036395297fc23bb069026a170c9d4dfb3027a390b40c4270d17d01f
 
 adler2 2.0.1
   Source  : https://github.com/oyvindln/adler2
@@ -428,7 +428,7 @@ anstyle-wincon 3.0.12
 anyhow 1.0.104
   Source  : https://github.com/dtolnay/anyhow
   Licence : MIT OR Apache-2.0
-aria-appli 1.0.0-essai.18
+aria-appli 1.0.0-essai.19
   Source  : https://crates.io/crates/aria-appli
   Licence : MIT
 aria-coeur 2.18.0
@@ -671,7 +671,7 @@ form_urlencoded 1.2.3
 getrandom 0.3.4
   Source  : https://github.com/rust-random/getrandom
   Licence : MIT OR Apache-2.0
-getrandom 0.4.3
+getrandom 0.4.4
   Source  : https://github.com/rust-random/getrandom
   Licence : MIT OR Apache-2.0
 glob 0.3.4
@@ -4094,7 +4094,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-MIT License, pour : getrandom 0.4.3
+MIT License, pour : getrandom 0.4.4
 
 Copyright (c) 2018-2026 The rust-random Project Developers
 Copyright (c) 2014 The Rust Project Developers
@@ -5708,7 +5708,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-MIT License, pour : aria-appli 1.0.0-essai.18
+MIT License, pour : aria-appli 1.0.0-essai.19
 
 MIT License
 
