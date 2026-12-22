@@ -22,15 +22,15 @@ Ce que cette appli a de propre. À relire avant toute modification, et à tenir 
 | Données reprises d'une ancienne version | Voir « Reprise de la 0.27 » |
 | Connexions sortantes | Voir « Connexions sortantes » |
 | Composants tiers embarqués | Dans l'exe : polices Space Grotesk et IBM Plex Mono (SIL OFL 1.1), crates Rust et paquets npm. Téléchargés à la demande : llama.cpp et le fork de PrismML (MIT), Parakeet TDT 0.6B v3 (poids de NVIDIA en CC BY 4.0, export int8 par sherpa-onnx), sherpa-onnx (Apache-2.0) et ONNX Runtime (MIT), Ming 3.0 (poids et code en MIT) avec le Python 3.10 embarqué de python.org (licence PSF) et 50 paquets Python dont PyTorch (BSD) et ses bibliothèques CUDA (licence NVIDIA), pour la voix premium ; le code de Ming (MIT) est dans l'exe, runtime CUDA (licence NVIDIA), image Debian et ses paquets (licences libres de Debian), SearXNG (AGPL-3.0) et ses paquets Python |
-| Réussite de la 1.0 | À partir du zip : installer, retrouver les conversations de la 0.27, charger un modèle déjà présent et obtenir une réponse en streaming, sans toucher à un fichier ni à une ligne de commande |
-| Prochaine version : objectif | La stabilisation vers la 1.0.0 (l'essai des fonctions pas encore jouées en vrai usage, puis la version). Le serveur local compatible OpenAI et Claude est sorti en essai.16 (voir « Serveur local »), la lecture à voix haute en essai.14 (corrigée en essai.15), la dictée en essai.13, les souvenirs et la fiche « Toi » en essai.12. Voir « Souvenirs et voix » |
+| Réussite de la 1.0 | À partir du zip : installer, retrouver les conversations de la 0.27, charger un modèle déjà présent et obtenir une réponse en streaming, sans toucher à un fichier ni à une ligne de commande. Joué le 2026-12-22 avec l'exe de l'essai.19, sur le PC de l'auteur (RTX 4080 SUPER) : trois conversations écrites par le code de la 0.27 retrouvées, Gemma 4 26B chargé en 12 s, réponse au fil de l'eau. L'installation à partir du zip est jouée à part, dans Windows Sandbox |
+| Prochaine version : objectif | Une 1.0.z pour les défauts que l'usage de la 1.0.0 fera remonter, et la montée du socle en 2.19.0. Ensuite, une 1.1 à choisir dans `docs/FEUILLE-DE-ROUTE.md` (serveurs MCP distants, PowerShell administrateur sur plan validé) |
 | Non-objectifs | Contrôle du PC, modèles dans le cloud. Le Linux isolé et SearXNG sont entrés au plan le 2026-12-07, le navigateur piloté le 2026-12-08 (`docs/FEUILLE-DE-ROUTE.md`) |
 | Plateformes | Windows 11 et Windows 10 22H2, x64 |
-| Budget | Exe de 25 Mo au plus ; 300 Mo de mémoire au repos sans modèle, WebView2 compris ; ouverture en 2 s au plus. Mesuré le 2026-12-07 : exe 6 Mo, 102 Mo au repos, ouverture 0,6 s au plus. Avec la lecture des PDF (2026-12-15) : exe 11 Mo. Fond animé affiché : environ 25 % d'un cœur ; fenêtre réduite : 0 % |
+| Budget | Exe de 25 Mo au plus ; 300 Mo de mémoire au repos sans modèle, WebView2 compris ; ouverture en 2 s au plus. Mesuré le 2026-12-07 : exe 6 Mo, 102 Mo au repos, ouverture 0,6 s au plus. Avec la lecture des PDF (2026-12-15) : exe 11 Mo. Essai.19 : exe 12,4 Mo, 124 Mo au repos (bac), ouverture 0,9 s au plus sur trois lancements (PC de l'auteur, 2026-12-22). Fond animé affiché : environ 25 % d'un cœur ; fenêtre réduite : 0 % |
 
 ## Périmètre
 
-Publication : des versions d'essai `1.0.0-essai.N` tant que l'agent n'est pas livré ; `1.0.0` n'est publiée qu'avec lui, pour que la 0.27 ne propose pas une version qui fait moins qu'elle.
+Publication : l'agent est livré, condition posée pour que la 0.27 ne propose pas une version qui fait moins qu'elle. La `1.0.0` suit dix-neuf versions d'essai (`1.0.0-essai.1` à `1.0.0-essai.19`, la 17 jamais publiée).
 
 | 1.0 | 1.x | Plus tard | Pas cette fois |
 | --- | --- | --- | --- |

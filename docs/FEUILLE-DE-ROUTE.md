@@ -29,7 +29,7 @@ on en est ; il se met à jour à chaque lot.
 | 9. Sous-agents et tâches longues | Quatre agents appelés par le modèle, en parallèle en lecture : fait. Notifications : fait (essai.9, #158) | fait, à essayer | des essais |
 | 10. PowerShell administrateur | Sur plan validé : une décision dans Aria-Modele d'abord (fiche, « Écarts au contrat ») | à faire | ta décision |
 | 10 bis. Navigateur piloté | Pour les formulaires et les pages à CAPTCHA : une fenêtre visible de l'appli, avec un profil à part ; l'utilisateur valide lui-même un CAPTCHA puis le modèle reprend, et peut prendre la main à tout moment ; accord avant tout envoi, publication, suppression ou achat ; mots de passe et cartes tapés par lui, jamais lus par le modèle ; réseau local bloqué sauf exceptions ajoutées. La recherche reste à SearXNG. Référence : le navigateur de la 0.27 | fait, à essayer | des essais sur de vrais sites |
-| 11. Version d'essai | Socle à jour, README, licences, notes, zip `1.0.0-essai.N` | à faire | publier le socle, valider et publier la version |
+| 11. Version d'essai | Socle à jour, README, licences, notes, zip `1.0.0-essai.N` | fait (essai.19), puis la 1.0.0 | son accord sur la publication |
 | 12. Parité avec Claude Code, Goose et Bionic, essai.9 | « Résumer maintenant » (#156), export en Markdown (#157), notifications (#158), lecture des PDF (#159) | fait, à essayer | des essais |
 | 13. Parité, essai.10 | « Rembobiner » qui défait les fichiers (#160), mode « Plan d'abord » (#161), décodage spéculatif mesuré avant d'être retenu (#162) | fait, à essayer | des essais ; ton modèle pour la mesure |
 | 14. Parité, essai.11 | Plusieurs réponses en même temps (#163), agents et skills créés par l'utilisateur (#164) | fait, à essayer | des essais |
@@ -41,11 +41,15 @@ Ordre arrêté le 2026-12-17, découpé le 2026-12-18 : le lot 15 (essai.12, sor
 
 Contrôle du PC, personas, conversation mains libres, mot de réveil.
 
-## Reste à vérifier de la 1.0
+## Vérifié pour la 1.0
 
-Jouées au bac : l'installation par le bouton « Installer » et la désinstallation, l'annulation d'un téléchargement de
+Joués au bac : l'installation par le bouton « Installer » et la désinstallation, l'annulation d'un téléchargement de
 moteur (le journal garde « téléchargement annulé ; il reprendra où il en était »).
 
-Reste : la mise à jour intégrée (elle demande une version publiée plus récente que celle installée), l'annulation du
-chargement d'un modèle et la restauration d'une copie depuis le Journal. Ces deux derniers demandent un vrai modèle et
-un fichier modifié par l'agent, que le bac n'a pas : ils se jouent pendant l'essai réel de la 1.0.
+Joués le 2026-12-22 avec l'exe de l'essai.19 et un vrai modèle (Gemma 4 26B, profil jetable, données de la 0.27
+fabriquées avec son code) : la reprise de la 0.27, le chargement et son annulation, la réponse au fil de l'eau,
+« Régénérer », une écriture de l'agent après accord, la restauration d'une copie depuis le Journal, le refus d'une pièce
+jointe trop grosse.
+
+Reste : la mise à jour intégrée, qui demande une version publiée plus récente que celle installée. Elle se joue de
+l'essai.19 vers la 1.0.0, une fois celle-ci publiée.
