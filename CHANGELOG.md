@@ -5,13 +5,15 @@ sont dans `docs/releases/`.
 
 ## Non publié
 
+## 1.0.0
+
 La refonte d'Aria Pilote, qui s'appelle désormais Aria Atrium. Ce bloc regroupe les versions d'essai 1.0.0-essai.1 à
 1.0.0-essai.19 ; le détail de chacune est dans `docs/releases/`.
 
 ### Ajouté
 
 - Refonte d'Aria Atrium sur le socle commun des applis Aria (Rust, Tauri, Svelte) : fenêtre, installation, mises à
-  jour, journal et paramètres. Les modèles et le chat viennent ensuite.
+  jour, journal et paramètres.
 - Nouveau nom : Aria Pilote devient Aria Atrium. L'appli a son propre dossier, `%USERPROFILE%\.Aria-Atrium`, et la
   distribution du Linux isolé s'appelle « Aria-Atrium ». Le dossier de la 0.27, `%USERPROFILE%\.Aria-Pilote`, n'est ni
   modifié ni effacé : la reprise le lit toujours, et son ancienne distribution se retire avec `wsl --unregister
@@ -19,7 +21,7 @@ La refonte d'Aria Pilote, qui s'appelle désormais Aria Atrium. Ce bloc regroupe
   sont à ressaisir.
 - Conversations classées : épinglées, sections, recherche et archives, gardées sur ce PC.
 - Panneau droit avec ses onglets Environnement et Plan, et fond animé « des caps ».
-- Page « Modèles » : installation et mise à jour de llama.cpp et du fork de PrismML, retour à la version précédente,
+- « Réglages », « Moteurs » : installation et mise à jour de llama.cpp et du fork de PrismML, retour à la version précédente,
   versions majeures non validées ignorées.
 - Mes modèles : les GGUF du dossier commun, de la 0.27, de LM Studio et des dossiers ajoutés, avec leur moteur.
 - Charger et décharger un modèle, sur la boucle locale avec une clé neuve ; le moteur s'arrête avec l'appli.
@@ -116,6 +118,11 @@ La refonte d'Aria Pilote, qui s'appelle désormais Aria Atrium. Ce bloc regroupe
   Code, un éditeur, un script) parler au modèle chargé dans Atrium, avec l'API d'OpenAI (`/v1/chat/completions`,
   `/v1/models`) ou celle d'Anthropic (`/v1/messages`). Il n'écoute que sur `127.0.0.1` (port 8720, réglable), derrière
   un jeton chiffré que tu copies et renouvelles, et ne garde rien de ce qui passe.
+- Reprise de la 0.27 au premier lancement : conversations, presets, modèle par défaut, contexte par modèle.
+- Copier une réponse ou un bloc de code, régénérer, corriger la dernière question, changer de modèle sous la saisie.
+- Ranger les modèles de la 0.27 dans le dossier commun, sur accord ; la 0.27 les retrouve.
+- Retirer les anciennes versions des moteurs, sur accord.
+- La page « Conversations » prend toute la fenêtre ; le panneau droit est redimensionnable.
 
 ### Modifié
 
@@ -126,8 +133,8 @@ La refonte d'Aria Pilote, qui s'appelle désormais Aria Atrium. Ce bloc regroupe
 - Le modèle voit les rendus de Blender (aperçu de la vue, vignette), plus seulement le chemin du fichier.
 - La voix premium commence à lire plus tôt : le premier son arrive vers 3 s au lieu de 5, une fois la voix chargée.
 - Socle commun des applis Aria en 2.18.0 : au clavier, le focus reste dans la fenêtre de dialogue ouverte ; les
-  chemins et les messages longs restent dans leur cadre ; la barre du haut se resserre au lieu de couvrir ses boutons
-  ; le fond animé ne bouge plus quand Windows demande moins d'animations ; le correcteur orthographique et SmartScreen
+  chemins et les messages longs restent dans leur cadre ; la barre du haut se resserre au lieu de couvrir ses boutons ;
+  le fond animé ne bouge plus quand Windows demande moins d'animations ; le correcteur orthographique et SmartScreen
   du composant d'affichage sont coupés, pour qu'il parle moins à Microsoft.
 
 ### Corrigé
@@ -135,11 +142,6 @@ La refonte d'Aria Pilote, qui s'appelle désormais Aria Atrium. Ce bloc regroupe
 - Plus de 25 outils demandés d'un coup ne bloquent plus la conversation.
 - Une compétence importée de plus de 12 000 caractères n'est plus coupée : la limite passe à 24 000, et
   l'enregistrement refuse au-delà en le disant.
-- Reprise de la 0.27 au premier lancement : conversations, presets, modèle par défaut, contexte par modèle.
-- La page « Conversations » prend toute la fenêtre ; le panneau droit est redimensionnable.
-- Copier une réponse ou un bloc de code, régénérer, corriger la dernière question, changer de modèle sous la saisie.
-- Ranger les modèles de la 0.27 dans le dossier commun, sur accord ; la 0.27 les retrouve.
-- Retirer les anciennes versions des moteurs, sur accord.
 - Fenêtre réduite, le fond animé ne consomme plus de processeur.
 - Plus aucune demande n'est envoyée à un moteur qui s'est arrêté.
 - Un dossier de modèles qui n'est qu'un renvoi ailleurs n'est plus vidé par le rangement.

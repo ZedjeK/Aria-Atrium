@@ -40,7 +40,8 @@ rien ne s'écrit sans ton accord.
   s'annule. Il propose des commandes PowerShell, exécutées une à une avec ton accord.
 - « Plan d'abord » : il propose un plan sans rien toucher, et n'agit qu'une fois que tu l'as validé.
 - Il appelle lui-même d'autres agents (explorateur, chercheur, relecteur, livreur GitHub), et tu peux écrire les tiens.
-- Le Linux isolé, facultatif : une Debian à part, dans WSL, où il essaie du code sans toucher à Windows. Elle porte aussi
+- Le Linux isolé, facultatif : une Debian à part, dans WSL, où il essaie du code sans toucher à Windows. Elle porte
+  aussi
   la recherche web (SearXNG) : tu vois chaque requête avant qu'elle parte.
 - Le navigateur piloté, éteint d'office : il remplit des formulaires sous tes yeux ; les CAPTCHA et les mots de passe
   restent à toi.
@@ -73,7 +74,8 @@ manque, voir « Si ça ne marche pas »).
   carte de 16 Go avec un contexte de 8 192 jetons.
 - **Place sur le disque** : environ 1,4 Go par moteur, plus tes modèles.
 - **Droits** : aucun droit administrateur.
-- **Ports** : `8701`, sur ton PC seulement, pour le moteur ; `8720`, sur ton PC seulement, si tu ouvres le serveur local.
+- **Ports** : `8701`, sur ton PC seulement, pour le moteur ; `8720`, sur ton PC seulement, si tu ouvres le serveur
+  local.
 - **Linux isolé seulement** : WSL doit être en place (`wsl --install --no-distribution` dans un terminal administrateur,
   puis redémarrer).
 
@@ -148,7 +150,8 @@ Tout est dans `%USERPROFILE%\.Aria-Atrium` :
 - `reglages.json` : tes réglages ;
 - `journal.json` : les 500 dernières opérations ;
 - `conversations\` : tes conversations et leurs pièces jointes, en clair ;
-- `modeles.json`, `moteurs.json`, `agent.json`, `linux.json`, `extensions.json`, `competences.json`, `presets.json` : tes
+- `modeles.json`, `moteurs.json`, `agent.json`, `linux.json`, `extensions.json`, `competences.json`, `presets.json` :
+  tes
   choix pour chaque partie de l'appli ;
 - `skills\`, `agents\`, `artefacts\` : tes compétences, tes agents et les pages fabriquées ;
 - `connecteurs\` et `navigateur\` : les connecteurs installés et le profil du navigateur piloté ;
@@ -166,7 +169,8 @@ Les moteurs et les modèles téléchargés sont à part, dans `%USERPROFILE%\.Ar
 
 Supprimer ce dossier efface tes réglages et tes données : l'appli repart à neuf.
 Aria Atrium s'appelait Aria Pilote jusqu'à la 0.27, et son dossier a changé avec son nom : la reprise lit l'ancien, elle
-ne le déplace pas. Quand tu n'as plus besoin de la 0.27, les paramètres d'Atrium proposent de ranger son programme et ses
+ne le déplace pas. Quand tu n'as plus besoin de la 0.27, les paramètres d'Atrium proposent de ranger son programme et
+ses
 raccourcis dans `sauvegardes\ancienne-version-<date>\` : rien n'est supprimé, ses données restent à leur place, et elle
 ne se lance plus.
 Pour retirer l'appli elle-même, passe d'abord par « Désinstaller » (voir plus bas).
@@ -241,40 +245,61 @@ pas aux serveurs MCP distants.
 Signature : l'exe n'est pas signé. SmartScreen avertit avant de le lancer, et un PC où Smart App Control est actif le
 bloque : l'appli ne s'y lance pas (voir « Si ça ne marche pas »).
 
-Moteurs : llama.cpp a besoin du runtime Visual C++ de Microsoft, que l'appli n'installe pas. Il est présent sur la plupart
+Moteurs : llama.cpp a besoin du runtime Visual C++ de Microsoft, que l'appli n'installe pas. Il est présent sur la
+plupart
 des PC ; s'il manque, le chargement d'un modèle le dit et donne le lien.
 
 Agent : une commande PowerShell acceptée n'est pas enfermée dans le dossier de travail et ne s'annule pas : lis-la
 avant. Elle tourne avec tes droits, cinq minutes au plus.
 
 Linux isolé : tes disques n'y sont pas montés et les programmes de Windows ne s'y lancent pas, mais il partage son
-noyau avec WSL : ce n'est pas une machine virtuelle étanche. Une commande avec réseau, une fois acceptée, peut lancer des
+noyau avec WSL : ce n'est pas une machine virtuelle étanche. Une commande avec réseau, une fois acceptée, peut lancer
+des
 scripts que l'agent a préparés là, et envoyer sur Internet ce qui s'y trouve ; elle atteint aussi ton réseau local.
 
 GitHub : avec « Livrer sur GitHub », l'agent livreur agit avec ton compte, sans te demander : il pousse et fusionne
-quand la CI est verte. La CI exécute ce qui a été écrit, avec les droits que tes workflows lui donnent. La détection de secrets ne
+quand la CI est verte. La CI exécute ce qui a été écrit, avec les droits que tes workflows lui donnent. La détection
+de secrets ne
 reconnaît que les formes courantes. Protège ta branche principale par un ruleset.
 
 Souvenirs : ils sont gardés en clair dans ton dossier, et le modèle reçoit à chaque demande ta fiche et jusqu'à 40
 souvenirs. Le refus des mots de passe, clés, cartes et IBAN ne reconnaît que les formes courantes : ne les dis pas au
-modèle. Quand la conversation n'a lu que toi, il retient sans demander (tu le vois et tu peux annuler) ; après un fichier,
+modèle. Quand la conversation n'a lu que toi, il retient sans demander (tu le vois et tu peux annuler) ; après un
+fichier,
 une page ou un outil, il demande. Un texte que tu colles toi-même compte comme venant de toi. Ce qu'il sait de toi peut
 se retrouver dans ce qu'il écrit, cherche ou envoie à un outil : relis ce qui sort, et coche « Privée » quand il ne
-doit rien savoir. La reprise de la 0.27 garde dans `sauvegardes\` une copie de ses fichiers tels quels, y compris les souvenirs non
+doit rien savoir. La reprise de la 0.27 garde dans `sauvegardes\` une copie de ses fichiers tels quels, y compris les
+souvenirs non
 repris. Un souvenir supprimé reste dans les anciennes conversations où il a été dit, et dans les copies de
 sauvegarde.
 
-Lecture à voix haute : par défaut, c'est la voix française de Windows qui parle, donc sa qualité est la sienne ; sans voix française installée et sans voix premium, le bouton « Lire » n'apparaît pas (« Réglages › Voix » dit où en ajouter une). La voix premium ne tourne que sur une carte NVIDIA, prend environ 3 Go de mémoire vidéo pendant qu'elle lit, a besoin du runtime Visual C++ de Microsoft, ne se règle pas en vitesse et parle français avec des voix intégrées anglaises (UK_Charlotte, UK_George, US_Emma), donc avec un léger accent. Un bloc de code est annoncé, pas lu ; les tableaux, les liens, les images et les émojis ne sont pas lus non plus.
+Lecture à voix haute : par défaut, c'est la voix française de Windows qui parle, donc sa qualité est la sienne ; sans
+voix française installée et sans voix premium, le bouton « Lire » n'apparaît pas (« Réglages › Voix » dit où en
+ajouter une). La voix premium ne tourne que sur une carte NVIDIA, prend environ 3 Go de mémoire vidéo pendant qu'elle
+lit, a besoin du runtime Visual C++ de Microsoft, ne se règle pas en vitesse et parle français avec des voix intégrées
+anglaises (UK_Charlotte, UK_George, US_Emma), donc avec un léger accent. Un bloc de code est annoncé, pas lu ; les
+tableaux, les liens, les images et les émojis ne sont pas lus non plus.
 
-Serveur local : c'est le modèle chargé dans Atrium qui répond, quel que soit le nom de modèle que le programme demande ; sans modèle chargé, le programme reçoit « 503 ». Pendant que tu discutes dans Atrium, les demandes des autres programmes attendent (« 429 ») et leurs kits réessaient d'eux-mêmes. Un petit modèle local déçoit souvent avec Claude Code : il lui faut les outils et un long contexte. Le jeton est chiffré pour ton compte Windows, mais un programme lancé sous ton compte peut le lire ; le serveur ne sort jamais de `127.0.0.1`. L'API d'Anthropic demande un moteur récent : sur un moteur trop ancien, « Réglages », « Moteurs » le met à jour.
+Serveur local : c'est le modèle chargé dans Atrium qui répond, quel que soit le nom de modèle que le programme demande
+; sans modèle chargé, le programme reçoit « 503 ». Pendant que tu discutes dans Atrium, les demandes des autres
+programmes attendent (« 429 ») et leurs kits réessaient d'eux-mêmes. Un petit modèle local déçoit souvent avec Claude
+Code : il lui faut les outils et un long contexte. Le jeton est chiffré pour ton compte Windows, mais un programme
+lancé sous ton compte peut le lire ; le serveur ne sort jamais de `127.0.0.1`. L'API d'Anthropic demande un moteur
+récent : sur un moteur trop ancien, « Réglages », « Moteurs » le met à jour.
 
-Dictée : le modèle se trompe parfois, surtout sur les noms propres, les chiffres et les mots techniques : relis ce qui arrive dans la saisie. Il occupe de 0,7 à 1,3 Go de mémoire pendant que tu dictes, puis jusqu'au délai réglé (5 minutes d'office), et il est rangé avec le moteur dans le dossier commun %USERPROFILE%\.Aria. Le micro s'ouvre par WebView2, avec l'autorisation de Windows (« Confidentialité et sécurité », « Microphone »). Les poids du modèle sont de NVIDIA, sous licence CC BY 4.0 ; le moteur (sherpa-onnx, ONNX Runtime) n'est pas signé, et les empreintes vérifiées au téléchargement ne protègent pas d'un programme lancé sous ton compte.
+Dictée : le modèle se trompe parfois, surtout sur les noms propres, les chiffres et les mots techniques : relis ce qui
+arrive dans la saisie. Il occupe de 0,7 à 1,3 Go de mémoire pendant que tu dictes, puis jusqu'au délai réglé (5
+minutes d'office), et il est rangé avec le moteur dans le dossier commun %USERPROFILE%\.Aria. Le micro s'ouvre par
+WebView2, avec l'autorisation de Windows (« Confidentialité et sécurité », « Microphone »). Les poids du modèle sont
+de NVIDIA, sous licence CC BY 4.0 ; le moteur (sherpa-onnx, ONNX Runtime) n'est pas signé, et les empreintes vérifiées
+au téléchargement ne protègent pas d'un programme lancé sous ton compte.
 
 Vérification : ta commande exécute le code du dossier avec tes droits. Après des écritures que tu as vues, elle part
 seule ; après des écritures non relues, elle te demande d'abord.
 
 Agents : avec « Écrire sans demander », le modèle et ses agents écrivent dans le dossier sans accord ; chaque écriture
-se défait dans l'onglet « Modifs ». Un agent peut se tromper ou inventer : son rapport se vérifie. Les commandes PowerShell demandent toujours.
+se défait dans l'onglet « Modifs ». Un agent peut se tromper ou inventer : son rapport se vérifie. Les commandes
+PowerShell demandent toujours.
 
 Compétences : le modèle suit ce qu'elles disent. Relis en entier une compétence venue d'ailleurs, ou rédigée par le
 modèle, avant de l'enregistrer.
@@ -308,8 +333,10 @@ l'empreinte vérifiée est celle que GitHub annonce : elle prouve que le téléc
 est saine. Les anciennes versions restent sur le disque, dans `%USERPROFILE%\.Aria\moteurs`.
 
 Si tu viens de la 0.27 (Aria Pilote) : son dossier, `%USERPROFILE%\.Aria-Pilote`, n'est pas celui de cette version.
-Il n'est jamais modifié, et « Désinstaller » ne l'efface pas : il reste, avec ses modèles et son Python, tant que tu ne le
-supprimes pas toi-même. Pour garder tes modèles quand tu le feras, range-les d'abord dans le dossier commun (« Réglages »,
+Il n'est jamais modifié, et « Désinstaller » ne l'efface pas : il reste, avec ses modèles et son Python, tant que tu
+ne le
+supprimes pas toi-même. Pour garder tes modèles quand tu le feras, range-les d'abord dans le dossier commun («
+Réglages »,
 onglet « Modèles ») : il n'est jamais effacé.
 
 Mises à jour : l'empreinte SHA-256 vérifie que le téléchargement est intact, pas
@@ -323,7 +350,8 @@ Projet personnel, sans audit de sécurité indépendant.
 
 ## Provenance des composants
 
-L'exe embarque les polices Space Grotesk et IBM Plex Mono (SIL OFL 1.1), des crates Rust et des paquets npm. Les moteurs,
+L'exe embarque les polices Space Grotesk et IBM Plex Mono (SIL OFL 1.1), des crates Rust et des paquets npm. Les
+moteurs,
 les modèles, la voix, le Linux isolé et les connecteurs ne sont pas dans l'exe : ils se téléchargent à la demande. Le
 détail est dans [LICENCES-TIERS.txt](LICENCES-TIERS.txt), et chaque adresse de téléchargement dans
 [docs/FICHE.md](docs/FICHE.md).
