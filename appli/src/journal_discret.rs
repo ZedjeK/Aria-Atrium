@@ -72,7 +72,8 @@ fn aucune_ligne_du_journal_ne_reprend_un_nom_choisi_par_l_utilisateur() {
 #[test]
 fn les_fichiers_de_l_utilisateur_ne_s_ecrivent_pas_par_la_fonction_qui_nomme_leur_chemin() {
     // `aria_coeur::fichiers::reecrire` note le chemin dans le Journal : un fichier choisi par l'utilisateur s'écrit par
-    // `sauvegardes::sauvegarder` puis `donnees::ecrire_entier`.
+    // `sauvegardes::sauvegarder` puis `donnees::ecrire_entier`. Corrigé dans le socle après la 2.20.0
+    // (ZedjeK/Aria-Modele#491) : à cette montée, ce test part et `reecrire` revient.
     for (fichier, source) in SOURCES {
         let code: String = source
             .lines()
