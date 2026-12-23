@@ -45,6 +45,8 @@
     occupe = true;
     try {
       inventaire = await action();
+      // Le bandeau du bas portait cet échec : il part avec lui, sans effacer un autre message.
+      if (echecListe) signaler('');
       echecListe = '';
       retenirListe(inventaire.modeles);
     } catch (e) {

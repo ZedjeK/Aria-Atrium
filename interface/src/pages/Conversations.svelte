@@ -322,8 +322,8 @@
         <span>
           {#if modele.enCours !== null}
             Chargement…
-          {:else if modele.erreur}
-            {modele.erreur}
+          {:else if modele.erreur || modele.erreurListe}
+            {modele.erreur || modele.erreurListe}
           {/if}
         </span>
         <label class="plan-d-abord">
