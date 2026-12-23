@@ -163,12 +163,9 @@ pub fn arreter(enfant: &mut Child) {
 
 /// Le serveur répond-il qu'il est prêt ? Pendant le chargement il répond 503.
 pub fn pret() -> bool {
-    // La boucle locale, en HTTP : rien ne sort du PC, et aucun TLS n'est en jeu. Le reste de la configuration du
-    // socle est gardé.
-    let client: Agent = http::configuration()
-        .https_only(false)
+    // La boucle locale : ni proxy, ni redirection, rien ne sort du PC.
+    let client: Agent = http::configuration_locale()
         .timeout_global(Some(Duration::from_secs(2)))
-        .proxy(None)
         .build()
         .into();
     client
