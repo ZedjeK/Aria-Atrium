@@ -9,7 +9,7 @@ Ce que cette appli a de propre. À relire avant toute modification, et à tenir 
 | Symbole de la cartouche | Un carrefour : un centre relié à quatre points (`docs/symbole.svg`) |
 | Fond animé | Des caps : une aiguille et son arc de cercle apparaissent, pivotent vers un cap, puis s'effacent. Au hasard : place, rayon, cap, couleur (cyan, bleu, orange). De 3 à 6 par défaut, vitesse normale. |
 | Stack | Rust, Tauri 2, Svelte 5 (TypeScript) |
-| Socle | `v2.18.0` |
+| Socle | `v2.19.0` |
 | Modules en option | `moteur`, `telechargement`, `carte-graphique`, `fichiers`, `notifications`. Avec l'agent : `droits` ou son successeur (voir les écarts) |
 | Moteurs et modèles | llama.cpp officiel et fork de PrismML (formats PQ2_0 et PTQ1_0), mis à jour au lancement (voir « Mise à jour des moteurs »). Modèles GGUF. Pour la dictée : Parakeet TDT 0.6B v3 (int8) et sherpa-onnx 2.0.4, sur le processeur (voir « Dictée »). Pour la voix premium de la lecture : Ming 3.0 (0,5B) sous PyTorch, sur la carte graphique NVIDIA (voir « Lecture à voix haute ») |
 | Droits administrateur | Non en 1.0. Ensuite, sur un plan validé (voir les écarts) |
