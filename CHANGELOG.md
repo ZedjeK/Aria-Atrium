@@ -12,6 +12,7 @@ sont dans `docs/releases/`.
 - Pendant le téléchargement d'un modèle de voix, les autres applis Aria peuvent de nouveau écrire dans le dossier commun.
 - « Retirer le modèle » et « Retirer la voix premium » n'effacent plus un modèle dont une autre appli Aria se sert :
   Atrium dit laquelle.
+- L'onglet « Serveur local » ne relit plus son état quand la fenêtre est cachée.
 
 ## 1.0.0
 
