@@ -168,16 +168,16 @@ mod tests {
         let registre = Registre::new();
         let a = registre.commencer(1).unwrap();
         let b = registre.commencer(2).unwrap();
+        let (prevenir, prevenue) = std::sync::mpsc::channel();
         std::thread::scope(|fils| {
-            let attente = fils.spawn(|| {
-                let mut prevenue = false;
-                let passe = registre.attendre_une_place(&b, 1, || prevenue = true);
-                (passe, prevenue)
-            });
-            std::thread::sleep(Duration::from_millis(250));
-            assert!(!attente.is_finished());
+            let attente = fils.spawn(|| registre.attendre_une_place(&b, 1, || prevenir.send(()).unwrap()));
+            // La place ne se libère qu'une fois l'attente dite : un délai fixe ne suffit pas sur un PC chargé.
+            let dite = prevenue.recv_timeout(Duration::from_secs(30)).is_ok();
+            let attendait = !attente.is_finished();
+            // Libérée avant tout contrôle : un échec laisserait sinon le fil attendre sans fin.
             drop(a);
-            assert_eq!(attente.join().unwrap(), (true, true));
+            assert!(attente.join().unwrap());
+            assert!(dite && attendait);
         });
     }
 
