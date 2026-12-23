@@ -10,7 +10,10 @@ export const modele = $state({
   liste: [] as Modele[],
   /** Le modèle proposé d'office, s'il y en a un. */
   defaut: null as Modele | null,
+  /** Pourquoi le chargement ou le déchargement a échoué. */
   erreur: '',
+  /** Pourquoi la liste n'a pas pu se lire ; à part, car une liste relue l'efface sans toucher à l'échec d'un chargement. */
+  erreurListe: '',
 });
 
 export async function relire(): Promise<void> {
@@ -24,13 +27,14 @@ export async function relire(): Promise<void> {
 export function retenirListe(modeles: Modele[]): void {
   modele.liste = modeles;
   modele.defaut = modeles.find((m) => m.defaut) ?? null;
+  modele.erreurListe = '';
 }
 
 export async function lireListe(): Promise<void> {
   try {
     retenirListe((await listerModeles()).modeles);
   } catch (e) {
-    modele.erreur = messageErreur(e);
+    modele.erreurListe = messageErreur(e);
   }
 }
 

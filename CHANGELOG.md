@@ -13,6 +13,7 @@ sont dans `docs/releases/`.
 - « Retirer le modèle » et « Retirer la voix premium » n'effacent plus un modèle dont une autre appli Aria se sert :
   Atrium dit laquelle.
 - L'onglet « Serveur local » ne relit plus son état quand la fenêtre est cachée.
+- Un `modeles.json` illisible puis réparé ne laisse plus son message d'erreur affiché.
 
 ## 1.0.0
 
