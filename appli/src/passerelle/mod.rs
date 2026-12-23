@@ -10,7 +10,6 @@ pub mod serveur;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use aria_coeur::Dossier;
-use aria_coeur::donnees::ecrire_entier;
 use aria_coeur::fenetre::Etat;
 use aria_coeur::journal;
 use aria_coeur::secrets::Coffre;
@@ -19,6 +18,7 @@ use tauri::State;
 
 use crate::chargement;
 use crate::commandes;
+use crate::fichier_reglages;
 use crate::protection::Protection;
 use serveur::{Amont, PORT_D_OFFICE, Passerelle, Source};
 
@@ -55,22 +55,15 @@ impl Reglages {
     }
 }
 
-fn chemin_reglages(dossier: &Dossier) -> std::path::PathBuf {
-    dossier.racine().join("passerelle.json")
-}
+const FICHIER: &str = "passerelle.json";
 
 pub fn lire_reglages(dossier: &Dossier) -> Reglages {
-    std::fs::read_to_string(chemin_reglages(dossier))
-        .ok()
-        .and_then(|t| serde_json::from_str::<Reglages>(&t).ok())
-        .unwrap_or_default()
-        .borne()
+    fichier_reglages::lire::<Reglages>(dossier, FICHIER).borne()
 }
 
 fn ecrire_reglages(dossier: &Dossier, reglages: Reglages) -> Result<Reglages, String> {
     let reglages = reglages.borne();
-    let texte = serde_json::to_vec_pretty(&reglages).map_err(|e| e.to_string())?;
-    ecrire_entier(&chemin_reglages(dossier), &texte).map_err(|e| e.to_string())?;
+    fichier_reglages::ecrire(dossier, FICHIER, &reglages)?;
     Ok(reglages)
 }
 
@@ -285,5 +278,21 @@ mod tests {
         assert!(partiel.actif);
         assert_eq!(partiel.port, PORT_D_OFFICE);
         assert!(serde_json::from_str::<Reglages>("pas du json").is_err());
+    }
+
+    #[test]
+    fn un_port_illisible_reprend_celui_d_office_sans_couper_le_serveur() {
+        let temp = tempfile::tempdir().unwrap();
+        let dossier = Dossier::a(temp.path());
+        for port in ["99999", "\"8800\"", "null"] {
+            std::fs::write(
+                dossier.racine().join(FICHIER),
+                format!("{{\"actif\":true,\"port\":{port}}}"),
+            )
+            .unwrap();
+            let lu = lire_reglages(&dossier);
+            assert!(lu.actif, "{port}");
+            assert_eq!(lu.port, PORT_D_OFFICE, "{port}");
+        }
     }
 }

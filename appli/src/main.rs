@@ -16,6 +16,7 @@ mod conversations;
 mod decouvrir;
 mod discussion;
 mod exporter;
+mod fichier_reglages;
 mod github;
 mod huggingface;
 #[cfg(test)]

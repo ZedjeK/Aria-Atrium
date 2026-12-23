@@ -37,6 +37,7 @@ use crate::conversations::{self, Changement, ChangementSection, Conversation};
 use crate::decouvrir::{self, Acces, Depot, Fiche};
 use crate::discussion::{self, Morceau};
 use crate::exporter;
+use crate::fichier_reglages;
 use crate::github::{self, Depot as DepotGit, Garde};
 use crate::huggingface::{self, Compte};
 use crate::linux;
@@ -2211,10 +2212,7 @@ impl Default for ChoixLinux {
 }
 
 fn choix_linux(dossier: &Dossier) -> ChoixLinux {
-    std::fs::read_to_string(dossier.racine().join("linux.json"))
-        .ok()
-        .and_then(|t| serde_json::from_str(&t).ok())
-        .unwrap_or_default()
+    fichier_reglages::lire(dossier, "linux.json")
 }
 
 fn etat_du_linux(dossier: &Dossier) -> EtatLinux {
@@ -2238,9 +2236,7 @@ pub fn etat_linux(etat: State<'_, Etat>) -> EtatLinux {
 }
 
 fn garder_choix_linux(dossier: &Dossier, choix: &ChoixLinux) -> Result<EtatLinux, String> {
-    let texte = serde_json::to_vec(choix).map_err(|e| e.to_string())?;
-    aria_coeur::donnees::ecrire_entier(&dossier.racine().join("linux.json"), &texte)
-        .map_err(|e| e.to_string())?;
+    fichier_reglages::ecrire(dossier, "linux.json", choix)?;
     Ok(etat_du_linux(dossier))
 }
 
