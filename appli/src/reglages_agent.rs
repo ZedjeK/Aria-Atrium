@@ -1,12 +1,13 @@
 //! Les réglages de l'agent, dans `agent.json`.
 
-use std::fs;
 use std::time::Duration;
 
 use aria_coeur::Dossier;
-use aria_coeur::donnees::ecrire_entier;
 use serde::{Deserialize, Serialize};
 
+use crate::fichier_reglages;
+
+const FICHIER: &str = "agent.json";
 const LANGUES: [&str; 3] = ["fr-FR", "en-US", "all"];
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -63,17 +64,12 @@ impl ReglagesAgent {
 }
 
 pub fn lire(dossier: &Dossier) -> ReglagesAgent {
-    fs::read_to_string(dossier.racine().join("agent.json"))
-        .ok()
-        .and_then(|t| serde_json::from_str::<ReglagesAgent>(&t).ok())
-        .unwrap_or_default()
-        .borne()
+    fichier_reglages::lire::<ReglagesAgent>(dossier, FICHIER).borne()
 }
 
 pub fn ecrire(dossier: &Dossier, reglages: ReglagesAgent) -> Result<ReglagesAgent, String> {
     let reglages = reglages.borne();
-    let texte = serde_json::to_vec_pretty(&reglages).map_err(|e| e.to_string())?;
-    ecrire_entier(&dossier.racine().join("agent.json"), &texte).map_err(|e| e.to_string())?;
+    fichier_reglages::ecrire(dossier, FICHIER, &reglages)?;
     Ok(reglages)
 }
 
@@ -105,5 +101,19 @@ mod tests {
         );
         assert_eq!(garde.delai(), Duration::from_secs(1800));
         assert_eq!(garde.exceptions, ["nas.local:5000", "192.168.1.10"]);
+    }
+
+    #[test]
+    fn une_valeur_illisible_ne_remet_pas_les_autres_a_zero() {
+        let temp = tempfile::tempdir().unwrap();
+        let dossier = Dossier::a(temp.path());
+        std::fs::write(
+            temp.path().join(FICHIER),
+            r#"{ "delaiMinutes": 12, "resultats": "dix", "navigateur": true, "exceptions": ["nas.local:5000"] }"#,
+        )
+        .unwrap();
+        let lu = lire(&dossier);
+        assert_eq!((lu.delai_minutes, lu.resultats, lu.navigateur), (12, 8, true));
+        assert_eq!(lu.exceptions, ["nas.local:5000"]);
     }
 }

@@ -19,6 +19,7 @@ use super::installation::{self, dossier_modele, dossier_moteur, verifier_moteur}
 use super::{VOIX, VOIX_D_OFFICE};
 use crate::moteurs::APPLI;
 use crate::voix::commandes::{delai_d_inactivite, regler_moteur_de_lecture};
+use crate::voix::modele;
 
 /// Le travailleur en marche, s'il y en a un, quand il a servi pour la dernière fois, et la mémoire vidéo déclarée.
 struct Gestionnaire {
@@ -118,9 +119,13 @@ pub fn etat_voix_premium() -> Result<EtatPremium, String> {
     etat_premium()
 }
 
+/// Une installation ou un retrait de la voix premium à la fois.
+static OPERATION: Mutex<()> = Mutex::new(());
+
 /// Télécharge Python, ses bibliothèques et le modèle, puis les pose. Sur le clic « Installer » seulement.
 #[tauri::command(async)]
 pub fn installer_voix_premium(app: AppHandle, etat: State<'_, Etat>) -> Result<String, String> {
+    let _seule = modele::seul(&OPERATION)?;
     let commun = Commun::du_profil()?;
     let telechargements = etat.dossier.cache().join("telechargements").join("voix-premium");
     let tache = taches::commencer(&app, "Voix premium");
@@ -150,6 +155,7 @@ pub fn installer_voix_premium(app: AppHandle, etat: State<'_, Etat>) -> Result<S
 /// Retire la voix premium (le moteur et le modèle) : la lecture redevient celle de Windows.
 #[tauri::command(async)]
 pub fn retirer_voix_premium(etat: State<'_, Etat>) -> Result<EtatPremium, String> {
+    let _seule = modele::seul(&OPERATION)?;
     gestionnaire()
         .lock()
         .unwrap_or_else(PoisonError::into_inner)

@@ -23,6 +23,7 @@ use serde::Serialize;
 use super::code::FICHIERS;
 use super::{Epingles, Fichier, MODELE_NOM, MOTEUR_ID, MOTEUR_VERSION, epingles};
 use crate::moteurs::APPLI;
+use crate::voix::modele;
 
 /// Seule la version exacte de l'ensemble est acceptée.
 pub const PLAGE_MOTEUR: Plage = Plage {
@@ -177,7 +178,7 @@ pub fn carte_nvidia() -> Option<Carte> {
 
 /// Le dossier du modèle : `modeles\voix\ming-3.0-tts-0.5b\`.
 pub fn dossier_modele(commun: &Commun) -> PathBuf {
-    commun.modeles().join("voix").join(MODELE_NOM)
+    modele::dossier(commun, MODELE_NOM)
 }
 
 /// Le dossier du moteur, s'il est installé dans la plage acceptée.
@@ -542,29 +543,23 @@ pub fn installer(
         verifier_moteur(&dossier)?;
     }
 
-    if !avant.modele_present {
-        let dossier = dossier_modele(commun);
-        fs::create_dir_all(&dossier).map_err(|e| format!("{} : {e}", dossier.display()))?;
-        let _verrou = commun.verrouiller(APPLI)?;
-        for fichier in &e.modele.fichiers {
-            let cible = dossier.join(&fichier.nom);
-            let voulu = attendu(fichier);
-            if cible.exists() {
-                avancer(deja as f64 / total as f64, "vérification d'un fichier déjà là");
-                verifier(&cible, &voulu)
-                    .map_err(|_| format!("un fichier différent porte déjà ce nom : {}", cible.display()))?;
-            } else {
-                let depart = deja;
-                telecharger(
-                    &voulu,
-                    &cible,
-                    |recu, _| avancer((depart + recu) as f64 / total as f64, "modèle de la voix"),
-                    &annulee,
-                )?;
-            }
-            deja += fichier.taille;
-        }
-        socle::declarer_modele(commun, APPLI, MODELE_NOM)?;
+    if avant.modele_present {
+        modele::declarer_s_il_manque(commun, MODELE_NOM)?;
+    } else {
+        let fichiers: Vec<_> = e
+            .modele
+            .fichiers
+            .iter()
+            .map(|f| (f.nom.as_str(), attendu(f)))
+            .collect();
+        modele::prendre(
+            commun,
+            MODELE_NOM,
+            &fichiers,
+            "modèle de la voix",
+            |fait, quoi| avancer((deja + fait) as f64 / total as f64, quoi),
+            &annulee,
+        )?;
     }
     avancer(1.0, "terminé");
     Ok("voix premium installée".to_owned())
@@ -573,18 +568,13 @@ pub fn installer(
 /// Retire la voix premium : le modèle et le moteur (le Python et ses bibliothèques). Ils se retéléchargent.
 ///
 /// # Errors
-/// Un dossier ne s'efface pas.
+/// Une autre appli se sert du modèle ou du moteur (rien n'est alors effacé), ou un dossier ne s'efface pas.
 pub fn desinstaller(commun: &Commun) -> Result<(), String> {
-    let modele = dossier_modele(commun);
-    if modele.exists() {
-        let _verrou = commun.verrouiller(APPLI)?;
-        fs::remove_dir_all(&modele).map_err(|e| format!("{} : {e}", modele.display()))?;
-    }
+    modele::verifier_libre(commun, MODELE_NOM)?;
     if dossier_moteur(commun).is_some() {
-        // Aucune autre appli ne s'en sert : `confirme` n'a pas à passer par une question de plus.
-        socle::effacer(commun, APPLI, MOTEUR_ID, MOTEUR_VERSION, true)?;
+        socle::effacer(commun, APPLI, MOTEUR_ID, MOTEUR_VERSION, false)?;
     }
-    Ok(())
+    modele::retirer(commun, MODELE_NOM)
 }
 
 #[cfg(test)]

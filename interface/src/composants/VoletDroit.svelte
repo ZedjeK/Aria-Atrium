@@ -138,7 +138,7 @@
 </script>
 
 <aside class="volet" aria-label="Panneau de la conversation">
-  <SousOnglets {onglets} bind:actif={vue.onglet} />
+  <SousOnglets {onglets} bind:actif={vue.onglet} serree />
   <div class="corps">
     {#if vue.onglet === 'environnement'}
       <Panneau titre="Modèle">
@@ -354,12 +354,6 @@
     padding: 10px;
     border: 1px solid var(--ligne);
     background: var(--panneau);
-  }
-
-  /* Panneau étroit : des onglets plus serrés, pour qu'ils tiennent en deux rangées. Variante demandée au socle :
-     ZedjeK/Aria-Modele#217. */
-  .volet :global(.onglet span) {
-    padding: 8px 9px 9px 7px;
   }
 
   .aide {

@@ -9,7 +9,6 @@ use std::time::{Duration, Instant};
 
 use aria_coeur::Dossier;
 use aria_coeur::commun::Commun;
-use aria_coeur::donnees::ecrire_entier;
 use aria_coeur::fenetre::{Etat, taches};
 use aria_coeur::journal;
 use serde::{Deserialize, Serialize};
@@ -19,7 +18,9 @@ use tauri::{AppHandle, State};
 use super::client::Travailleur;
 use super::decoupage;
 use super::installation::{self, dossier_modele};
+use super::modele;
 use super::{FILS_PAR_DEFAUT, MODELE_NOM, TAUX};
+use crate::fichier_reglages;
 
 /// Une dictée dure au plus cinq minutes : au-delà, l'interface la coupe, et ceci le refuse.
 const ECHANTILLONS_DICTEE_MAX: usize = 5 * 60 * TAUX as usize;
@@ -93,22 +94,15 @@ impl Reglages {
     }
 }
 
-fn chemin_reglages(dossier: &Dossier) -> std::path::PathBuf {
-    dossier.racine().join("voix.json")
-}
+const FICHIER: &str = "voix.json";
 
 pub fn lire_reglages(dossier: &Dossier) -> Reglages {
-    std::fs::read_to_string(chemin_reglages(dossier))
-        .ok()
-        .and_then(|t| serde_json::from_str::<Reglages>(&t).ok())
-        .unwrap_or_default()
-        .borne()
+    fichier_reglages::lire::<Reglages>(dossier, FICHIER).borne()
 }
 
 fn ecrire_reglages(dossier: &Dossier, reglages: Reglages) -> Result<Reglages, String> {
     let reglages = reglages.borne();
-    let texte = serde_json::to_vec_pretty(&reglages).map_err(|e| e.to_string())?;
-    ecrire_entier(&chemin_reglages(dossier), &texte).map_err(|e| e.to_string())?;
+    fichier_reglages::ecrire(dossier, FICHIER, &reglages)?;
     Ok(reglages)
 }
 
@@ -232,9 +226,13 @@ pub fn etat_voix(etat: State<'_, Etat>) -> Result<EtatVoix, String> {
     etat_voix_de(&etat.dossier)
 }
 
+/// Une installation ou un retrait de la dictée à la fois.
+static OPERATION: Mutex<()> = Mutex::new(());
+
 /// Télécharge le moteur puis le modèle, avec progression et annulation. Sur le clic « Installer » seulement.
 #[tauri::command(async)]
 pub fn installer_voix(app: AppHandle, etat: State<'_, Etat>) -> Result<String, String> {
+    let _seule = modele::seul(&OPERATION)?;
     let commun = Commun::du_profil()?;
     let telechargements = etat.dossier.cache().join("telechargements");
     let tache = taches::commencer(&app, "Dictée");
@@ -264,6 +262,7 @@ pub fn installer_voix(app: AppHandle, etat: State<'_, Etat>) -> Result<String, S
 /// Retire le modèle (sur demande) : le travailleur est arrêté d'abord, il tient les fichiers ouverts.
 #[tauri::command(async)]
 pub fn retirer_voix(etat: State<'_, Etat>) -> Result<EtatVoix, String> {
+    let _seule = modele::seul(&OPERATION)?;
     gestionnaire()
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
@@ -352,6 +351,15 @@ pub fn preparer_dictee(etat: State<'_, Etat>) -> Result<u64, String> {
             "voix",
             &format!("modèle de dictée chargé en {ms} ms"),
         );
+        drop(g);
+        // Une version d'avant l'a installé sans le dire au registre commun. La dictée marche sans : l'échec se note.
+        if let Err(e) = Commun::du_profil().and_then(|c| modele::declarer_s_il_manque(&c, MODELE_NOM)) {
+            journal::consigner(
+                &etat.dossier,
+                "voix",
+                &format!("modèle de dictée non déclaré : {e}"),
+            );
+        }
     }
     Ok(ms)
 }
@@ -590,7 +598,7 @@ mod tests {
         let temp = tempfile::tempdir().unwrap();
         let dossier = Dossier::a(temp.path());
         std::fs::write(
-            chemin_reglages(&dossier),
+            dossier.racine().join(FICHIER),
             r#"{ "actif": false, "dechargerApresMinutes": 7 }"#,
         )
         .unwrap();
@@ -602,23 +610,27 @@ mod tests {
     }
 
     #[test]
-    fn un_champ_du_mauvais_type_redonne_les_valeurs_d_office() {
+    fn un_champ_du_mauvais_type_reprend_sa_valeur_d_office_sans_effacer_les_autres() {
         let temp = tempfile::tempdir().unwrap();
         let dossier = Dossier::a(temp.path());
-        // Un champ du mauvais type fait lire tout le fichier par défaut, comme un fichier abîmé.
         std::fs::write(
-            chemin_reglages(&dossier),
-            r#"{ "actif": false, "vitesseLecture": "vite" }"#,
+            dossier.racine().join(FICHIER),
+            r#"{ "actif": false, "vitesseLecture": "vite", "voixLecture": "Microsoft Paul" }"#,
         )
         .unwrap();
-        assert_eq!(lire_reglages(&dossier), Reglages::default());
+        let lu = lire_reglages(&dossier);
+        assert!(!lu.actif);
+        assert_eq!(
+            (lu.vitesse_lecture, lu.voix_lecture.as_str()),
+            (1.0, "Microsoft Paul")
+        );
     }
 
     #[test]
     fn un_fichier_de_reglages_abime_redonne_les_valeurs_d_office() {
         let temp = tempfile::tempdir().unwrap();
         let dossier = Dossier::a(temp.path());
-        std::fs::write(chemin_reglages(&dossier), "pas du json").unwrap();
+        std::fs::write(dossier.racine().join(FICHIER), "pas du json").unwrap();
         assert_eq!(lire_reglages(&dossier), Reglages::default());
     }
 

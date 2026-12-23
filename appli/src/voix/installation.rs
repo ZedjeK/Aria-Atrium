@@ -18,7 +18,7 @@ use tar::Archive;
 
 use super::{
     Epingle, MODELE, MODELE_NOM, MOTEUR_ARCHIVE, MOTEUR_DLL, MOTEUR_ID, MOTEUR_VERSION, adresse_modele,
-    adresse_moteur,
+    adresse_moteur, modele,
 };
 use crate::moteurs::APPLI;
 
@@ -51,7 +51,7 @@ pub struct Etat {
 
 /// Le dossier du modèle : `modeles\voix\parakeet-tdt-0.6b-v3-int8\`.
 pub fn dossier_modele(commun: &Commun) -> PathBuf {
-    commun.modeles().join("voix").join(MODELE_NOM)
+    modele::dossier(commun, MODELE_NOM)
 }
 
 /// Le dossier des DLL, s'il est installé dans la plage acceptée.
@@ -248,27 +248,18 @@ pub fn installer(
         verifier_moteur(&dossier)?;
     }
 
-    if !etat_avant.modele_present {
-        let dossier = dossier_modele(commun);
-        fs::create_dir_all(&dossier).map_err(|e| format!("{} : {e}", dossier.display()))?;
-        let _verrou = commun.verrouiller(APPLI)?;
-        for fichier in &MODELE {
-            let cible = dossier.join(fichier.nom);
-            let voulu = attendu(fichier, adresse_modele(fichier.nom));
-            if cible.exists() {
-                avancer(deja as f64 / total as f64, "vérification d'un fichier déjà là");
-                verifier(&cible, &voulu)
-                    .map_err(|_| format!("un fichier différent porte déjà ce nom : {}", cible.display()))?;
-            } else {
-                telecharger(
-                    &voulu,
-                    &cible,
-                    |recu, _| avancer((deja + recu) as f64 / total as f64, "modèle de reconnaissance"),
-                    &annulee,
-                )?;
-            }
-            deja += fichier.taille;
-        }
+    if etat_avant.modele_present {
+        modele::declarer_s_il_manque(commun, MODELE_NOM)?;
+    } else {
+        let fichiers = MODELE.map(|f| (f.nom, attendu(&f, adresse_modele(f.nom))));
+        modele::prendre(
+            commun,
+            MODELE_NOM,
+            &fichiers,
+            "modèle de reconnaissance",
+            |fait, quoi| avancer((deja + fait) as f64 / total as f64, quoi),
+            &annulee,
+        )?;
     }
     avancer(1.0, "terminé");
     Ok("dictée installée".to_owned())
@@ -277,14 +268,9 @@ pub fn installer(
 /// Retire le modèle (le moteur, partagé et versionné, reste : il ne s'efface que par le ménage des moteurs).
 ///
 /// # Errors
-/// Le dossier ne s'efface pas.
+/// Une autre appli se sert du modèle, ou le dossier ne s'efface pas.
 pub fn desinstaller(commun: &Commun) -> Result<(), String> {
-    let dossier = dossier_modele(commun);
-    if !dossier.exists() {
-        return Ok(());
-    }
-    let _verrou = commun.verrouiller(APPLI)?;
-    fs::remove_dir_all(&dossier).map_err(|e| format!("{} : {e}", dossier.display()))
+    modele::retirer(commun, MODELE_NOM)
 }
 
 #[cfg(test)]

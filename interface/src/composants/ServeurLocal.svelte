@@ -4,7 +4,7 @@
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { ASavoir, Bouton, Panneau } from 'aria-interface';
+  import { ASavoir, Bouton, Panneau, repeterVisible } from 'aria-interface';
   import { PORT_D_OFFICE, exemples, portPermis } from '../lib/passerelle';
   import {
     cacherJeton,
@@ -36,11 +36,11 @@
   });
 
   onMount(() => {
-    void lirePasserelle();
-    // Un modèle se charge ou se décharge pendant qu'on regarde : l'état se relit de temps en temps.
-    const minuterie = setInterval(() => void lirePasserelle(), 5000);
+    // Un modèle se charge ou se décharge pendant qu'on regarde : l'état se relit de temps en temps, fenêtre visible
+    // seulement.
+    const arreter = repeterVisible(lirePasserelle, 5000);
     return () => {
-      clearInterval(minuterie);
+      arreter();
       cacherJeton();
     };
   });

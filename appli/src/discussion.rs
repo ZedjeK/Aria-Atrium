@@ -274,12 +274,10 @@ pub fn repondre(
     corps: &Value,
     mut recevoir: impl FnMut(Option<Morceau>) -> bool,
 ) -> Result<(), String> {
-    // La boucle locale, en HTTP. Pas de délai global : une réponse longue dure des minutes.
-    let client: Agent = http::configuration()
-        .https_only(false)
+    // La boucle locale : ni proxy, ni redirection. Pas de délai global : une réponse longue dure des minutes.
+    let client: Agent = http::configuration_locale()
         .timeout_connect(Some(Duration::from_secs(5)))
         .http_status_as_error(false)
-        .proxy(None)
         .build()
         .into();
     let mut reponse = client
