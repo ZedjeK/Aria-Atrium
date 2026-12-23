@@ -18,6 +18,7 @@ use tauri::{AppHandle, State};
 use super::client::Travailleur;
 use super::decoupage;
 use super::installation::{self, dossier_modele};
+use super::modele;
 use super::{FILS_PAR_DEFAUT, MODELE_NOM, TAUX};
 use crate::fichier_reglages;
 
@@ -225,9 +226,13 @@ pub fn etat_voix(etat: State<'_, Etat>) -> Result<EtatVoix, String> {
     etat_voix_de(&etat.dossier)
 }
 
+/// Une installation ou un retrait de la dictée à la fois.
+static OPERATION: Mutex<()> = Mutex::new(());
+
 /// Télécharge le moteur puis le modèle, avec progression et annulation. Sur le clic « Installer » seulement.
 #[tauri::command(async)]
 pub fn installer_voix(app: AppHandle, etat: State<'_, Etat>) -> Result<String, String> {
+    let _seule = modele::seul(&OPERATION)?;
     let commun = Commun::du_profil()?;
     let telechargements = etat.dossier.cache().join("telechargements");
     let tache = taches::commencer(&app, "Dictée");
@@ -257,6 +262,7 @@ pub fn installer_voix(app: AppHandle, etat: State<'_, Etat>) -> Result<String, S
 /// Retire le modèle (sur demande) : le travailleur est arrêté d'abord, il tient les fichiers ouverts.
 #[tauri::command(async)]
 pub fn retirer_voix(etat: State<'_, Etat>) -> Result<EtatVoix, String> {
+    let _seule = modele::seul(&OPERATION)?;
     gestionnaire()
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
@@ -345,6 +351,15 @@ pub fn preparer_dictee(etat: State<'_, Etat>) -> Result<u64, String> {
             "voix",
             &format!("modèle de dictée chargé en {ms} ms"),
         );
+        drop(g);
+        // Une version d'avant l'a installé sans le dire au registre commun. La dictée marche sans : l'échec se note.
+        if let Err(e) = Commun::du_profil().and_then(|c| modele::declarer_s_il_manque(&c, MODELE_NOM)) {
+            journal::consigner(
+                &etat.dossier,
+                "voix",
+                &format!("modèle de dictée non déclaré : {e}"),
+            );
+        }
     }
     Ok(ms)
 }
