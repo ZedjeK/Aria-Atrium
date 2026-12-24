@@ -55,16 +55,20 @@ impl Travail {
                 _ => return Err(refus()),
             }
         }
-        // Un lien ou une jonction sur le trajet pourrait mener ailleurs : le plus proche ancêtre existant est résolu.
-        let mut existant = chemin.as_path();
-        while fs::symlink_metadata(existant).is_err() {
-            existant = existant.parent().ok_or_else(refus)?;
-        }
-        let resolu = fs::canonicalize(existant).map_err(|_| refus())?;
-        if !resolu.starts_with(&self.racine) {
+        if !self.contient(&chemin) {
             return Err(refus());
         }
         Ok(chemin)
+    }
+
+    /// Ce chemin mène-t-il dans le dossier de travail, à cet instant ? Un lien ou une jonction sur le trajet pourrait mener
+    /// ailleurs : le plus proche ancêtre existant est résolu. À redemander juste avant d'écrire, si le temps a passé.
+    pub fn contient(&self, chemin: &Path) -> bool {
+        chemin
+            .ancestors()
+            .find(|a| fs::symlink_metadata(a).is_ok())
+            .and_then(|existant| fs::canonicalize(existant).ok())
+            .is_some_and(|resolu| resolu.starts_with(&self.racine))
     }
 
     /// Le chemin montré à l'utilisateur et au modèle, avec des « / ».

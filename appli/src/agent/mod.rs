@@ -388,9 +388,9 @@ impl Reponse {
 /// Fait accepter une écriture, puis l'écrit.
 fn appliquer(
     monde: &mut impl Monde,
+    travail: &Travail,
     appel: &mut Appel,
-    fichier: &Path,
-    nom: &str,
+    (fichier, nom): (&Path, &str),
     avant: Option<String>,
     apres: &str,
     sans_accord: bool,
@@ -398,6 +398,9 @@ fn appliquer(
     if !sans_accord && !monde.accepter(nom, avant.as_deref(), apres) {
         appel.refuse = true;
         REFUS.to_owned()
+    } else if !travail.contient(fichier) {
+        // Un dossier ou un fichier du trajet a pu devenir un lien pendant l'attente : l'écriture le suivrait dehors.
+        format!("Erreur : {nom} ne mène plus dans le dossier de travail.")
     } else if fs::read_to_string(fichier).ok() != avant {
         // L'attente a pu durer : on n'écrase pas ce qui a été fait entre-temps.
         "Erreur : le fichier a changé pendant l'attente de l'accord. Relis-le.".to_owned()
@@ -613,7 +616,15 @@ fn executer(
             nom,
             avant,
             apres,
-        }) => appliquer(monde, appel, &fichier, &nom, avant, &apres, droits.sans_accord),
+        }) => appliquer(
+            monde,
+            travail,
+            appel,
+            (&fichier, &nom),
+            avant,
+            &apres,
+            droits.sans_accord,
+        ),
     };
 }
 
@@ -1084,6 +1095,8 @@ mod tests {
         non_relues: u32,
         /// Ce que la consigne dit de l'utilisateur ; `None` : souvenirs coupés.
         de_toi: Option<String>,
+        /// Pendant l'attente de l'accord, ce dossier vide devient une jonction vers l'autre.
+        porte: Option<(PathBuf, PathBuf)>,
     }
 
     impl Monde for Faux {
@@ -1097,6 +1110,16 @@ mod tests {
             Ok(())
         }
         fn accepter(&mut self, _: &str, _: Option<&str>, _: &str) -> bool {
+            if let Some((dedans, dehors)) = &self.porte {
+                fs::remove_dir(dedans).unwrap();
+                let creee = std::process::Command::new("cmd")
+                    .args(["/c", "mklink", "/J"])
+                    .arg(dedans.to_string_lossy().trim_start_matches(r"\\?\"))
+                    .arg(dehors)
+                    .output()
+                    .unwrap();
+                assert!(creee.status.success());
+            }
             self.accepte
         }
         fn accepter_commande(&mut self, _: &str) -> bool {
@@ -1614,6 +1637,37 @@ mod tests {
         let preset = Presets::default().presets.remove(0);
         let fil = derouler(&mut monde, Vec::new(), &preset, Some(&travail), &[]).unwrap();
         (monde, fil, temp)
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn un_dossier_devenu_jonction_pendant_l_accord_ne_laisse_pas_ecrire_dehors() {
+        let temp = tempfile::tempdir().unwrap();
+        let (projet, dehors) = (temp.path().join("projet"), temp.path().join("dehors"));
+        fs::create_dir_all(projet.join("notes")).unwrap();
+        fs::create_dir_all(&dehors).unwrap();
+        let travail = Travail::ouvrir(&projet, &[]).unwrap();
+        let fichier = travail.resoudre("notes/a.txt").unwrap();
+        let mut monde = Faux {
+            accepte: true,
+            porte: Some((travail.racine().join("notes"), dehors.clone())),
+            ..Faux::default()
+        };
+        let mut appel = Appel::default();
+        let rendu = appliquer(
+            &mut monde,
+            &travail,
+            &mut appel,
+            (&fichier, "notes/a.txt"),
+            None,
+            "x",
+            false,
+        );
+        assert!(
+            rendu.contains("ne mène plus dans le dossier de travail"),
+            "{rendu}"
+        );
+        assert!(monde.ecrits.is_empty() && !dehors.join("a.txt").exists());
     }
 
     #[test]
