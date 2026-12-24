@@ -3,7 +3,7 @@
 use std::fs;
 use std::io::ErrorKind;
 use std::num::NonZeroUsize;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use crate::pieces::Piece;
 use aria_coeur::Dossier;
@@ -78,6 +78,24 @@ struct Fil {
 pub fn titre(dossier: &Dossier, id: u64) -> Option<String> {
     let texte = fs::read_to_string(chemin(dossier, id)).ok()?;
     serde_json::from_str::<Fil>(&texte).ok()?.titre
+}
+
+/// Le titre d'une copie de conversation, pour les sauvegardes de la page « Journal » : celui noté à la suppression, sinon
+/// la première ligne de la première demande. `None` pour tout autre fichier, la liste des conversations comprise.
+pub fn titre_de_sauvegarde(origine: &Path, contenu: &[u8]) -> Option<String> {
+    if origine.parent()?.file_name()? != "conversations" {
+        return None;
+    }
+    origine.file_stem()?.to_str()?.parse::<u64>().ok()?;
+    let fil = serde_json::from_slice::<Fil>(contenu).ok()?;
+    fil.titre.filter(|t| !t.trim().is_empty()).or_else(|| {
+        let demande = fil.messages.iter().find(|m| m.role == Role::User)?;
+        demande
+            .contenu
+            .lines()
+            .find(|l| !l.trim().is_empty())
+            .map(str::to_owned)
+    })
 }
 
 /// Note le titre dans le fil, avant sa suppression.
@@ -223,6 +241,40 @@ mod tests {
         assert!(lire(&dossier, 1).unwrap().is_empty());
         let copies = sauvegardes::lister(&dossier);
         assert_eq!(copies.len(), 1);
+    }
+
+    #[test]
+    fn une_copie_de_conversation_porte_son_titre_ou_sa_premiere_demande() {
+        let temp = tempfile::tempdir().unwrap();
+        let dossier = Dossier::a(temp.path());
+        let fichier = chemin(&dossier, 7);
+        ajouter(
+            &dossier,
+            7,
+            message(Role::User, "\n  Une recette de cidre\nsans sucre"),
+        )
+        .unwrap();
+        let lu = |f: &Path| titre_de_sauvegarde(f, &fs::read(&fichier).unwrap());
+        assert_eq!(lu(&fichier).unwrap().trim(), "Une recette de cidre");
+        nommer(&dossier, 7, "Cidre maison").unwrap();
+        assert_eq!(lu(&fichier).as_deref(), Some("Cidre maison"));
+        // Le même contenu ailleurs, ou sous un autre nom, n'est pas une conversation d'Atrium.
+        for autre in ["conversations/index.json", "projet/7.json", "7.json"] {
+            assert_eq!(lu(Path::new(autre)), None, "{autre}");
+        }
+    }
+
+    #[test]
+    fn une_copie_abimee_ou_vide_reste_sans_titre() {
+        let origine = Path::new("conversations").join("7.json");
+        for contenu in [
+            &b"pas du json"[..],
+            b"",
+            br#"{"format":1,"messages":[]}"#,
+            br#"{"format":1,"titre":" ","messages":[]}"#,
+        ] {
+            assert_eq!(titre_de_sauvegarde(&origine, contenu), None);
+        }
     }
 
     #[test]

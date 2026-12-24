@@ -207,6 +207,7 @@ fn main() {
             commandes::changer_section
         ],
     );
+    appli = appli.titre_de_sauvegarde(messages::titre_de_sauvegarde);
     appli = appli.preparer(|constructeur| {
         reprendre_les_souvenirs();
         passerelle::demarrer_au_lancement();
