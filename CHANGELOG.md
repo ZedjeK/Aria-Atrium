@@ -5,6 +5,15 @@ sont dans `docs/releases/`.
 
 ## Non publié
 
+### Ajouté
+
+- « Journal », « Sauvegardes » : la copie d'une conversation montre son titre, ou sa première demande.
+
+### Modifié
+
+- Supprimer un modèle : ce que la Corbeille de Windows effacerait pour de bon (trop gros, corbeille pleine ou coupée,
+  clé USB, dossier réseau) reste à sa place, et l'appli dit pourquoi.
+
 ### Corrigé
 
 - Une seule valeur illisible dans les réglages de la voix, du serveur local, de l'agent ou du Linux isolé ne remet plus
@@ -14,6 +23,14 @@ sont dans `docs/releases/`.
   Atrium dit laquelle.
 - L'onglet « Serveur local » ne relit plus son état quand la fenêtre est cachée.
 - Un `modeles.json` illisible puis réparé ne laisse plus son message d'erreur affiché.
+- Un fichier que l'agent modifie, ou qu'un export remplace, garde ses droits, sa date de création et ses attributs.
+- Le Journal ne note plus le nom ni le dossier d'un fichier restauré, et le diagnostic exporté masque ceux des lignes
+  plus anciennes.
+- Dans une petite fenêtre, le titre et les boutons d'un dialogue restent en vue.
+
+### Sécurité
+
+- L'agent vérifie de nouveau, juste avant d'écrire, que le fichier est bien dans le dossier de travail.
 
 ## 1.0.0
 

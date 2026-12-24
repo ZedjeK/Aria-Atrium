@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 use aria_coeur::Dossier;
 use aria_coeur::donnees::ecrire_entier;
-use aria_coeur::sauvegardes;
+use aria_coeur::{fichiers, sauvegardes};
 use serde::{Deserialize, Serialize};
 use sha1::{Digest, Sha1};
 
@@ -74,7 +74,8 @@ pub fn lister(dossier: &Dossier, conversation: u64) -> Result<Vec<Modification>,
     Ok(lire(dossier, conversation)?.modifications)
 }
 
-/// Écrit un fichier de l'utilisateur après avoir gardé son état d'avant, et rend le numéro de la modification.
+/// Écrit un fichier de l'utilisateur après avoir gardé son état d'avant, et rend le numéro de la modification. Le socle
+/// garde ses droits, sa date de création et ses attributs ; sans copie, rien n'est écrit.
 pub fn ecrire(
     dossier: &Dossier,
     conversation: u64,
@@ -83,13 +84,7 @@ pub fn ecrire(
     contenu: &str,
 ) -> Result<u32, String> {
     let mut registre = lire(dossier, conversation)?;
-    let avant = if fichier.exists() {
-        // Sans copie, rien n'est écrit.
-        Some(sauvegardes::sauvegarder(dossier, fichier).map_err(|e| e.to_string())?)
-    } else {
-        None
-    };
-    ecrire_entier(fichier, contenu.as_bytes()).map_err(|e| e.to_string())?;
+    let avant = fichiers::reecrire(dossier, fichier, contenu.as_bytes()).map_err(|e| e.to_string())?;
     let numero = registre.modifications.last().map_or(1, |m| m.numero + 1);
     registre.modifications.push(Modification {
         numero,
@@ -113,22 +108,26 @@ pub fn annuler(dossier: &Dossier, conversation: u64, numero: u32) -> Result<(), 
         .ok_or_else(|| "cette modification n'est plus là".to_owned())?;
     let fichier = PathBuf::from(&modification.chemin);
     let actuel = fs::read(&fichier).map_err(|_| format!("{} n'est plus là", modification.nom))?;
-    if empreinte(&actuel) != modification.empreinte {
+    // Un fichier remplacé par un lien : la réécriture le suivrait, hors du dossier de travail peut-être.
+    let devenu_lien = fs::symlink_metadata(&fichier).is_ok_and(|m| m.is_symlink());
+    if devenu_lien || empreinte(&actuel) != modification.empreinte {
         return Err(format!(
             "{} a changé depuis : annule d'abord les modifications plus récentes, ou restaure la copie depuis les \
              Paramètres",
             modification.nom
         ));
     }
-    // L'état actuel est gardé lui aussi.
-    sauvegardes::sauvegarder(dossier, &fichier).map_err(|e| e.to_string())?;
+    // L'état actuel est gardé lui aussi, dans les deux cas.
     match &modification.avant {
         Some(copie) => {
             let contenu = fs::read(copie).map_err(|e| format!("copie introuvable : {e}"))?;
-            ecrire_entier(&fichier, &contenu).map_err(|e| e.to_string())?;
+            fichiers::reecrire(dossier, &fichier, &contenu).map_err(|e| e.to_string())?;
         }
         // La copie qui vient d'être faite le garde : le fichier créé peut quitter le dossier de travail.
-        None => fs::remove_file(&fichier).map_err(|e| format!("{} : {e}", modification.nom))?,
+        None => {
+            sauvegardes::sauvegarder(dossier, &fichier).map_err(|e| e.to_string())?;
+            fs::remove_file(&fichier).map_err(|e| format!("{} : {e}", modification.nom))?;
+        }
     }
     modification.annulee = true;
     ecrire_registre(dossier, conversation, &registre)
@@ -221,6 +220,37 @@ mod tests {
         fs::write(&fichier, "à la main").unwrap();
         assert!(annuler(&dossier, 1, numero).is_err());
         assert_eq!(fs::read_to_string(&fichier).unwrap(), "à la main");
+    }
+
+    #[test]
+    fn ecrire_et_annuler_ne_mettent_au_journal_ni_le_nom_ni_le_dossier() {
+        let (_t, dossier, fichier) = essai();
+        fs::create_dir_all(fichier.parent().unwrap()).unwrap();
+        let fichier = fichier.with_file_name("lettre-au-notaire.txt");
+        fs::write(&fichier, "origine").unwrap();
+        let numero = ecrire(&dossier, 1, &fichier, "lettre-au-notaire.txt", "agent").unwrap();
+        annuler(&dossier, 1, numero).unwrap();
+        let journal = fs::read_to_string(dossier.racine().join("journal.json")).unwrap();
+        assert!(journal.contains("un fichier réécrit"), "{journal}");
+        assert!(
+            !journal.contains("notaire") && !journal.contains("projet"),
+            "{journal}"
+        );
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn un_fichier_ecrit_puis_annule_garde_sa_date_de_creation() {
+        let (_t, dossier, fichier) = essai();
+        fs::create_dir_all(fichier.parent().unwrap()).unwrap();
+        fs::write(&fichier, "origine").unwrap();
+        let creation = |f: &Path| fs::metadata(f).unwrap().created().unwrap();
+        let avant = creation(&fichier);
+        std::thread::sleep(std::time::Duration::from_millis(50));
+        let numero = ecrire(&dossier, 1, &fichier, "a.txt", "agent").unwrap();
+        assert_eq!(creation(&fichier), avant);
+        annuler(&dossier, 1, numero).unwrap();
+        assert_eq!(creation(&fichier), avant);
     }
 
     fn appel(modification: Option<u32>, sous: Vec<Appel>) -> Appel {

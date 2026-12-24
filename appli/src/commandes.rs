@@ -355,11 +355,19 @@ pub fn apercu_suppression_modele(
         .collect())
 }
 
+/// Ce que rend une suppression : la liste à jour, et ce qui est resté, s'il y a lieu.
+#[derive(Debug, Serialize)]
+pub struct ModeleSupprime {
+    inventaire: Inventaire,
+    /// Ce qui n'est pas à la Corbeille et pourquoi ; `None` si tout y est.
+    reste: Option<String>,
+}
+
 /// Met les fichiers d'un modèle à la Corbeille. Ses réglages sont gardés, pour le cas où il revient.
 #[tauri::command(async)]
-pub fn supprimer_modele(etat: State<'_, Etat>, chemin: String) -> Result<Inventaire, String> {
+pub fn supprimer_modele(etat: State<'_, Etat>, chemin: String) -> Result<ModeleSupprime, String> {
     let (avant, fichiers) = a_supprimer(&etat.dossier, &chemin)?;
-    suppression::a_la_corbeille(&fichiers)?;
+    let envoi = suppression::a_la_corbeille(&etat.dossier, chemin.as_ref(), fichiers)?;
     let ici = Path::new(&chemin).parent();
     let racine = avant
         .sources
@@ -370,9 +378,19 @@ pub fn supprimer_modele(etat: State<'_, Etat>, chemin: String) -> Result<Inventa
     if let (Some(ici), Some(racine)) = (ici, racine) {
         suppression::retirer_dossiers_vides(ici, racine);
     }
-    let bilan = format!("un modèle mis à la Corbeille ({} fichier(s))", fichiers.len());
+    let bilan = if envoi.reste.is_some() {
+        format!(
+            "un modèle mis en partie à la Corbeille ({} fichier(s))",
+            envoi.partis
+        )
+    } else {
+        format!("un modèle mis à la Corbeille ({} fichier(s))", envoi.partis)
+    };
     journal::consigner(&etat.dossier, "modele", &bilan);
-    inventaire(&etat.dossier)
+    Ok(ModeleSupprime {
+        inventaire: inventaire(&etat.dossier)?,
+        reste: envoi.reste,
+    })
 }
 
 /// Le modèle chargé ou en train de l'être.

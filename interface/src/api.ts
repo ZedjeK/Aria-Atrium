@@ -592,9 +592,15 @@ export const supprimerConversation = (id: number): Promise<Conversation[]> =>
 export const apercuSuppressionModele = (chemin: string): Promise<{ nom: string; taille: number }[]> =>
   invoke<{ nom: string; taille: number }[]>('apercu_suppression_modele', { chemin });
 
-/** Met le modèle à la Corbeille de Windows ; rend la liste à jour. */
-export const supprimerModele = (chemin: string): Promise<Inventaire> =>
-  invoke<Inventaire>('supprimer_modele', { chemin });
+/** La liste à jour, et ce qui n'a pas pu partir à la Corbeille, avec sa raison (`null` si tout y est). */
+export interface ModeleSupprime {
+  inventaire: Inventaire;
+  reste: string | null;
+}
+
+/** Met le modèle à la Corbeille de Windows. Échoue si rien n'a bougé : le message dit pourquoi. */
+export const supprimerModele = (chemin: string): Promise<ModeleSupprime> =>
+  invoke<ModeleSupprime>('supprimer_modele', { chemin });
 
 /** Un serveur MCP branché (appli\src\mcp). */
 export interface Extension {
