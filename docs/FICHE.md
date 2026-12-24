@@ -10,7 +10,7 @@ Ce que cette appli a de propre. À relire avant toute modification, et à tenir 
 | Fond animé | Des caps : une aiguille et son arc de cercle apparaissent, pivotent vers un cap, puis s'effacent. Au hasard : place, rayon, cap, couleur (cyan, bleu, orange). De 3 à 6 par défaut, vitesse normale. |
 | Stack | Rust, Tauri 2, Svelte 5 (TypeScript) |
 | Socle | `v2.21.0` |
-| Modules en option | `moteur`, `telechargement`, `carte-graphique`, `fichiers`, `notifications`. Avec l'agent : `droits` ou son successeur (voir les écarts) |
+| Modules en option | `moteur`, `telechargement`, `carte-graphique`, `fichiers`, `notifications`, `corbeille`. Avec l'agent : `droits` ou son successeur (voir les écarts) |
 | Moteurs et modèles | llama.cpp officiel et fork de PrismML (formats PQ2_0 et PTQ1_0), mis à jour au lancement (voir « Mise à jour des moteurs »). Modèles GGUF. Pour la dictée : Parakeet TDT 0.6B v3 (int8) et sherpa-onnx 2.0.4, sur le processeur (voir « Dictée »). Pour la voix premium de la lecture : Ming 3.0 (0,5B) sous PyTorch, sur la carte graphique NVIDIA (voir « Lecture à voix haute ») |
 | Droits administrateur | Non en 1.0. Ensuite, sur un plan validé (voir les écarts) |
 | Démarrage automatique | Non : l'appli ne sert pas en arrière-plan |
@@ -18,7 +18,7 @@ Ce que cette appli a de propre. À relire avant toute modification, et à tenir 
 | Linux isolé | Distribution WSL « Aria-Atrium » (voir « Linux isolé ») ; demande WSL déjà en place |
 | Port local | Aucun pour l'interface. llama-server sur `127.0.0.1:8701`, avec une clé tirée à chaque lancement. Le serveur local, coupé d'office, sur `127.0.0.1:8720` (réglable) quand l'utilisateur le coche : voir « Serveur local » |
 | Données de l'utilisateur | `%USERPROFILE%\.Aria-Atrium` : réglages, conversations, fiches des modèles, souvenirs et fiche « Toi » (`souvenirs.json`, `toi.json`, en clair), choix de voix (`voix.json`), choix du serveur local (`passerelle.json`). Secrètes : les variables des extensions MCP, chiffrées par DPAPI |
-| Écritures hors du dossier de données | Raccourci du Bureau (case décochée d'office) ; inscription aux notifications de Windows, à la première notification montrée (`HKCU\Software\Classes\AppUserModelId\Aria.Atrium`, retirée à la désinstallation) ; dossier commun `%USERPROFILE%\.Aria` (dont, pour la dictée, `modeles\voix\` et `moteurs\sherpa-onnx\`, et, pour la voix premium, `modeles\voix\ming-3.0-tts-0.5b\` et `moteurs\ming-tts\`, plus la déclaration de la mémoire vidéo occupée) ; la distribution déclarée dans WSL, sur clic. Avec l'agent : le dossier attaché à une conversation et ce que font les commandes, avec accord |
+| Écritures hors du dossier de données | Raccourci du Bureau (case décochée d'office) ; inscription aux notifications de Windows, à la première notification montrée (`HKCU\Software\Classes\AppUserModelId\Aria.Atrium`, retirée à la désinstallation) ; dossier commun `%USERPROFILE%\.Aria` (dont, pour la dictée, `modeles\voix\` et `moteurs\sherpa-onnx\`, et, pour la voix premium, `modeles\voix\ming-3.0-tts-0.5b\` et `moteurs\ming-tts\`, plus la déclaration de la mémoire vidéo occupée) ; la distribution déclarée dans WSL, sur clic ; les fichiers d'un modèle supprimé, envoyés à la corbeille de Windows après accord (module `corbeille`). Avec l'agent : le dossier attaché à une conversation et ce que font les commandes, avec accord |
 | Données reprises d'une ancienne version | Voir « Reprise de la 0.27 » |
 | Connexions sortantes | Voir « Connexions sortantes » |
 | Composants tiers embarqués | Dans l'exe : polices Space Grotesk et IBM Plex Mono (SIL OFL 1.1), crates Rust et paquets npm. Téléchargés à la demande : llama.cpp et le fork de PrismML (MIT), Parakeet TDT 0.6B v3 (poids de NVIDIA en CC BY 4.0, export int8 par sherpa-onnx), sherpa-onnx (Apache-2.0) et ONNX Runtime (MIT), Ming 3.0 (poids et code en MIT) avec le Python 3.10 embarqué de python.org (licence PSF) et 50 paquets Python dont PyTorch (BSD) et ses bibliothèques CUDA (licence NVIDIA), pour la voix premium ; le code de Ming (MIT) est dans l'exe, runtime CUDA (licence NVIDIA), image Debian et ses paquets (licences libres de Debian), SearXNG (AGPL-3.0) et ses paquets Python |
@@ -172,7 +172,10 @@ clic (environ 1,5 Go pour les deux) ; ensuite, les mises à jour s'installent d'
 Les GGUF sont cherchés dans `%USERPROFILE%\.Aria\modeles`, dans l'ancien `models\` de la 0.27, dans le dossier de
 LM Studio et dans les dossiers ajoutés (gardés dans `modeles.json`). Lecture seule, sauf « Supprimer » : après la
 liste des fichiers et ton accord, tous les morceaux du modèle (et sa vision s'il était le dernier de son dossier) vont à
-la Corbeille de Windows, qui prévient si l'un d'eux ne peut pas y tenir. Ses réglages sont gardés. Le moteur se lit dans l'en-tête :
+la Corbeille de Windows, par le module `corbeille` du socle. Ce qu'elle effacerait pour de bon (trop gros, corbeille
+pleine ou coupée, clé USB, dossier réseau) est refusé : l'envoi s'arrête là, et l'appli dit ce qui est resté, pourquoi,
+et dans quel dossier. Un modèle découpé refusé en route reste dans la liste. Ses réglages sont gardés. Le moteur se lit
+dans l'en-tête :
 des poids de type 100 et plus ne sont lus que par le fork de PrismML.
 
 Au chargement : `llama-server` sans sa page web, clé passée par l'environnement, répartition carte graphique et
