@@ -6,9 +6,7 @@
 
 use std::path::Path;
 
-use aria_coeur::Dossier;
-use aria_coeur::donnees::ecrire_entier;
-use aria_coeur::sauvegardes;
+use aria_coeur::{Dossier, fichiers};
 
 use crate::messages::{Appel, Message, Role};
 
@@ -98,15 +96,11 @@ pub fn en_markdown(titre: &str, messages: &[Message]) -> Option<String> {
 }
 
 /// Écrit l'export dans le fichier que l'utilisateur a choisi. Un fichier qui existe déjà est copié d'abord dans
-/// `sauvegardes\`, et rien n'est écrit si la copie échoue.
-///
-/// Pas `aria_coeur::fichiers::reecrire` : il note le chemin du fichier au Journal, ce qui désigne l'utilisateur.
+/// `sauvegardes\`, et rien n'est écrit si la copie échoue. Le Journal ne note ni son nom ni son dossier.
 pub fn ecrire(dossier: &Dossier, chemin: &Path, markdown: &str) -> Result<(), String> {
-    if chemin.is_file() {
-        sauvegardes::sauvegarder(dossier, chemin)
-            .map_err(|e| format!("l'ancien fichier n'a pas pu être copié, rien n'est écrit : {e}"))?;
-    }
-    ecrire_entier(chemin, markdown.as_bytes()).map_err(|e| format!("le fichier n'a pas pu être écrit : {e}"))
+    fichiers::reecrire(dossier, chemin, markdown.as_bytes())
+        .map(|_| ())
+        .map_err(|e| format!("le fichier n'a pas pu être écrit : {e}"))
 }
 
 #[cfg(test)]
@@ -243,6 +237,11 @@ mod tests {
             .collect();
         assert_eq!(copies.len(), 1);
         assert_eq!(std::fs::read_to_string(copies[0].path()).unwrap(), "ancien");
+        let journal = std::fs::read_to_string(dossier.racine().join("journal.json")).unwrap();
+        assert!(
+            !journal.contains("export"),
+            "le Journal ne nomme pas le fichier : {journal}"
+        );
     }
 
     #[test]
