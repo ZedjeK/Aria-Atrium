@@ -5,14 +5,18 @@ sont dans `docs/releases/`.
 
 ## Non publié
 
+## 1.1.0
+
 ### Ajouté
 
 - « Journal », « Sauvegardes » : la copie d'une conversation montre son titre, ou sa première demande.
+- Mise à jour de l'appli : le téléchargement montre sa progression et s'annule, jusqu'au remplacement des fichiers.
 
 ### Modifié
 
 - Supprimer un modèle : ce que la Corbeille de Windows effacerait pour de bon (trop gros, corbeille pleine ou coupée,
   clé USB, dossier réseau) reste à sa place, et l'appli dit pourquoi.
+- Les onglets se parcourent aussi avec les flèches du clavier.
 
 ### Corrigé
 
@@ -23,7 +27,10 @@ sont dans `docs/releases/`.
   Atrium dit laquelle.
 - L'onglet « Serveur local » ne relit plus son état quand la fenêtre est cachée.
 - Un `modeles.json` illisible puis réparé ne laisse plus son message d'erreur affiché.
-- Un fichier que l'agent modifie, ou qu'un export remplace, garde ses droits, sa date de création et ses attributs.
+- Un fichier que l'agent modifie, qu'un export remplace ou que tu restaures garde ses droits et sa date de création.
+- Un antivirus ou une sauvegarde qui tient les réglages un instant ne les fait plus revenir à leur valeur d'origine.
+- Une mise à jour ratée ne fait plus perdre la version gardée pour revenir en arrière.
+- La fenêtre s'ouvre en entier dans l'écran, même quand Windows agrandit l'affichage.
 - Le Journal ne note plus le nom ni le dossier d'un fichier restauré, et le diagnostic exporté masque ceux des lignes
   plus anciennes.
 - Dans une petite fenêtre, le titre et les boutons d'un dialogue restent en vue.
