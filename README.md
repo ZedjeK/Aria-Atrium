@@ -128,9 +128,8 @@ Pour signaler un problème : dans l'appli, page « Journal », bouton « Exporte
 diagnostic ». Le texte copié (version, Windows, réglages, dernières lignes du
 journal) ne contient aucun secret, et le chemin de ton profil Windows y devient
 `%USERPROFILE%`. Relis-le avant de le coller dans le formulaire de bug du dépôt :
-des noms de fichiers que tu as choisis peuvent y figurer. À partir de la version
-qui suivra la 1.0.0, le journal ne les nomme plus, mais un réglage ou un message
-d'erreur peut encore en citer un. L'appli n'envoie rien elle-même.
+le journal ne nomme pas tes fichiers, mais un réglage ou un message d'erreur peut
+en citer un. L'appli n'envoie rien elle-même.
 
 ## Premiers pas
 
@@ -214,7 +213,8 @@ s'affiche en haut de la fenêtre ; « Voir » ouvre le détail et les notes de
 version. Rien ne se télécharge ni ne s'installe sans ton clic sur « Installer la
 mise à jour ». L'appli télécharge alors le zip de la version, vérifie sa taille
 et son empreinte, garde ta version actuelle dans `sauvegardes\versions\`, met
-la nouvelle à sa place et se relance.
+la nouvelle à sa place et se relance. Le téléchargement montre sa progression et
+s'annule, jusqu'au remplacement des fichiers.
 
 Pour revenir à la version précédente : quitte l'appli, puis copie les fichiers
 de `sauvegardes\versions\<version>\` à la place de ceux de l'appli.
