@@ -4,6 +4,9 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use aria_coeur::Dossier;
+use aria_coeur::corbeille::{self, Issue};
+
 use super::morceau;
 
 fn nom_de(fichier: &Path) -> String {
@@ -65,52 +68,96 @@ pub fn retirer_dossiers_vides(depart: &Path, racine: &Path) {
     }
 }
 
-/// Met des fichiers à la Corbeille. Windows prévient si l'un d'eux ne peut pas y tenir et serait détruit.
-#[cfg(windows)]
-#[allow(unsafe_code)]
-pub fn a_la_corbeille(fichiers: &[PathBuf]) -> Result<(), String> {
-    use std::os::windows::ffi::OsStrExt;
-
-    use windows::Win32::UI::Shell::{
-        FO_DELETE, FOF_ALLOWUNDO, FOF_NOCONFIRMATION, FOF_NOERRORUI, FOF_WANTNUKEWARNING, SHFILEOPSTRUCTW,
-        SHFileOperationW,
-    };
-    use windows::core::PCWSTR;
-
-    // La liste attendue : des chemins complets, chacun fini par un zéro, puis un zéro de plus.
-    let mut liste: Vec<u16> = Vec::new();
-    for fichier in fichiers {
-        if !fichier.is_absolute() {
-            return Err(format!("chemin relatif refusé : {}", fichier.display()));
-        }
-        liste.extend(fichier.as_os_str().encode_wide());
-        liste.push(0);
-    }
-    liste.push(0);
-    let drapeaux = FOF_ALLOWUNDO.0 | FOF_NOCONFIRMATION.0 | FOF_NOERRORUI.0 | FOF_WANTNUKEWARNING.0;
-    let mut operation = SHFILEOPSTRUCTW {
-        wFunc: FO_DELETE,
-        pFrom: PCWSTR(liste.as_ptr()),
-        fFlags: u16::try_from(drapeaux).map_err(|e| e.to_string())?,
-        ..Default::default()
-    };
-    // SAFETY : `liste` vit pendant tout l'appel et finit par deux zéros ; aucun autre pointeur n'est donné.
-    let code = unsafe { SHFileOperationW(&mut operation) };
-    if operation.fAnyOperationsAborted.as_bool() {
-        return Err("suppression annulée".to_owned());
-    }
-    if code != 0 || fichiers.iter().any(|f| f.exists()) {
-        return Err(format!(
-            "Windows n'a pas pu tout mettre à la Corbeille (code {code}) : un fichier est peut-être ouvert par une \
-             autre appli"
-        ));
-    }
-    Ok(())
+/// L'ordre du départ. Un modèle découpé dont un morceau est refusé doit rester dans la liste, d'où il se supprime à
+/// nouveau : son premier morceau, celui que la liste montre, part après les autres. Ce qui l'accompagne part en dernier :
+/// un modèle refusé garde sa vision.
+fn dans_l_ordre(premier: &Path, mut fichiers: Vec<PathBuf>) -> Vec<PathBuf> {
+    fichiers.sort_by_key(|f| (accompagne(&nom_de(f)), f == premier));
+    fichiers
 }
 
-#[cfg(not(windows))]
-pub fn a_la_corbeille(_fichiers: &[PathBuf]) -> Result<(), String> {
-    Err("la Corbeille n'est prise en charge que sous Windows".to_owned())
+/// Ce qu'une suppression a donné.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Bilan {
+    /// Le nombre de fichiers partis à la Corbeille.
+    pub partis: usize,
+    /// Ce qui est resté et pourquoi, pour l'utilisateur ; `None` si tout est parti.
+    pub reste: Option<String>,
+}
+
+/// Met les fichiers d'un modèle à la Corbeille, par le socle, qui refuse ce qu'elle effacerait pour de bon (décision
+/// 0023). S'arrête au premier refus : le moins possible est parti.
+///
+/// # Errors
+/// Le premier fichier est refusé : rien n'a bougé, et le message dit pourquoi.
+pub fn a_la_corbeille(dossier: &Dossier, premier: &Path, fichiers: Vec<PathBuf>) -> Result<Bilan, String> {
+    envoyer_un_par_un(premier, fichiers, |fichier| {
+        corbeille::envoyer(dossier, &[fichier.to_path_buf()])
+            .pop()
+            .map_or_else(
+                || Issue::Refuse("Windows n'a rien répondu".to_owned()),
+                |e| e.issue,
+            )
+    })
+}
+
+fn envoyer_un_par_un(
+    premier: &Path,
+    fichiers: Vec<PathBuf>,
+    mut envoyer: impl FnMut(&Path) -> Issue,
+) -> Result<Bilan, String> {
+    let total = fichiers.len();
+    let mut perdus: Vec<String> = Vec::new();
+    for (partis, fichier) in dans_l_ordre(premier, fichiers).iter().enumerate() {
+        let nom = fichier
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        match envoyer(fichier) {
+            Issue::EnCorbeille => {}
+            Issue::Perdu => perdus.push(nom),
+            Issue::Refuse(raison) => {
+                let ou = fichier.parent().unwrap_or(fichier).display();
+                let refus = format!("« {nom} » reste à sa place : {raison}.");
+                if partis == 0 {
+                    return Err(format!(
+                        "Rien n'a été supprimé. {refus} Tu peux aussi le supprimer toi-même dans l'Explorateur : {ou}"
+                    ));
+                }
+                let suite = if accompagne(&nom_de(fichier)) {
+                    "Le modèle, lui, est parti.".to_owned()
+                } else {
+                    format!(
+                        "{partis} fichier(s) sur {total} sont déjà partis, le modèle est incomplet : supprime-le à \
+                         nouveau, ou restaure-les depuis la Corbeille."
+                    )
+                };
+                return Ok(Bilan {
+                    partis: partis - perdus.len(),
+                    reste: Some(format!(
+                        "{refus} {suite} Son dossier : {ou}{}",
+                        des_perdus(&perdus)
+                    )),
+                });
+            }
+        }
+    }
+    let reste = (!perdus.is_empty()).then(|| format!("Le modèle est supprimé.{}", des_perdus(&perdus)));
+    Ok(Bilan {
+        partis: total - perdus.len(),
+        reste,
+    })
+}
+
+/// Ce que Windows a effacé sans le garder : tout est fait pour que cela n'arrive pas, mais l'utilisateur doit le savoir.
+fn des_perdus(perdus: &[String]) -> String {
+    if perdus.is_empty() {
+        return String::new();
+    }
+    format!(
+        " Windows a effacé pour de bon, sans le mettre à la Corbeille : {}.",
+        perdus.join(", ")
+    )
 }
 
 #[cfg(test)]
@@ -181,14 +228,95 @@ mod tests {
         assert!(seul.is_dir());
     }
 
+    /// Joue un envoi où `refuse` reste à sa place et `perdu` est effacé ; rend l'ordre des essais et le bilan.
+    fn jouer(noms: &[&str], refuse: &str, perdu: &str) -> (Vec<String>, Result<Bilan, String>) {
+        let ici = Path::new("modeles");
+        let premier = ici.join(noms[0]);
+        let mut vus = Vec::new();
+        let bilan = envoyer_un_par_un(&premier, noms.iter().map(|n| ici.join(n)).collect(), |f| {
+            let nom = f.file_name().unwrap().to_string_lossy().into_owned();
+            vus.push(nom.clone());
+            if nom == refuse {
+                Issue::Refuse("il est ouvert dans un autre programme".to_owned())
+            } else if nom == perdu {
+                Issue::Perdu
+            } else {
+                Issue::EnCorbeille
+            }
+        });
+        (vus, bilan)
+    }
+
+    const DECOUPE: [&str; 4] = [
+        "m-00001-of-00003.gguf",
+        "m-00002-of-00003.gguf",
+        "m-00003-of-00003.gguf",
+        "mmproj-m.gguf",
+    ];
+
     #[test]
-    #[cfg(windows)]
-    #[ignore = "laisse un petit fichier d'essai dans la Corbeille de ce PC"]
-    fn la_corbeille_recoit_le_fichier() {
-        let temp = tempfile::tempdir().unwrap();
-        poser(temp.path(), &["essai-corbeille-aria-atrium.gguf"]);
-        let fichier = temp.path().join("essai-corbeille-aria-atrium.gguf");
-        a_la_corbeille(std::slice::from_ref(&fichier)).unwrap();
-        assert!(!fichier.exists());
+    fn le_morceau_que_montre_la_liste_part_apres_les_autres_et_la_vision_en_dernier() {
+        let (vus, bilan) = jouer(&DECOUPE, "", "");
+        assert_eq!(vus, [DECOUPE[1], DECOUPE[2], DECOUPE[0], DECOUPE[3]]);
+        assert_eq!(
+            bilan,
+            Ok(Bilan {
+                partis: 4,
+                reste: None
+            })
+        );
+    }
+
+    #[test]
+    fn un_modele_refuse_ne_perd_rien_pas_meme_sa_vision() {
+        let (vus, bilan) = jouer(&["m.gguf", "mmproj-m.gguf"], "m.gguf", "");
+        assert_eq!(vus, ["m.gguf"]);
+        let erreur = bilan.unwrap_err();
+        assert!(erreur.starts_with("Rien n'a été supprimé."), "{erreur}");
+        assert!(
+            erreur.contains("« m.gguf » reste à sa place : il est ouvert"),
+            "{erreur}"
+        );
+        assert!(erreur.contains("Explorateur : modeles"), "{erreur}");
+    }
+
+    #[test]
+    fn un_morceau_refuse_en_route_arrete_l_envoi_et_se_dit() {
+        let (vus, bilan) = jouer(&DECOUPE, DECOUPE[2], "");
+        assert_eq!(
+            vus,
+            [DECOUPE[1], DECOUPE[2]],
+            "le premier morceau reste dans la liste"
+        );
+        let bilan = bilan.unwrap();
+        assert_eq!(bilan.partis, 1);
+        let reste = bilan.reste.unwrap();
+        assert!(reste.contains("1 fichier(s) sur 4 sont déjà partis"), "{reste}");
+        assert!(
+            reste.contains("supprime-le à nouveau, ou restaure-les"),
+            "{reste}"
+        );
+    }
+
+    #[test]
+    fn une_vision_refusee_ne_fait_pas_croire_le_modele_encore_la() {
+        let (_, bilan) = jouer(&["m.gguf", "mmproj-m.gguf"], "mmproj-m.gguf", "");
+        let bilan = bilan.unwrap();
+        assert_eq!(bilan.partis, 1);
+        let reste = bilan.reste.unwrap();
+        assert!(reste.contains("« mmproj-m.gguf » reste") && reste.contains("Le modèle, lui, est parti."));
+    }
+
+    #[test]
+    fn un_fichier_efface_par_windows_se_dit() {
+        let (_, bilan) = jouer(&["m.gguf", "mmproj-m.gguf"], "", "m.gguf");
+        let bilan = bilan.unwrap();
+        assert_eq!(bilan.partis, 1);
+        assert!(
+            bilan
+                .reste
+                .unwrap()
+                .contains("effacé pour de bon, sans le mettre à la Corbeille : m.gguf.")
+        );
     }
 }

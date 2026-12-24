@@ -97,11 +97,19 @@
 
   async function supprimer(modele: Modele) {
     aSupprimer = null;
-    await faire(async () => {
-      const lus = await supprimerModele(modele.chemin);
-      signaler(`${modele.nom} est à la Corbeille.`);
-      return lus;
-    });
+    occupe = true;
+    try {
+      const { inventaire: lus, reste } = await supprimerModele(modele.chemin);
+      inventaire = lus;
+      echecListe = '';
+      retenirListe(lus.modeles);
+      signaler(reste ?? `${modele.nom} est à la Corbeille.`, reste !== null);
+    } catch (e) {
+      // Un refus de la Corbeille n'est pas un échec de la liste : elle reste telle quelle.
+      signaler(messageErreur(e), true);
+    } finally {
+      occupe = false;
+    }
   }
 
   /** Le modèle dont la fiche est ouverte. */
