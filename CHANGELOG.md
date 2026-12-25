@@ -5,11 +5,22 @@ sont dans `docs/releases/`.
 
 ## Non publié
 
+### Ajouté
+
+- Une page qui ne peut pas s'afficher le dit et propose « Recharger la page ». Le menu et les autres pages marchent
+  toujours.
+- « Paramètres » : le dossier de tes données montre son chemin et s'ouvre dans l'Explorateur.
+
 ### Modifié
 
 - « Désinstaller » cite tout ce que « Supprimer aussi mes données » efface : conversations, souvenirs, fiche « Toi »,
   compétences, agents, artefacts, connecteurs, données du navigateur piloté et disque du Linux isolé, en plus des
   réglages, du journal, des sauvegardes et des secrets.
+
+### Corrigé
+
+- Journal : pendant une mise à jour, l'ancienne et la nouvelle version n'écrivent plus en même temps, ce qui pouvait
+  perdre une ligne. Il faut que les deux aient ce correctif : il jouera donc à partir de la mise à jour suivante.
 
 ## 1.1.0
 
