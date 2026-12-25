@@ -5,6 +5,8 @@ sont dans `docs/releases/`.
 
 ## Non publié
 
+## 1.2.0
+
 ### Ajouté
 
 - Une page qui ne peut pas s'afficher le dit et propose « Recharger la page ». Le menu et les autres pages marchent
