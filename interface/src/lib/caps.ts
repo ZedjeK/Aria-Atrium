@@ -1,9 +1,6 @@
 // Le fond animé d'Atrium : des caps. Une aiguille et son arc de cercle apparaissent, pivotent vers un cap, puis
 // s'effacent (docs\FICHE.md). Les règles du fond (nombre, vitesse, pause) sont celles du socle.
-import type { ElementFond, HasardElement, MotifFond } from 'aria-interface';
-
-/** L'orange de la palette : le socle ne donne au motif que le cyan ou le bleu. */
-const ORANGE = '#ff8a1f';
+import { PALETTE, type ElementFond, type HasardElement, type MotifFond } from 'aria-interface';
 
 /** La place, le rayon et le cap d'un élément à un instant donné, en pixels du canvas et en radians. */
 export function cap(
@@ -29,7 +26,7 @@ export const motifCaps: MotifFond = ({ contexte, avance, couleur, hasard, largeu
   const c = cap(hasard, avance, { largeur, hauteur, ratio });
   contexte.translate(c.x, c.y);
   contexte.globalAlpha = Math.max(0, c.opacite);
-  contexte.strokeStyle = contexte.fillStyle = c.orange ? ORANGE : couleur;
+  contexte.strokeStyle = contexte.fillStyle = c.orange ? PALETTE.orange : couleur;
   contexte.lineWidth = 1.5 * ratio;
 
   contexte.beginPath();
