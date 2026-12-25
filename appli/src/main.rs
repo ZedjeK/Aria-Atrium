@@ -61,6 +61,20 @@ const IDENTITE: Identite = Identite {
     en_fond: false,
 };
 
+/// Ce que « Supprimer aussi mes données » efface en plus des fichiers du socle, dans les mots de l'utilisateur : le
+/// dialogue « Désinstaller » les cite. Un dossier de plus dans les données s'ajoute ici et au README.
+const CONTENU_DES_DONNEES: &[&str] = &[
+    "conversations",
+    "souvenirs",
+    "fiche « Toi »",
+    "compétences",
+    "agents",
+    "artefacts",
+    "connecteurs",
+    "données du navigateur piloté",
+    "disque du Linux isolé",
+];
+
 /// La fiche « Toi » et les souvenirs de la 0.27 : à part de la reprise du socle, jouée une fois pour toutes avant
 /// qu'Atrium sache les lire.
 fn reprendre_les_souvenirs() {
@@ -208,6 +222,7 @@ fn main() {
         ],
     );
     appli = appli.titre_de_sauvegarde(messages::titre_de_sauvegarde);
+    appli = appli.contenu_des_donnees(CONTENU_DES_DONNEES);
     appli = appli.preparer(|constructeur| {
         reprendre_les_souvenirs();
         passerelle::demarrer_au_lancement();
@@ -229,4 +244,18 @@ fn main() {
         });
     }
     fenetre::lancer(IDENTITE, appli);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Un texte refusé par le socle arrêterait l'appli au lancement.
+    #[test]
+    fn le_contenu_des_donnees_est_accepte_par_le_socle() {
+        assert_eq!(
+            aria_coeur::desinstallation::verifier_contenu(CONTENU_DES_DONNEES),
+            Ok(())
+        );
+    }
 }

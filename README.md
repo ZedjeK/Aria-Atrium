@@ -193,8 +193,12 @@ retire tout ce que l'appli a écrit hors de son dossier de données :
   y as ajouté toi-même reste. Pour cela, l'appli laisse une copie de son exe
   dans `cache\` : elle part avec le dossier de données.
 
-Tes données restent dans `%USERPROFILE%\.Aria-Atrium`, et l'appli te dit où
-elles sont : pour tout effacer, supprime ce dossier une fois l'appli fermée.
+Tes données restent dans `%USERPROFILE%\.Aria-Atrium`, et l'appli te dit où elles sont. Si tu coches « Supprimer aussi
+mes données », tout ce dossier est effacé une fois l'appli fermée, sans retour possible : tes conversations, tes
+souvenirs et ta fiche, tes compétences, tes agents, tes artefacts, les connecteurs, les données du navigateur piloté, le
+disque du Linux isolé, tes réglages, le journal, les sauvegardes et les secrets. À partir de la version qui suivra la
+1.1.0, le dialogue cite tout cela avant que tu confirmes. Les moteurs et les modèles du dossier commun
+`%USERPROFILE%\.Aria` restent.
 
 Avec une version qui n'a pas encore ce bouton : décoche d'abord « Démarrer avec
 Windows » dans les paramètres (sinon son entrée reste dans le registre), quitte

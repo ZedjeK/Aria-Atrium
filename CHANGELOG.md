@@ -5,6 +5,12 @@ sont dans `docs/releases/`.
 
 ## Non publié
 
+### Modifié
+
+- « Désinstaller » cite tout ce que « Supprimer aussi mes données » efface : conversations, souvenirs, fiche « Toi »,
+  compétences, agents, artefacts, connecteurs, données du navigateur piloté et disque du Linux isolé, en plus des
+  réglages, du journal, des sauvegardes et des secrets.
+
 ## 1.1.0
 
 ### Ajouté
