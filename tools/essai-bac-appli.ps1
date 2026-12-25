@@ -9,8 +9,9 @@ appelle ses trois scénarios. Il ne se lance pas seul :
     .\tools\essai-bac.ps1 -Zip <zip> -Ancien <zip de la version d'avant>
 
 Il pose dans le dossier de données deux conversations et un souvenir, écrits comme l'appli les écrit : aucun modèle ne
-tourne dans le bac. Puis il vérifie que l'appli les montre, que la mise à jour ne les change pas, et que le dialogue
-« Désinstaller » cite tout ce que « Supprimer aussi mes données » efface.
+tourne dans le bac. Puis il vérifie que l'appli les montre, que la mise à jour ne les change pas, que « Ouvrir le dossier
+des données » l'ouvre dans l'Explorateur, et que le dialogue « Désinstaller » cite tout ce que « Supprimer aussi mes
+données » efface.
 
 À blanc, ces fichiers ne s'écrivent pas et rien n'est lu.
 #>
@@ -74,11 +75,34 @@ function Rouvrir-AvecContenu {
     $null = Ouvrir-Appli
     Exiger (Attendre { @(Chercher-Actif '^Paramètres$').Count -gt 0 } 60) "l'appli s'ouvre sur les données posées"
 }
+# Les fenêtres de l'Explorateur ouvertes sur le dossier de données : leur titre commence par son nom. Un chemin perdu
+# en route ouvrirait « Documents ».
+function Lister-Explorateur {
+    if ($Montrer) { return @() }
+    $classe = New-Object Windows.Automation.PropertyCondition ($uia::ClassNameProperty), 'CabinetWClass'
+    $debut = Split-Path -Leaf $donnees
+    return @($uia::RootElement.FindAll([Windows.Automation.TreeScope]::Children, $classe) |
+            Where-Object { try { "$($_.Current.Name)".StartsWith($debut) } catch { $false } })
+}
+function Verifier-DossierOuvert {
+    Verifier (Attendre { (Lire-Texte).Contains($donnees) }) 'les Paramètres montrent le chemin du dossier des données' $donnees
+    $avant = @(Lister-Explorateur).Count
+    $null = Cliquer '^Ouvrir le dossier des données$'
+    Verifier (Attendre { @(Lister-Explorateur).Count -gt $avant } 30) "« Ouvrir le dossier des données » l'ouvre dans l'Explorateur"
+    Capturer 'atrium-dossier-ouvert' -Secondes 5
+    foreach ($f in @(Lister-Explorateur)) {
+        try { $f.GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).Close() }
+        catch { Noter "la fenêtre de l'Explorateur ne s'est pas fermée : $($_.Exception.Message)" }
+    }
+    Patienter 1
+    Activer-Fenetre
+}
 
 function Scenario-Appli {
     Rouvrir-AvecContenu
     Verifier-Contenu 'neuve'
     $null = Aller 'Paramètres'
+    Verifier-DossierOuvert
     $null = Cliquer '^Désinstaller$'
     # Deux fois : là où sont les données, et sous la case.
     $cite = Attendre { [regex]::Matches((Lire-Ligne), [regex]::Escape($contenuCite)).Count -ge 2 }
