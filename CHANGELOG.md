@@ -5,6 +5,11 @@ sont dans `docs/releases/`.
 
 ## Non publié
 
+### Corrigé
+
+- Avec le Narrateur de Windows, Entrée agit de nouveau après la fermeture d'un dialogue, et Échap, Entrée et Tab ne se
+  perdent plus après un bouton actionné par un lecteur d'écran.
+
 ## 1.2.0
 
 ### Ajouté
